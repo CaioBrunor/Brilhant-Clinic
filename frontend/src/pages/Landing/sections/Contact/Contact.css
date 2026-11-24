@@ -1,0 +1,74 @@
+@layer pages {
+  .contact {
+    overflow-x: clip;
+    background-image:
+      radial-gradient(
+        48rem 30rem at 50% 100%,
+        color-mix(in srgb, var(--color-amber) 24%, transparent),
+        transparent 70%
+      );
+  }
+
+  .contact__cards {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-8);
+  }
+
+  /* Ícone, rótulo e valor no alto; a linha final (auto) leva a ação, sempre no rodapé. */
+  .contact__card {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-5);
+    list-style: none;
+  }
+
+  .contact__icon {
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: var(--space-2);
+    color: var(--color-champagne);
+  }
+
+  .contact__label {
+    color: var(--color-champagne);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-caps);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .contact__value {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    line-height: 1.35;
+  }
+
+  .contact__hours {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .contact__action {
+    margin-top: var(--space-4);
+  }
+
+  .contact__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+
+  @media (min-width: 64rem) {
+    .contact__cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}

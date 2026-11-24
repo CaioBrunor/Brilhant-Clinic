@@ -1,0 +1,101 @@
+/*
+ * Card de brilho: um holofote dourado segue o ponteiro e acende a borda do
+ * card e um halo ao redor dele. As variáveis --x, --y, --xp e --yp vêm do
+ * próprio card (glowTracker.js); sem ponteiro, o card fica só com a borda fina.
+ *
+ * O card em si não desfoca o fundo: o desfoque era refeito a cada quadro em que o card ou o
+ * fundo mudavam (a animação do card de procedimentos, a rolagem). Quem quer vidro soma a
+ * classe `glass-card` (styles/glass.css), como o login (`auth-card`) e a área do paciente.
+ */
+@layer components {
+  .glow-card {
+    --base: 28;
+    --spread: 12;
+    --saturation: 70;
+    --lightness: 63;
+    --border-size: 2px;
+    --spotlight-size: 22rem;
+    --glow-radius: var(--radius-lg);
+    --hue: calc(var(--base) + var(--xp) * var(--spread));
+
+    position: relative;
+    isolation: isolate;
+    border: var(--border-size) solid rgb(244 217 160 / 0.14);
+    border-radius: var(--glow-radius);
+    background-color: rgb(26 18 11 / 0.55);
+    background-image: radial-gradient(
+      var(--spotlight-size) var(--spotlight-size) at calc(var(--x, -9999) * 1px)
+        calc(var(--y, -9999) * 1px),
+      hsl(var(--hue) calc(var(--saturation) * 1%) calc(var(--lightness) * 1%) / 0.14),
+      transparent
+    );
+    background-attachment: fixed;
+    background-position: 50% 50%;
+    background-repeat: no-repeat;
+    background-size: calc(100% + 2 * var(--border-size)) calc(100% + 2 * var(--border-size));
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 205 / 0.1),
+      0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.7);
+  }
+
+  .glow-card::before,
+  .glow-card::after,
+  .glow-card__halo::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--border-size) * -1);
+    border: var(--border-size) solid transparent;
+    border-radius: var(--glow-radius);
+    background-attachment: fixed;
+    background-position: 50% 50%;
+    background-repeat: no-repeat;
+    background-size: calc(100% + 2 * var(--border-size)) calc(100% + 2 * var(--border-size));
+    /* A máscara (miolo exclui o preenchimento total) deixa visível só a faixa da borda. */
+    -webkit-mask: linear-gradient(white, white) padding-box, linear-gradient(white, white);
+    mask: linear-gradient(white, white) padding-box, linear-gradient(white, white);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .glow-card::before,
+  .glow-card__halo::before {
+    background-image: radial-gradient(
+      calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at
+        calc(var(--x, -9999) * 1px) calc(var(--y, -9999) * 1px),
+      hsl(var(--hue) calc(var(--saturation) * 1%) calc(var(--lightness) * 1%) / 1),
+      transparent 100%
+    );
+    filter: brightness(1.45);
+  }
+
+  .glow-card::after {
+    background-image: radial-gradient(
+      calc(var(--spotlight-size) * 0.5) calc(var(--spotlight-size) * 0.5) at
+        calc(var(--x, -9999) * 1px) calc(var(--y, -9999) * 1px),
+      hsl(45 100% 96% / 1),
+      transparent 100%
+    );
+  }
+
+  /* Halo externo: o mesmo anel, mais largo e desfocado, atrás do conteúdo. */
+  .glow-card__halo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--glow-radius);
+    filter: blur(calc(var(--border-size) * 10));
+    pointer-events: none;
+  }
+
+  .glow-card__halo::before {
+    inset: -10px;
+    border-width: 10px;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glow-card {
+      background-color: var(--color-espresso-800);
+    }
+  }
+}

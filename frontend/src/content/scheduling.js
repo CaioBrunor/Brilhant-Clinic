@@ -1,0 +1,164 @@
+/*
+ * Textos do agendamento, de Minha agenda e do histórico (fase 3).
+ * O pedido nasce "solicitado": a clínica confirma depois, pelo WhatsApp. Nenhum texto diz que a
+ * consulta está confirmada antes disso, e pagamento não é tratado aqui (CLAUDE.md, seção 3.6).
+ */
+
+// Provisório (decisão do usuário em 2026-11-18). A janela que vale é a do servidor; este número
+// só limita a navegação do calendário.
+export const BOOKING_WINDOW_DAYS = 60
+
+export const serviceCategoryLabels = {
+  DENTISTRY: 'Odontologia',
+  FACIAL_HARMONIZATION: 'Harmonização facial',
+}
+
+export const statusLabels = {
+  REQUESTED: 'Solicitado: aguardando confirmação da clínica',
+  CONFIRMED: 'Confirmado',
+  CANCELLED: 'Cancelado',
+  COMPLETED: 'Realizado',
+}
+
+export const schedulingContent = {
+  title: 'Agendar consulta',
+  intro: 'Escolha o dia, o procedimento e o horário. A clínica confirma o seu pedido pelo WhatsApp.',
+  loading: 'Carregando os procedimentos',
+  loadFailed: 'Não foi possível carregar a agenda agora.',
+  retry: 'Tentar novamente',
+  steps: {
+    date: 'Dia',
+    service: 'Procedimento',
+    time: 'Horário',
+    // Texto só para leitor de tela, depois do título do passo: "Dia, passo 1 de 3, concluído".
+    position: (number) => `, passo ${number} de 3`,
+    done: ', concluído',
+  },
+  calendar: {
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    weekdays: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
+    weekdayShort: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+    selected: 'selecionado',
+    unavailable: 'sem horários',
+    loadingDays: 'Carregando os dias com horário',
+    daysFailed: 'Não foi possível carregar os dias com horário.',
+    legend: 'Dias riscados não têm horário livre. O ponto marca hoje.',
+    keyboardHint: 'Use as setas do teclado para mudar de dia.',
+  },
+  serviceSummary: {
+    duration: 'Duração média',
+    durationToConfirm: 'a confirmar com a clínica',
+    price: 'Valor',
+    priceToConfirm: 'a confirmar com a clínica',
+    payment: 'O pagamento é feito direto com a clínica, presencialmente ou pelo WhatsApp.',
+  },
+  professional: {
+    label: 'Profissional',
+    // Registros da Brunna Emanuelly, a única profissional da clínica (decisão do usuário em
+    // 2026-11-18), informados pelo usuário em 2026-11-23. Se a clínica tiver outros
+    // profissionais, os registros devem ir para o banco junto com cada profissional.
+    registrations: ['CRO-PB 11782', 'PB-EPAO-1329'],
+    // Foto e banner da profissional, com a autorização dela (enviados em 2026-11-24).
+    // Arquivos gerados por scripts/generate-agendamento-photos.py, fora do cache do service worker.
+    bannerAlt: 'Recepção da Brilhant Clinic, com o consultório ao fundo.',
+    banner: {
+      src: '/images/agendamento/brunna-banner-720.webp',
+      srcSet:
+        '/images/agendamento/brunna-banner-720.webp 720w, /images/agendamento/brunna-banner-1320.webp 1320w',
+      // Largura do card: 20 rem a partir de 48 rem; no celular, a tela menos as margens e o padding.
+      sizes: '(min-width: 48rem) 20rem, calc(100vw - 4rem)',
+      width: 1320,
+      height: 767,
+    },
+    photo: {
+      src: '/images/agendamento/brunna-foto-160.webp',
+      srcSet:
+        '/images/agendamento/brunna-foto-160.webp 160w, /images/agendamento/brunna-foto-320.webp 320w',
+      sizes: '3.5rem',
+      width: 320,
+      height: 320,
+    },
+  },
+  slots: {
+    loading: 'Carregando os horários',
+    failed: 'Não foi possível carregar os horários.',
+    busy: 'ocupado',
+    noneToday: 'Não há horários livres neste dia.',
+    suggestIntro: 'Dias com horário livre mais próximos:',
+    suggestEmpty: 'Não há outros dias com horário livre neste mês. Veja o mês seguinte no calendário.',
+  },
+  submit: {
+    label: 'Agendar',
+    submitting: 'Enviando',
+    // "Falta escolher: dia, procedimento e horário." (só o que falta, ver utils/schedulingSummary.js).
+    missingPrefix: 'Falta escolher:',
+    missing: { date: 'dia', service: 'procedimento', time: 'horário' },
+  },
+  success: {
+    title: 'Pedido enviado',
+    status: 'Solicitado: aguardando confirmação da clínica.',
+    whatsapp: 'A clínica vai confirmar pelo WhatsApp.',
+    summary: {
+      service: 'Procedimento',
+      day: 'Dia',
+      time: 'Horário',
+      professional: 'Profissional',
+    },
+    seeAgenda: 'Ver minha agenda',
+    another: 'Agendar outra consulta',
+  },
+  errors: {
+    slotUnavailable:
+      'Esse horário acabou de ser reservado por outra pessoa. Os horários foram atualizados: escolha outro.',
+    appointmentLimit:
+      'Você já atingiu o limite de agendamentos ativos. Veja os seus pedidos em Minha agenda.',
+    tooManyRequests: 'Muitas tentativas.',
+    retryIn: 'Tente novamente em',
+    retryLater: 'Tente novamente mais tarde.',
+    validation: 'Não foi possível processar o pedido. Confira a escolha e tente novamente.',
+    cancelWindowClosed:
+      'O prazo de 24 horas para cancelar pelo site já passou. Fale com a clínica pelo WhatsApp.',
+    notCancellable: 'Esta consulta não pode mais ser cancelada.',
+    notFound: 'Não encontramos esta consulta.',
+  },
+}
+
+export const agendaContent = {
+  title: 'Minha agenda',
+  intro: 'Seus próximos atendimentos.',
+  loading: 'Carregando seus agendamentos',
+  loadFailed: 'Não foi possível carregar seus agendamentos agora.',
+  retry: 'Tentar novamente',
+  empty: 'Você não tem consultas marcadas.',
+  emptyAction: 'Agendar consulta',
+  cancel: 'Cancelar consulta',
+  cancelledNotice: 'Consulta cancelada.',
+  tooLateToCancel:
+    'Para cancelar com menos de 24 h, fale com a clínica pelo WhatsApp.',
+  tooLateAction: 'Falar com a clínica',
+  tooLateGreeting: 'Olá! Preciso cancelar uma consulta marcada pelo site da Brilhant Clinic.',
+  fields: {
+    service: 'Procedimento',
+    professional: 'Profissional',
+  },
+  dialog: {
+    title: 'Cancelar esta consulta?',
+    keep: 'Manter consulta',
+    confirm: 'Cancelar consulta',
+    confirming: 'Cancelando',
+    detail: 'O horário volta a ficar livre para outras pessoas.',
+  },
+}
+
+export const historyContent = {
+  title: 'Histórico',
+  intro: 'Consultas passadas e canceladas, da mais recente para a mais antiga.',
+  loading: 'Carregando o histórico',
+  loadFailed: 'Não foi possível carregar o histórico agora.',
+  retry: 'Tentar novamente',
+  empty: 'Você ainda não tem consultas no histórico.',
+  loadMore: 'Carregar mais',
+  loadingMore: 'Carregando',
+  loadMoreFailed: 'Não foi possível carregar mais consultas. Tente novamente.',
+}

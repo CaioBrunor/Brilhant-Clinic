@@ -1,0 +1,42 @@
+@layer pages {
+  .profile__form,
+  .profile__session {
+    max-width: 44rem;
+  }
+
+  .profile__form {
+    gap: var(--space-4);
+    /* Campos de alturas diferentes (um com dica) não esticam o vizinho. */
+    align-items: start;
+  }
+
+  /* O e-mail é só leitura e ocupa a linha toda; o botão e os avisos também. */
+  .profile__wide,
+  .profile__form > .form-notice,
+  .profile__save {
+    grid-column: 1 / -1;
+  }
+
+  .profile__save,
+  .profile__logout {
+    justify-self: start;
+  }
+
+  .profile__save:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Campo só de leitura: apagado e sem o realce de foco de um campo editável. */
+  .profile__form input[readonly] {
+    color: var(--text-muted);
+    cursor: default;
+  }
+
+  /* Nome e telefone lado a lado quando há espaço. */
+  @media (min-width: 40rem) {
+    .profile__form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

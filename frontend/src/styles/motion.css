@@ -1,0 +1,17 @@
+/*
+ * Animações compartilhadas por mais de um componente. Os @keyframes ficam aqui, num lugar base,
+ * para nenhum componente depender de outro ter sido importado.
+ */
+@layer base {
+  /* Pulso dos esqueletos de carregamento e das células do calendário (30 quadros por segundo,
+     com `steps()` em quem usa). */
+  @keyframes skeleton-pulse {
+    from {
+      opacity: 0.5;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}

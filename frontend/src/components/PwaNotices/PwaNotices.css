@@ -1,0 +1,135 @@
+@layer components {
+  /*
+   * A pilha ocupa só a largura do conteúdo e deixa passar cliques ao redor;
+   * os avisos em si recebem o ponteiro de volta.
+   */
+  .pwa-notices {
+    position: fixed;
+    inset-inline: 0;
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    z-index: var(--z-notice);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-inline: var(--space-4);
+    pointer-events: none;
+  }
+
+  .pwa-notice-region {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .pwa-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    width: min(100%, 26rem);
+    margin-block-start: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--color-champagne) 32%, transparent);
+    border-radius: var(--radius-lg);
+    background-color: color-mix(in srgb, var(--color-espresso-950) 92%, transparent);
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    pointer-events: auto;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    animation: pwa-notice-in var(--duration-base) var(--ease-out);
+  }
+
+  .pwa-notice__icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.0625rem;
+    color: var(--color-champagne);
+  }
+
+  /* O estado nunca depende só da cor: cada aviso tem ícone e texto próprios. */
+  .pwa-notice--offline {
+    border-color: color-mix(in srgb, var(--color-amber) 60%, transparent);
+  }
+
+  .pwa-notice--offline .pwa-notice__icon {
+    color: var(--color-amber);
+  }
+
+  .pwa-notice--restored .pwa-notice__icon {
+    color: var(--color-emerald);
+  }
+
+  .pwa-notice__text {
+    min-width: 0;
+  }
+
+  .pwa-notice__title {
+    color: var(--heading);
+    font-weight: var(--weight-medium);
+  }
+
+  .pwa-notice__message {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .pwa-notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+
+  .pwa-notice__button {
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--color-champagne) 40%, transparent);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .pwa-notice__button:hover {
+    background-color: color-mix(in srgb, var(--color-champagne) 14%, transparent);
+  }
+
+  .pwa-notice__button:focus-visible {
+    border-radius: var(--radius-pill);
+  }
+
+  .pwa-notice__button--primary {
+    border-color: var(--color-champagne);
+    background-color: var(--color-champagne);
+    color: var(--color-espresso-900);
+  }
+
+  .pwa-notice__button--primary:hover {
+    background-color: var(--color-champagne-200);
+  }
+
+  @keyframes pwa-notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pwa-notice {
+      animation: none;
+    }
+
+    .pwa-notice__button {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,246 @@
+/*
+ * Tokens do design system da Brilhant Clinic.
+ * Documentação: docs/design-system.md
+ */
+@layer tokens {
+  :root {
+    /* ---------- Cores da marca (CLAUDE.md, seção 2) ---------- */
+    --color-mocha: #5b4632;
+    --color-amber: #c8792c;
+    --color-champagne: #f4d9a0;
+    /* Estados da agenda: selecionado/confirmado e ocupado/indisponível. */
+    --color-emerald: #2ecc71;
+    --color-gray: #808080;
+    /* Horários da agenda: escolhido (verde, texto escuro) e ocupado (cinza). */
+    --slot-selected: var(--color-emerald);
+    --slot-selected-ink: var(--color-espresso-950);
+    --slot-busy: var(--color-gray);
+
+    /* ---------- Tons derivados da marca ---------- */
+    --color-espresso-950: #120c07;
+    --color-espresso-900: #1a120b;
+    --color-espresso-800: #241910;
+    --color-espresso-700: #2f2116;
+    --color-mocha-700: #3d2e20;
+    --color-mocha-600: #4c3a29;
+    --color-mocha-400: #77604a;
+    --color-mocha-300: #9a8570;
+    --color-champagne-100: #fcf1da;
+    --color-champagne-200: #f9e7c2;
+    --color-champagne-400: #e9c27b;
+    --color-champagne-500: #dba95a;
+    /* Âmbar escurecido para texto pequeno sobre fundo claro (contraste AA). */
+    --color-amber-700: #84491a;
+    --color-ivory: #fff7e8;
+    /* Miolo claro dos feixes de luz do hero (medido em inspiracao/exemplo1.png). */
+    --color-sunbeam: #f9e2ac;
+    /* Fundo do hero: marrom quente com vinheta, tons medidos na referência. */
+    --color-hero-edge: #382818;
+    --color-hero-title: #5c4026;
+    --color-hero-glow: #7b4f2a;
+    --color-hero-red: #55361c;
+    --color-hero-right: #5d4834;
+    --color-hero-corner: #423222;
+    --color-hero-light: #e3c290;
+    /* Sombra quente e saturada entre os feixes de luz. */
+    --color-hero-shadow: #6e3214;
+    /* Pontas do degradê dourado dos títulos de destaque. */
+    --color-gold-light: #f3dfb0;
+    --color-gold: #d9a85e;
+
+    /* ---------- Tipografia ---------- */
+    /* Didone de alto contraste (hastes grossas, filetes finíssimos), como o título do exemplo1. */
+    --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, 'Playfair Display', Georgia, serif;
+    --font-body:
+      'Montserrat Variable', Montserrat, 'Avenir Next', 'Century Gothic', 'Segoe UI', system-ui,
+      sans-serif;
+    /* Degradê dourado do título do hero: champagne claro no alto, dourado embaixo. */
+    --gradient-gold-text: linear-gradient(
+      178deg,
+      var(--color-gold-light) 8%,
+      var(--color-champagne-400) 55%,
+      var(--color-gold) 100%
+    );
+
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-md: 1.0625rem;
+    --text-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+    --text-xl: clamp(1.375rem, 1.2rem + 0.75vw, 1.75rem);
+    --text-2xl: clamp(1.625rem, 1.25rem + 1.7vw, 2.625rem);
+    --text-3xl: clamp(2.125rem, 1.5rem + 2.8vw, 3.5rem);
+    --text-display: clamp(2.25rem, 1.3rem + 4.6vw, 4.75rem);
+    /* Título das páginas da área do paciente (28 a 36 px). */
+    --text-page-title: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+    /* Mês do calendário em notebook baixo. */
+    --text-month-compact: 1.75rem;
+    /* Numeral grande em Bodoni: a hora do pedido enviado e o dia do cartão de consulta. */
+    --text-numeral: 2.5rem;
+
+    --leading-display: 1.06;
+    --leading-heading: 1.14;
+    --leading-snug: 1.35;
+    --leading-body: 1.62;
+
+    --tracking-display: -0.012em;
+    --tracking-label: 0.2em;
+    /* Espaçamento largo das caixas-altas pequenas (menu, rótulos, subtítulos). */
+    --tracking-caps: 0.28em;
+    /* Dias da semana do calendário. */
+    --tracking-weekday: 0.08em;
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    /* ---------- Espaçamento (base de 4px) ---------- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+    --space-9: 6rem;
+    --space-10: 8rem;
+
+    /* ---------- Layout ---------- */
+    --container-max: 76rem;
+    --gutter: clamp(1.25rem, 0.5rem + 3.2vw, 3rem);
+    --section-pad: clamp(4.5rem, 3rem + 6vw, 8.5rem);
+    --header-height: 3rem;
+    /* Margem lateral do cabeçalho e do hero (mais estreita que a das seções). */
+    --header-gutter: clamp(1.25rem, 0.4rem + 2.2vw, 3rem);
+    /* Alvo de toque mínimo (44px) e tamanho padrão de ícone (20px). */
+    --size-touch: 2.75rem;
+    --size-icon: 1.25rem;
+    /* Controle com mouse (40px): calendário e botões de mês em telas largas. */
+    --size-control-fine: 2.5rem;
+    /* Controle com mouse em notebook baixo (36 px): os horários, para o passo 3 caber na tela. */
+    --size-control-compact: 2.25rem;
+
+    /* ---------- Área do paciente ---------- */
+    --patient-max: 80rem;
+    --patient-sidebar: 12rem;
+    --panel-pad: 1.25rem;
+    --panel-gap: var(--space-3);
+    --area-gap: var(--space-4);
+    /*
+     * Vidro dos cartões da área do paciente, copiado do visual do prompt "glass calendar" (só o
+     * visual: preenchimento preto translúcido, borda branca fina, desfoque forte, sombra grande).
+     * Os valores brutos ficam só aqui; os componentes leem os tokens.
+     */
+    --glass-fill: rgb(0 0 0 / 0.2);
+    /* Onde o vidro cobre conteúdo que rola (barra de ação) e no pé do banner da profissional. */
+    --glass-fill-strong: rgb(0 0 0 / 0.5);
+    /* Passo travado e consulta cancelada ou realizada. */
+    --glass-fill-dim: rgb(0 0 0 / 0.1);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --glass-border-dim: rgb(255 255 255 / 0.06);
+    --glass-divider: rgb(255 255 255 / 0.2);
+    --glass-hover: rgb(255 255 255 / 0.2);
+    --glass-hover-soft: rgb(255 255 255 / 0.1);
+    --glass-icon: rgb(255 255 255 / 0.7);
+    /* 0,6 e não 0,5 do prompt: 0,5 dá cerca de 4,4 : 1 sobre a mancha âmbar. */
+    --glass-label: rgb(255 255 255 / 0.6);
+    --glass-blur: 24px;
+    --glass-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    --radius-glass: 1.5rem;
+    /* Dia escolhido: o degradê do prompt, trocado pela paleta da marca. */
+    --gradient-day: linear-gradient(to bottom right, var(--color-amber), var(--color-champagne));
+    --shadow-day:
+      0 10px 15px -3px color-mix(in srgb, var(--color-amber) 40%, transparent),
+      0 4px 6px -4px color-mix(in srgb, var(--color-amber) 40%, transparent);
+    /* Altura mínima do passo 3 completo (3 colunas): a grade nasce no tamanho final e não pula. */
+    --time-panel-min: 30.25rem;
+    /* Passo atual do agendamento e horário escolhido. */
+    --ring-step-current:
+      0 0 0 1px color-mix(in srgb, var(--color-champagne) 34%, transparent),
+      0 20px 40px -24px color-mix(in srgb, var(--color-amber) 70%, transparent);
+    --ring-slot-selected: 0 0 0 3px color-mix(in srgb, var(--slot-selected) 28%, transparent);
+
+    /*
+     * Breakpoints. Variáveis CSS não funcionam dentro de @media, então as
+     * media queries repetem estes valores literalmente:
+     *   sm 30rem (480px) · md 48rem (768px) · lg 64rem (1024px) · xl 80rem (1280px)
+     */
+    --breakpoint-sm: 30rem;
+    --breakpoint-md: 48rem;
+    --breakpoint-lg: 64rem;
+    --breakpoint-xl: 80rem;
+
+    /* ---------- Raios: crescem com a hierarquia do elemento ---------- */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.875rem;
+    --radius-lg: 1.375rem;
+    --radius-xl: 2rem;
+    --radius-pill: 999px;
+
+    /* ---------- Sombras (tingidas de café, nunca cinza neutro) ---------- */
+    --shadow-sm: 0 1px 2px rgb(18 12 7 / 0.28);
+    --shadow-md: 0 14px 30px -14px rgb(18 12 7 / 0.5);
+    --shadow-lg: 0 34px 70px -28px rgb(18 12 7 / 0.7);
+
+    /* ---------- Movimento ---------- */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --duration-fast: 140ms;
+    --duration-base: 260ms;
+    --duration-slow: 620ms;
+
+    /* ---------- Camadas (o menu móvel é um <dialog>, sempre no topo) ---------- */
+    /* Foco de calendário e horários, para o anel não ser cortado pelo vizinho. */
+    --z-raised: 1;
+    /* Barra de ação do agendamento, sobre o conteúdo e sob o cabeçalho. */
+    --z-action-bar: 5;
+    --z-header: 100;
+    /* Avisos da PWA (conexão e atualização): acima do cabeçalho, abaixo do skip link. */
+    --z-notice: 110;
+    --z-skip-link: 300;
+  }
+
+  /* Celular: desfoque menor, por custo na GPU (o raio pesa mais que a diferença visual). */
+  @media (max-width: 47.9375rem) {
+    :root {
+      --glass-blur: 16px;
+    }
+  }
+
+  /*
+   * Superfícies. Cada seção declara `data-surface` e os componentes leem os
+   * tokens semânticos abaixo, sem precisar saber em que fundo estão.
+   */
+  [data-surface='dark'],
+  [data-surface='brand'] {
+    --text: var(--color-ivory);
+    --text-muted: rgb(255 247 232 / 0.76);
+    --heading: var(--color-champagne);
+    --accent: var(--color-champagne);
+    --border: rgb(244 217 160 / 0.2);
+    --border-strong: rgb(244 217 160 / 0.6);
+    --focus-ring: var(--color-champagne);
+    --button-ink: var(--color-espresso-900);
+  }
+
+  [data-surface='dark'] {
+    --surface: var(--color-espresso-900);
+  }
+
+  [data-surface='brand'] {
+    --surface: var(--color-mocha);
+  }
+
+  [data-surface='light'] {
+    --surface: var(--color-champagne-200);
+    --text: var(--color-espresso-800);
+    --text-muted: var(--color-mocha);
+    --heading: var(--color-mocha-600);
+    --accent: var(--color-mocha-600);
+    --border: rgb(91 70 50 / 0.24);
+    --border-strong: rgb(91 70 50 / 0.7);
+    --focus-ring: var(--color-mocha-600);
+    --button-ink: var(--color-champagne-100);
+  }
+}

@@ -1,0 +1,17 @@
+@layer components {
+  /*
+   * O recorte muda a cada quadro da animação. Numa camada própria da GPU (will-change),
+   * só a imagem é redesenhada; sem ela, o navegador redesenharia junto o card em volta
+   * (bordas, brilho, halo). Sem sombra (filter: drop-shadow): sobre o card escuro ela mal
+   * aparecia e, recalculada a cada quadro, custava metade da GPU gasta na animação.
+   */
+  .masked-image {
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    aspect-ratio: 1;
+    margin-inline: auto;
+    overflow: visible;
+    will-change: transform;
+  }
+}

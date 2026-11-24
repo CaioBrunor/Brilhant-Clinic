@@ -1,0 +1,172 @@
+@layer components {
+  /* O vidro e o brilho vêm do GlowCard com `glass-card`; aqui só o layout. */
+  .appointment-card {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  /* Cancelado e realizado ficam apagados e sem desfoque, mas o estado continua escrito. */
+  .appointment-card.glass-card:is([data-status='CANCELLED'], [data-status='COMPLETED']) {
+    --glass-fill: var(--glass-fill-dim);
+    --glass-border: var(--glass-border-dim);
+
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Lista longa (Histórico): o vidro continua (fundo translúcido e borda), mas sem desfoque. */
+  .appointment-card.glass-card.appointment-card--flat {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Bloco de data: só ajuda a varrer a lista; aparece a partir de md. */
+  .appointment-card__date {
+    display: none;
+  }
+
+  .appointment-card__when time {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .appointment-card__day {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .appointment-card__time {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-heading);
+  }
+
+  .appointment-card__main {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Os rótulos "Procedimento" e "Profissional" ficam só para o leitor de tela: o conteúdo é óbvio. */
+  .appointment-card__details {
+    display: grid;
+    gap: 2px;
+  }
+
+  .appointment-card__service {
+    font-size: var(--text-md);
+  }
+
+  .appointment-card__professional {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Etiqueta de estado: ícone e texto sempre; a cor da borda só reforça. */
+  .appointment-card__status {
+    --status-color: var(--color-amber);
+
+    display: inline-flex;
+    align-items: flex-start;
+    justify-self: start;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--status-color);
+    border-radius: var(--radius-pill);
+    background-color: var(--glass-fill);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+  }
+
+  .appointment-card[data-status='CONFIRMED'] .appointment-card__status {
+    --status-color: var(--slot-selected);
+  }
+
+  .appointment-card[data-status='CANCELLED'] .appointment-card__status {
+    --status-color: var(--slot-busy);
+  }
+
+  .appointment-card[data-status='COMPLETED'] .appointment-card__status {
+    --status-color: var(--border-strong);
+  }
+
+  .appointment-card__status-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.0625rem;
+    color: var(--text);
+  }
+
+  .appointment-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--glass-divider);
+  }
+
+  .appointment-card__late p {
+    flex: 1 1 14rem;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  /* Cancelada e realizada: a data passa a --text-muted. */
+  .appointment-card:is([data-status='CANCELLED'], [data-status='COMPLETED']) :is(
+      .appointment-card__time,
+      .appointment-card__date-day
+    ) {
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .appointment-card {
+      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--space-5);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .appointment-card__date {
+      display: grid;
+      justify-items: center;
+      align-self: stretch;
+      align-content: center;
+      padding-inline-end: var(--space-5);
+      border-inline-end: 1px solid var(--glass-divider);
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .appointment-card__date-weekday,
+    .appointment-card__date-month {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+    }
+
+    .appointment-card__date-day {
+      color: var(--heading);
+      font-family: var(--font-display);
+      font-size: var(--text-numeral);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .appointment-card__status {
+      justify-self: end;
+    }
+
+    .appointment-card__actions {
+      grid-column: 1 / -1;
+    }
+  }
+}

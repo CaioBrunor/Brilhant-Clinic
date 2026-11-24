@@ -1,0 +1,48 @@
+@layer components {
+  /*
+   * Círculo de luz champanhe que segue o mouse (SpotlightCursor.jsx). Fica acima do
+   * conteúdo e abaixo do cabeçalho e dos avisos. Só `transform` e `opacity` mudam, numa
+   * camada própria da GPU (will-change): mexer o mouse não repinta a página.
+   */
+  .spotlight-cursor {
+    --spot-radius: 13rem;
+    --spot-core: 13%;
+    --spot-mid: 5%;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--z-header) - 1);
+    width: calc(2 * var(--spot-radius));
+    height: calc(2 * var(--spot-radius));
+    margin: calc(-1 * var(--spot-radius)) 0 0 calc(-1 * var(--spot-radius));
+    border-radius: 50%;
+    background-image: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-champagne) var(--spot-core), transparent),
+      color-mix(in srgb, var(--color-champagne) var(--spot-mid), transparent) 55%,
+      transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-base) var(--ease-standard);
+    will-change: transform;
+  }
+
+  .spotlight-cursor[data-visible='true'] {
+    opacity: 1;
+  }
+
+  /* Sobre o hero, que já é claro, com 13% a luz sumia. Mais que isso "lava" a figura. */
+  .spotlight-cursor[data-zone='strong'] {
+    --spot-core: 26%;
+    --spot-mid: 10%;
+  }
+
+  /* Sem mouse, com "reduzir movimento" ou em alto contraste do Windows: sem efeito. */
+  @media not ((hover: hover) and (pointer: fine)), (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .spotlight-cursor {
+      display: none;
+    }
+  }
+}

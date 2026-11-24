@@ -1,0 +1,141 @@
+@layer components {
+  .patient-page {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .patient-page__title {
+    font-size: var(--text-page-title);
+  }
+
+  .patient-page__intro {
+    max-width: 100ch;
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+
+  /*
+   * Layout dos painéis da área do paciente. A aparência (vidro, borda, sombra e o brilho que
+   * segue o ponteiro) vem do `GlowCard` com `glass-card` (styles/glass.css): o painel só
+   * organiza o conteúdo.
+   */
+  .patient-panel {
+    display: grid;
+    /* A coluna única pode encolher: o conteúdo (horários, tabela) não alarga o painel. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--panel-gap);
+    align-content: start;
+    padding: var(--panel-pad);
+  }
+
+  .patient-panel__title {
+    color: var(--heading);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .patient-page__retry {
+    justify-self: start;
+  }
+
+  /*
+   * Esqueleto de carregamento: bloco liso que pulsa a 30 quadros por segundo (regra de
+   * movimento contínuo do design system). Todo bloco é aria-hidden; a região diz o que carrega
+   * num <output> oculto. O grupo só aparece depois de 150 ms, para uma resposta rápida não
+   * piscar a tela: antes disso o grupo fica invisível, sem movimento nenhum.
+   */
+  .skeleton {
+    display: block;
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in srgb, var(--color-ivory) 8%, transparent);
+    opacity: 0.7;
+  }
+
+  .skeleton-group {
+    animation: skeleton-wait 1ms linear 150ms backwards;
+  }
+
+  @keyframes skeleton-wait {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      animation: skeleton-pulse 1.4s steps(42) infinite alternate;
+    }
+
+    /*
+     * Entrada da página, uma vez ao montar: o cabeçalho, os painéis e a ação sobem 10 px e
+     * aparecem em sequência (--enter-index). O preenchimento é só "antes" do início: depois
+     * de rodar, nada de transform fica no elemento (o bloco de ação é sticky).
+     */
+    .patient-enter {
+      animation: patient-enter var(--duration-slow) var(--ease-out) backwards;
+      animation-delay: calc(var(--enter-index, 0) * 70ms);
+    }
+
+    .patient-enter--1 {
+      --enter-index: 1;
+    }
+
+    .patient-enter--2 {
+      --enter-index: 2;
+    }
+
+    .patient-enter--3 {
+      --enter-index: 3;
+    }
+
+    .patient-enter--4 {
+      --enter-index: 4;
+    }
+
+    @keyframes patient-enter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .patient-page {
+      gap: var(--space-5);
+    }
+
+    .patient-page__intro {
+      font-size: var(--text-md);
+    }
+  }
+
+  /* Telas largas e baixas (notebook de 657 a 730 px): a página compacta cabe sem rolar. */
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    .patient-page {
+      gap: var(--space-3);
+    }
+
+    /* Título e texto de apoio na mesma linha (economiza 25 px de altura); quebram se faltar espaço. */
+    .patient-page__header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--space-4);
+    }
+
+    .patient-page__title {
+      font-size: 1.875rem;
+    }
+
+    .patient-page__intro {
+      margin-top: 0;
+      font-size: var(--text-sm);
+    }
+  }
+}

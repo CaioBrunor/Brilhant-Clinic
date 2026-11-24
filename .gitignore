@@ -1,0 +1,44 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+dist-ssr/
+coverage/
+
+# Ambiente e segredos: somente .env.example entra no repositório
+.env
+.env.*
+!.env.example
+*.local
+
+# Cache do Python (scripts de imagem em frontend/scripts)
+__pycache__/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Imagens de referência fornecidas apenas como inspiração. Incluem material
+# de terceiros protegido por direitos autorais e não devem ser publicadas.
+inspiracao/
+
+# Fotos originais de pessoas reais (paciente do antes e depois e a profissional).
+# A foto da paciente é dado de saúde (LGPD): os originais ficam fora do Git e são
+# guardados pela clínica, junto com o termo de autorização. No repositório entram só
+# as versões do site, sem metadados (frontend/public/images/antes-e-depois, login e agendamento).
+frontend/assets-source/antes-depois/
+frontend/assets-source/login/
+frontend/assets-source/agendamento/
+
+# Configuração local do Claude Code e artefatos de verificação
+.claude/settings.local.json
+.taste-skill/
+
+# Editor e sistema operacional
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

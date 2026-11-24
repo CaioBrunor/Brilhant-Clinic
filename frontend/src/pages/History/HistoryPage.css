@@ -1,0 +1,26 @@
+@layer pages {
+  .history__list {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 56rem;
+  }
+
+  .history__status {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    color: var(--text-muted);
+  }
+
+  .history__empty {
+    max-width: 38rem;
+    color: var(--text-muted);
+  }
+
+  /* "Carregar mais" fica centralizado abaixo da lista, na largura dela. */
+  .history__more {
+    display: flex;
+    justify-content: center;
+    max-width: 56rem;
+  }
+}

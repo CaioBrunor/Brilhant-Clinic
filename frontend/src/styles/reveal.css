@@ -1,0 +1,57 @@
+/*
+ * Revelação ao rolar. Só esconde o que o hook useReveal marcou como pendente
+ * (data-reveal-state="pending"); o resto da página nunca depende de JavaScript.
+ * Use em invólucros: a regra define `transition` e `transform` do elemento.
+ */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      --reveal-distance: 56px;
+      --reveal-curve: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-reveal][data-reveal-state] {
+      transition:
+        opacity 0.9s var(--reveal-curve) var(--reveal-delay, 0ms),
+        transform 0.9s var(--reveal-curve) var(--reveal-delay, 0ms);
+    }
+
+    [data-reveal-state='pending'] {
+      opacity: 0;
+    }
+
+    [data-reveal-state='pending'][data-reveal='up'] {
+      transform: translate3d(0, var(--reveal-distance), 0);
+    }
+
+    [data-reveal-state='pending'][data-reveal='left'] {
+      transform: translate3d(calc(var(--reveal-distance) * -1), 0, 0);
+    }
+
+    [data-reveal-state='pending'][data-reveal='right'] {
+      transform: translate3d(var(--reveal-distance), 0, 0);
+    }
+
+    [data-reveal-state='pending'][data-reveal='scale'] {
+      transform: scale(0.94);
+    }
+
+    /* Sem transform no fim: fundos fixos (card de brilho) voltam a funcionar. */
+    [data-reveal-state='shown'] {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* No celular, a distância é menor e não há movimento horizontal. */
+    @media (max-width: 47.99rem) {
+      [data-reveal] {
+        --reveal-distance: 28px;
+      }
+
+      [data-reveal-state='pending'][data-reveal='left'],
+      [data-reveal-state='pending'][data-reveal='right'] {
+        transform: translate3d(0, var(--reveal-distance), 0);
+      }
+    }
+  }
+}

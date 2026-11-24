@@ -1,0 +1,315 @@
+@layer pages {
+  .procedures {
+    /* `clip`, e não `hidden`: a revelação lateral não cria barra de rolagem e o sticky segue valendo. */
+    overflow-x: clip;
+    background-image:
+      radial-gradient(
+        52rem 40rem at 88% 42%,
+        color-mix(in srgb, var(--color-amber) 22%, transparent),
+        transparent 70%
+      );
+  }
+
+  /* Duas colunas no desktop: cabeçalho e lista à esquerda; o card, ao lado desde o topo. */
+  .procedures__stage {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .procedures__main {
+    display: grid;
+    gap: var(--space-8);
+    align-content: start;
+  }
+
+  .procedures__lists {
+    display: grid;
+    gap: var(--space-7);
+    align-content: start;
+  }
+
+  /* ---------- Lista ---------- */
+  .procedures__group-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+    color: var(--color-champagne);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-caps);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .procedures__group-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--border);
+  }
+
+  .procedures__tablist,
+  .procedures__accordion {
+    display: grid;
+  }
+
+  /* Acordeão (coluna única): o título só embrulha o botão, sem o estilo de título da base. */
+  .procedures__item-heading {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-wrap: inherit;
+  }
+
+  /* Ao abrir um item, a rolagem o deixa abaixo do cabeçalho fixo. */
+  .procedures__item {
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+    scroll-margin-bottom: var(--space-4);
+  }
+
+  .procedures__tab[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .procedures__tab {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: center;
+    width: 100%;
+    min-height: var(--size-touch);
+    padding-block: 0.3rem;
+    text-align: left;
+  }
+
+  .procedures__number {
+    color: var(--color-mocha-300);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    letter-spacing: 0.04em;
+    transform-origin: left center;
+    transition:
+      color 0.5s var(--ease-out),
+      transform 0.5s var(--ease-out);
+  }
+
+  .procedures__name {
+    display: block;
+    padding-block: 0.06em;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 0.85rem + 2vw, 2.4rem);
+    font-weight: 600;
+    /* Tamanho óptico baixo, como no título do hero: engrossa os filetes finos da Bodoni. */
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 14;
+    letter-spacing: 0.02em;
+    line-height: 1.02;
+    text-transform: uppercase;
+    /*
+     * Inativo: letra cheia em dourado envelhecido (cerca de 4,9:1 sobre o espresso),
+     * para o item escolhido se destacar com o degradê dourado. A letra vazada, só com
+     * contorno, saiu a pedido do usuário em 2026-11-17.
+     */
+    color: color-mix(in srgb, var(--color-champagne-400) 62%, var(--color-espresso-900));
+    transition:
+      color 0.4s var(--ease-out),
+      transform 0.6s var(--ease-out);
+  }
+
+  .procedures__name-line {
+    display: block;
+  }
+
+  /* Item escolhido: aba selecionada (lado a lado) ou item aberto (acordeão). */
+  .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__number {
+    color: var(--color-amber);
+    transform: scale(1.1);
+  }
+
+  .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__name {
+    /* A cor só aparece se o navegador não recortar o degradê no texto. */
+    color: var(--color-champagne-400);
+    background-image: var(--gradient-gold-text);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transform: translateX(1rem);
+  }
+
+  /* O anel de foco circunda a linha toda, não só o texto. */
+  .procedures__tab:focus-visible {
+    border-radius: var(--radius-md);
+    outline: 2px solid var(--color-champagne);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .procedures__tab:hover .procedures__name {
+      color: var(--color-champagne);
+    }
+  }
+
+  /* ---------- Card ---------- */
+  .procedures__visual {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  /* No acordeão, o card fica entre o item aberto e o próximo. */
+  .procedures__visual--inline {
+    padding-block: var(--space-3) var(--space-5);
+  }
+
+  /* Mancha de luz atrás do card, no lugar do desfoque pesado do original. */
+  .procedures__visual::before {
+    content: '';
+    position: absolute;
+    inset: -18%;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-amber) 24%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .procedures__card {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .procedures__card-body {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .procedures__card-category {
+    color: var(--color-champagne);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-caps);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .procedures__card-name {
+    padding-bottom: 0.08em;
+    background-image: var(--gradient-gold-text);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 14;
+    line-height: 1.1;
+  }
+
+  .procedures__card-detail {
+    font-size: 0.6em;
+    letter-spacing: 0.02em;
+  }
+
+  .procedures__card-description {
+    max-width: 44ch;
+    color: var(--text-muted);
+  }
+
+  /* O espaço acima vem do `gap` da grade (.procedures__stage). */
+  .procedures__note {
+    max-width: 56ch;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 30rem) {
+    .procedures__card {
+      padding: var(--space-6);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .procedures__stage {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(var(--space-7), 6vw, var(--space-9));
+      row-gap: var(--space-8);
+    }
+
+    /* A nota fica sob a lista, e a coluna do card desce ao lado dela. */
+    .procedures__aside {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .procedures__note {
+      grid-column: 1;
+    }
+
+    .procedures__visual {
+      max-width: none;
+    }
+  }
+
+  /*
+   * Lado a lado, o card acompanha a rolagem por toda a lista, inclusive em notebooks
+   * (área visível de 650 a 750 px). Para caber inteiro na tela, o card vira coluna
+   * flexível com altura máxima e só a imagem encolhe; o texto fica sempre inteiro.
+   * Abaixo de 36rem de altura a imagem ficaria pequena demais, e o card rola com a página.
+   */
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    /* A coluna avança sobre o respiro inferior da seção (deixando --space-7 livre):
+       o card fixo continua inteiro enquanto os últimos itens estão na tela. */
+    .procedures__aside {
+      margin-bottom: calc(var(--space-7) - var(--section-pad));
+    }
+
+    .procedures__visual {
+      position: sticky;
+      top: calc(var(--header-height) + var(--space-5));
+    }
+
+    .procedures__card {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100svh - var(--header-height) - 2 * var(--space-5));
+    }
+
+    /* O SVG mantém a largura; com menos altura, o desenho encolhe centralizado. */
+    .procedures__image {
+      min-height: 0;
+    }
+  }
+
+  /* Alto contraste (Windows): sem degradê, o texto usa a cor do sistema. */
+  @media (forced-colors: active) {
+    .procedures__name,
+    .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__name,
+    .procedures__card-name {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    /* Sem a cor dourada, o item escolhido se distingue pelo sublinhado. */
+    .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__name {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .procedures__number,
+    .procedures__name {
+      transition: none;
+    }
+  }
+}

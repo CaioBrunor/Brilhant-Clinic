@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["oxc", "node"],
+  "rules": {
+    "no-unused-vars": "error",
+    "no-console": "error"
+  },
+  "ignorePatterns": ["node_modules"]
+}

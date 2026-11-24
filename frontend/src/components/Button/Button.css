@@ -1,0 +1,250 @@
+@layer components {
+  /*
+   * Botão em pílula no estilo do "shiny-cta" enviado pelo usuário (2026-11-18), com o dourado
+   * do site no lugar do azul: fundo espresso, um brilho dourado que corre pela borda, pontinhos
+   * sutis no fundo e um reflexo que gira por dentro. Com o mouse ou o foco do teclado, a borda
+   * acende e sobe um brilho dourado de baixo, que "respira".
+   *
+   * - Padrão (`button--outline`): borda dourada discreta.
+   * - `button--solid`: ação principal da área; borda mais clara, fundo mais quente e o brilho
+   *   de baixo já aceso. No máximo um por tela.
+   *
+   * Desempenho (medido; ver docs/decisoes-tecnicas.md, item 20): o original girava o brilho
+   * mudando uma propriedade registrada (@property) dentro do degradê, o que repinta o botão a
+   * cada quadro. Aqui o brilho da borda e o reflexo são camadas que giram só por `transform`,
+   * sem repintar, e em 30 passos por segundo (`steps`): girando liso, a tela seria refeita na
+   * taxa do monitor. O giro só roda com o botão na tela (`data-shine`, ver shine.js). No hero,
+   * o brilho anda no laço do próprio hero (Hero.css). Sem desfoque de fundo.
+   *
+   * Camadas, de trás para a frente: o fundo do botão (a cor da borda) → ::before, o brilho que
+   * gira → ::after, o recheio, 1 px para dentro, que deixa ver só a borda → o reflexo e o
+   * brilho de baixo (pseudo-elementos do rótulo) → o texto e o ícone.
+   */
+  .button {
+    --shiny-bg: var(--color-espresso-950);
+    --shiny-bg-top: var(--color-espresso-950);
+    --shiny-inner-edge: var(--color-mocha-700);
+    --shiny-fg: var(--color-champagne-100);
+    --shiny-highlight: var(--color-gold);
+    --shiny-shine: var(--color-ivory);
+    --shiny-ring: color-mix(in srgb, var(--shiny-highlight) 30%, var(--shiny-bg));
+    --shiny-ring-lit: color-mix(in srgb, var(--shiny-highlight) 70%, var(--shiny-bg));
+    --shiny-glow-rest: 0;
+    --shiny-duration: 3s;
+    --shiny-ease: cubic-bezier(0.25, 1, 0.5, 1);
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    min-height: var(--size-touch);
+    padding: var(--space-3) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--shiny-ring);
+    color: var(--shiny-fg);
+    font-size: 0.6875rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-label);
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
+    transition:
+      background-color 800ms var(--shiny-ease),
+      color var(--duration-base) var(--ease-standard),
+      translate var(--duration-fast) var(--ease-standard);
+  }
+
+  .button::before,
+  .button__label::before,
+  .button__label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Brilho da borda: um arco dourado num quadrado maior que o botão, girando atrás do recheio. */
+  .button::before {
+    width: calc(100% + 2rem);
+    aspect-ratio: 1;
+    background-image: conic-gradient(
+      transparent,
+      var(--shiny-highlight) 5%,
+      var(--shiny-shine) 10%,
+      var(--shiny-highlight) 15%,
+      transparent 20%
+    );
+  }
+
+  /* Recheio, com a grade de pontinhos do original (estática) e um fio escuro por dentro. */
+  .button::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(
+          circle at 2px 2px,
+          color-mix(in srgb, var(--color-gold-light) 16%, transparent) 0.5px,
+          transparent 0
+        )
+        0 0 / 4px 4px,
+      linear-gradient(180deg, var(--shiny-bg-top), var(--shiny-bg));
+    box-shadow: inset 0 0 0 1px var(--shiny-inner-edge);
+    pointer-events: none;
+  }
+
+  /* Como item flex, o rótulo com z-index forma o próprio empilhamento: os pseudo-elementos
+     dele ficam sobre o recheio e sob o texto. Eles se posicionam pelo botão. */
+  .button__label {
+    z-index: 1;
+  }
+
+  /* Reflexo que gira por dentro, mais visível longe da base. Fraco, para o texto continuar
+     com bom contraste quando ele passa por trás. */
+  .button__label::before {
+    width: 100%;
+    aspect-ratio: 1;
+    background-image: linear-gradient(-50deg, transparent, var(--shiny-highlight), transparent);
+    -webkit-mask-image: radial-gradient(circle at bottom, transparent 40%, black);
+    mask-image: radial-gradient(circle at bottom, transparent 40%, black);
+    opacity: 0.22;
+  }
+
+  /* Brilho que sobe de baixo: aceso no hover e no foco (e, de leve, no botão principal). */
+  .button__label::after {
+    width: calc(100% + 1rem);
+    height: calc(100% + 1rem);
+    box-shadow: inset 0 -1ex 2rem 4px
+      color-mix(in srgb, var(--shiny-highlight) 55%, transparent);
+    opacity: var(--shiny-glow-rest);
+    transition: opacity 800ms var(--shiny-ease);
+  }
+
+  .button__icon {
+    z-index: 1;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--color-champagne);
+  }
+
+  .button--solid {
+    --shiny-bg-top: var(--color-mocha-700);
+    --shiny-ring: color-mix(in srgb, var(--shiny-highlight) 55%, var(--shiny-bg));
+    --shiny-glow-rest: 0.45;
+  }
+
+  .button:active:not(:disabled) {
+    translate: 0 1px;
+  }
+
+  .button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* Hover só com mouse (em toque o :hover "gruda"); o foco do teclado acende igual. */
+  @media (hover: hover) {
+    .button:hover:not(:disabled) {
+      background-color: var(--shiny-ring-lit);
+      color: var(--color-ivory);
+    }
+
+    .button:hover:not(:disabled) .button__label::after {
+      opacity: 1;
+    }
+  }
+
+  .button:focus-visible {
+    background-color: var(--shiny-ring-lit);
+    color: var(--color-ivory);
+  }
+
+  .button:focus-visible .button__label::after {
+    opacity: 1;
+  }
+
+  /* 90 passos em 3 s: 30 por segundo. */
+  @media (prefers-reduced-motion: no-preference) {
+    .button[data-shine='on']::before,
+    .button[data-shine='on'] .button__label::before {
+      animation: button-spin var(--shiny-duration) steps(90) infinite;
+    }
+
+    .button:disabled::before,
+    .button:disabled .button__label::before {
+      animation: none;
+    }
+
+    @media (hover: hover) {
+      .button:hover:not(:disabled) .button__label::after {
+        animation: button-breathe calc(var(--shiny-duration) * 1.5) steps(135) infinite;
+      }
+    }
+
+    .button:focus-visible .button__label::after {
+      animation: button-breathe calc(var(--shiny-duration) * 1.5) steps(135) infinite;
+    }
+  }
+
+  @keyframes button-spin {
+    to {
+      transform: translate(-50%, -50%) rotate(1turn);
+    }
+  }
+
+  @keyframes button-breathe {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+      transform: translate(-50%, -50%) scale(1.2);
+    }
+  }
+
+  /* Mais contraste: borda cheia em champanhe, sem reflexo nem pontinhos. */
+  @media (prefers-contrast: more) {
+    .button {
+      --shiny-ring: var(--shiny-fg);
+      --shiny-ring-lit: var(--color-ivory);
+    }
+
+    .button::after {
+      background: var(--shiny-bg);
+    }
+
+    .button__label::before {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+
+    .button::before,
+    .button::after,
+    .button__label::before,
+    .button__label::after {
+      display: none;
+    }
+
+    .button__icon {
+      color: inherit;
+    }
+  }
+}

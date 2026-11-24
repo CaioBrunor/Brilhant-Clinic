@@ -1,0 +1,85 @@
+@layer pages {
+  .slots-section {
+    display: grid;
+    gap: var(--panel-gap);
+  }
+
+  .slots-section__professional {
+    display: grid;
+    gap: var(--panel-gap);
+  }
+
+  /* Faixa larga (o passo 3 mede 40 rem ou mais): o card à esquerda e os horários à direita. */
+  @container (min-width: 40rem) {
+    .slots-section__professional {
+      grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+      align-items: start;
+      column-gap: var(--space-4);
+    }
+  }
+
+  .slots-section__suggest-empty {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .slots-section__suggest {
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .slots-section__suggest-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Sugestão de dia: pílula leve; o botão brilhante fica só para a ação principal. */
+  .slots-section__chip {
+    min-height: var(--size-touch);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--glass-divider);
+    border-radius: var(--radius-pill);
+    background-color: var(--glass-fill);
+    font-size: var(--text-sm);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .slots-section__chip:hover {
+      background-color: var(--glass-hover);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slots-section__chip {
+      transition: none;
+    }
+  }
+
+  /* A proporção do card da profissional: banner de 4:1 e o corpo com foto e nome. */
+  .slots-section__skeleton-card {
+    aspect-ratio: 2.2;
+    border-radius: var(--radius-md);
+  }
+
+  /* Notebook baixo: o banner é 6:1 e o card, mais baixo. */
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    .slots-section__skeleton-card {
+      aspect-ratio: 3;
+    }
+  }
+
+  .slots-section__skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .slots-section__skeleton-slot {
+    height: var(--size-touch);
+    border-radius: var(--radius-md);
+  }
+}

@@ -1,0 +1,159 @@
+@layer components {
+  .service-picker {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .service-picker__group {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  /* Rótulo da categoria, com um filete até o fim da linha. */
+  .service-picker__category {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .service-picker__category::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--glass-divider);
+  }
+
+  .service-picker__list {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .service-picker__option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    padding-inline: var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* O rádio nativo continua no lugar (teclado e leitor de tela), invisível e cobrindo a linha. */
+  .service-picker__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .service-picker__mark {
+    position: relative;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  .service-picker__mark::after {
+    content: '';
+    position: absolute;
+    inset: 0.1875rem;
+    border-radius: inherit;
+    background-image: var(--gradient-day);
+    opacity: 0;
+  }
+
+  /* Escolhido: borda, preenchimento, peso e ponto na marca (nunca só a cor). */
+  .service-picker__option:has(:checked) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background-color: var(--glass-hover-soft);
+    font-weight: var(--weight-medium);
+  }
+
+  .service-picker__option:has(:checked) .service-picker__mark {
+    border-color: var(--accent);
+  }
+
+  .service-picker__option:has(:checked) .service-picker__mark::after {
+    opacity: 1;
+  }
+
+  .service-picker__option:has(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .service-picker__option:not(:has(:checked)):hover {
+      background-color: var(--glass-hover-soft);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .service-picker__mark::after {
+      transition:
+        opacity 160ms var(--ease-out),
+        scale 160ms var(--ease-out);
+      scale: 0.4;
+    }
+
+    .service-picker__option:has(:checked) .service-picker__mark::after {
+      scale: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .service-picker__option {
+      transition: none;
+    }
+  }
+
+  .service-picker__skeleton-label {
+    height: var(--space-4);
+    width: 40%;
+    margin-bottom: var(--space-1);
+  }
+
+  .service-picker__skeleton-row {
+    height: var(--size-touch);
+    border-radius: var(--radius-md);
+  }
+
+  /* Notebook baixo, com mouse: linhas de 40 px para o passo caber na tela sem rolar. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 80rem) and (max-height: 47rem) {
+    .service-picker__option,
+    .service-picker__skeleton-row {
+      min-height: var(--size-control-fine);
+    }
+
+    .service-picker__skeleton-row {
+      height: var(--size-control-fine);
+    }
+  }
+
+  /* Alto contraste do Windows: o ponto da marca (fundo) seguiria a cor do fundo e sumiria. */
+  @media (forced-colors: active) {
+    .service-picker__mark::after {
+      background-color: CanvasText;
+      background-image: none;
+    }
+  }
+}

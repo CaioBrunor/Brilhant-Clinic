@@ -1,0 +1,198 @@
+@layer pages {
+  .scheduling {
+    /* Altura que a barra de ação flutuante pode cobrir; com aviso de erro ou de conexão ela cresce. */
+    --action-bar-height: 6.5rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--area-gap);
+  }
+
+  .scheduling[data-action-notice] {
+    --action-bar-height: 14rem;
+  }
+
+  .scheduling__status {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    color: var(--text-muted);
+  }
+
+  /* O painel do passo 3 mede a própria largura: o card e os horários se arrumam por ela. */
+  .scheduling__time {
+    container-type: inline-size;
+  }
+
+  .scheduling__calendar[data-days-failed] .calendar {
+    opacity: 0.5;
+  }
+
+  /* O foco nunca fica sob o cabeçalho fixo (o scroll-padding do <html>) nem sob a barra de ação. */
+  .scheduling :is(button, input) {
+    scroll-margin-block: var(--space-4) var(--action-bar-height);
+  }
+
+  /* ---------- Área de confirmação ---------- */
+
+  /* Um cartão de vidro (GlowCard + glass-card); o padding é menor que o dos passos. */
+  .scheduling__action {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .scheduling__summary {
+    display: block;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .scheduling__summary-chosen {
+    display: grid;
+    gap: 2px;
+  }
+
+  .scheduling__summary-chosen strong {
+    color: var(--text);
+    font-weight: var(--weight-medium);
+  }
+
+  .scheduling__summary-service {
+    font-size: var(--text-xs);
+  }
+
+  .scheduling__action .button:disabled {
+    cursor: not-allowed;
+  }
+
+  .scheduling__action .button[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scheduling__action .button {
+      transition: opacity var(--duration-base) var(--ease-standard);
+    }
+
+    /* A troca do texto do resumo é só um fade curto. */
+    .scheduling__summary > * {
+      animation: scheduling-summary-in 160ms var(--ease-standard);
+    }
+
+    @keyframes scheduling-summary-in {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ---------- Abaixo de 80 rem: a ação é uma barra flutuante de vidro ---------- */
+
+  @media (max-width: 79.9375rem) {
+    /* Barra flutuante: cobre conteúdo que rola, então o vidro é mais escuro e o holofote menor. */
+    .scheduling__action {
+      --glass-fill: var(--glass-fill-strong);
+      --spotlight-size: 14rem;
+
+      position: sticky;
+      bottom: max(var(--space-3), env(safe-area-inset-bottom));
+      z-index: var(--z-action-bar);
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .scheduling__action .form-notice {
+      grid-column: 1 / -1;
+    }
+
+    .scheduling__action .button {
+      min-width: 7.5rem;
+    }
+
+    /* Com um aviso da PWA no pé da tela, a barra deixa de ser fixa para os dois não se cobrirem. */
+    body:has(.pwa-notice) .scheduling__action {
+      position: static;
+    }
+  }
+
+  /* ---------- Tablet e notebook estreito (48 a 79,99 rem): duas colunas e o passo 3 em faixa ---------- */
+
+  @media (min-width: 48rem) {
+    .scheduling {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        'date service'
+        'time time'
+        'action action';
+    }
+
+    .scheduling__date {
+      grid-area: date;
+    }
+
+    .scheduling__service {
+      grid-area: service;
+    }
+
+    .scheduling__time {
+      grid-area: time;
+    }
+
+    .scheduling__action {
+      grid-area: action;
+    }
+  }
+
+  /* ---------- Desktop (80 rem ou mais): três colunas, um passo por coluna ---------- */
+
+  @media (min-width: 80rem) {
+    .scheduling {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: 1fr auto;
+      grid-template-areas:
+        'date service time'
+        'date service action';
+      align-items: stretch;
+    }
+
+    /* O passo 3 já nasce na altura que terá completo: a grade não pula quando ele é revelado. */
+    .scheduling__time {
+      min-height: var(--time-panel-min);
+    }
+
+    /* O cartão de ação fecha a terceira coluna e acompanha a rolagem. */
+    .scheduling__action {
+      position: sticky;
+      bottom: var(--space-3);
+      align-self: end;
+    }
+
+    /*
+     * O resumo ocupa sempre duas linhas ("Falta escolher..." quebra em duas; escolhido, são a
+     * data e a hora e, embaixo, o procedimento): o cartão não muda de altura a cada escolha e a
+     * grade não pula.
+     */
+    .scheduling__summary {
+      min-height: 2.625rem;
+    }
+
+    .scheduling__summary-chosen {
+      align-content: start;
+    }
+  }
+
+  /* Notebook baixo: o passo 3 completo mede menos e o cartão de ação perde 8 px de padding. */
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    .scheduling {
+      --time-panel-min: 25.75rem;
+    }
+
+    .scheduling__action {
+      padding-block: var(--space-2);
+    }
+  }
+}

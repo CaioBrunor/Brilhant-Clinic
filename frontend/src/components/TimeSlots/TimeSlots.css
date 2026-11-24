@@ -1,0 +1,106 @@
+@layer components {
+  .time-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .time-slots__slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    /* O botão preenche a linha da grade: um ocupado, mais alto, não deixa os livres menores. */
+    height: 100%;
+    min-height: var(--size-touch);
+    padding: var(--space-2);
+    border: 1px solid var(--glass-divider);
+    border-radius: var(--radius-md);
+    background-color: var(--glass-fill);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-align: center;
+    touch-action: manipulation;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .time-slots__slot:focus-visible {
+    z-index: var(--z-raised);
+    outline-offset: 2px;
+  }
+
+  /* A marca de escolhido fica no canto e não empurra o horário. */
+  .time-slots__check {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .time-slots__busy {
+    font-size: var(--text-xs);
+  }
+
+  .time-slots__slot[data-state='selected'] {
+    border-color: var(--slot-selected);
+    background-color: var(--slot-selected);
+    box-shadow: var(--ring-slot-selected);
+    color: var(--slot-selected-ink);
+    font-weight: var(--weight-medium);
+  }
+
+  /* Ocupado: cinza, sem ação e com o texto "ocupado". O cinza só vale em controle desabilitado. */
+  .time-slots__slot[data-state='busy'] {
+    min-height: 3rem;
+    border-color: var(--slot-busy);
+    color: var(--slot-busy);
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .time-slots__slot[data-state='free']:hover {
+      border-color: var(--accent);
+      background-color: var(--glass-hover);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .time-slots__check {
+      animation: time-slot-check-in 180ms var(--ease-out);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .time-slots__slot {
+      transition: none;
+    }
+  }
+
+  @keyframes time-slot-check-in {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  /* Notebook baixo, com mouse: horários de 36 px (--size-control-compact) para o passo caber na tela. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 80rem) and (max-height: 47rem) {
+    .time-slots__slot {
+      min-height: var(--size-control-compact);
+    }
+  }
+
+  /* Alto contraste do Windows: o preenchimento verde some; o contorno e o check marcam o escolhido. */
+  @media (forced-colors: active) {
+    .time-slots__slot[data-state='selected'] {
+      outline: 2px solid Highlight;
+    }
+  }
+}

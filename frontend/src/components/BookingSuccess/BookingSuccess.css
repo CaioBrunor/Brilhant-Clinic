@@ -1,0 +1,163 @@
+@layer components {
+  /* Maior que os outros cartões (o pico da jornada): raio e padding próprios. Três classes
+     de especificidade para vencer o `.glow-card.glass-card`. */
+  .booking-success.glow-card.glass-card {
+    --glow-radius: var(--radius-xl);
+
+    display: grid;
+    gap: var(--space-4);
+    max-width: 40rem;
+    padding: var(--space-6);
+  }
+
+  .booking-success__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* Champanhe, não esmeralda: o pedido está "solicitado", não confirmado. */
+  .booking-success__badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid color-mix(in srgb, var(--color-champagne) 40%, transparent);
+    border-radius: var(--radius-pill);
+    color: var(--accent);
+  }
+
+  .booking-success__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .booking-success__title {
+    font-size: var(--text-2xl);
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+  }
+
+  .booking-success__title:focus {
+    outline: none;
+  }
+
+  .booking-success__summary {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .booking-success__day {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .booking-success__time {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-numeral);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .booking-success__what {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-md);
+  }
+
+  /* Lado a lado, com um ponto no meio; no celular, um embaixo do outro. */
+  @media (min-width: 30rem) {
+    .booking-success__what {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-4);
+    }
+
+    .booking-success__what dd + dt + dd::before {
+      content: '·';
+      margin-inline-end: var(--space-4);
+      color: var(--text-muted);
+    }
+  }
+
+  /* O filete tracejado separa o resumo do estado, como o picote de um bilhete. */
+  .booking-success__state {
+    display: grid;
+    gap: var(--space-1);
+    padding-top: var(--space-4);
+    border-top: 1px dashed var(--border-strong);
+  }
+
+  .booking-success__status {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-weight: var(--weight-medium);
+  }
+
+  .booking-success__status-icon {
+    flex: none;
+    width: var(--size-icon);
+    height: var(--size-icon);
+    margin-top: 0.1875rem;
+    color: var(--accent);
+  }
+
+  .booking-success__whatsapp {
+    padding-inline-start: calc(var(--size-icon) + var(--space-2));
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .booking-success__actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 30rem) {
+    .booking-success__actions {
+      display: flex;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* Entrada, uma vez: o selo entra com escala e o resto sobe 8 px, 50 ms entre os blocos. */
+  @media (prefers-reduced-motion: no-preference) {
+    .booking-success__badge {
+      animation: booking-success-badge 420ms var(--ease-out) backwards;
+    }
+
+    .booking-success__summary,
+    .booking-success__state,
+    .booking-success__actions {
+      animation: booking-success-rise 420ms var(--ease-out) backwards;
+    }
+
+    .booking-success__summary {
+      animation-delay: 50ms;
+    }
+
+    .booking-success__state {
+      animation-delay: 100ms;
+    }
+
+    .booking-success__actions {
+      animation-delay: 150ms;
+    }
+
+    @keyframes booking-success-badge {
+      from {
+        opacity: 0;
+        scale: 0.7;
+      }
+    }
+
+    @keyframes booking-success-rise {
+      from {
+        opacity: 0;
+        translate: 0 8px;
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+@layer components {
+  .message-page {
+    display: grid;
+    align-items: center;
+    min-height: 100svh;
+    padding-block: calc(var(--header-height) + var(--space-7)) var(--space-8);
+    background-image: radial-gradient(
+      70% 60% at 70% 0%,
+      color-mix(in srgb, var(--color-amber) 28%, transparent),
+      transparent 70%
+    );
+  }
+
+  .message-page__title {
+    max-width: 16ch;
+    font-size: var(--text-3xl);
+  }
+
+  .message-page__body {
+    max-width: 46ch;
+    margin-top: var(--space-5);
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+  }
+
+  .message-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+}

@@ -1,0 +1,208 @@
+/*
+ * Accordion (Accordion.jsx). As molas do original (framer-motion) viraram curvas `linear()`,
+ * calculadas com a mesma física (massa 1): soft = rigidez 300 e amortecimento 30 (altura,
+ * traço e texto), bouncy = 300/20 (giro do +) e snappy = 400/30 (deslize do título).
+ * Sem `linear()` (Safari anterior ao 17.2), as curvas ficam com `--ease-out`: um `var()` com
+ * valor inválido anularia a transição inteira, então as molas só entram no @supports.
+ */
+@layer components {
+  .accordion {
+    --accordion-soft: var(--ease-out);
+    --accordion-bouncy: var(--ease-out);
+    --accordion-snappy: var(--ease-out);
+    --accordion-soft-duration: 540ms;
+    --accordion-bouncy-duration: 700ms;
+    --accordion-snappy-duration: 450ms;
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .accordion {
+      --accordion-soft: linear(
+        0, 0.027, 0.088, 0.17, 0.262, 0.356, 0.448, 0.534, 0.612, 0.681, 0.742, 0.794, 0.837,
+        0.874, 0.904, 0.928, 0.947, 0.962, 0.974, 0.983, 0.99, 0.995, 0.999, 1.001, 1.002, 1.003,
+        1.004, 1.004, 1.004, 1.004, 1.003, 1.003, 1.003, 1.002, 1.002, 1.002, 1.001, 1.001, 1.001,
+        1.001, 1
+      );
+      --accordion-bouncy: linear(
+        0, 0.044, 0.153, 0.293, 0.446, 0.601, 0.737, 0.854, 0.949, 1.018, 1.066, 1.094, 1.106,
+        1.106, 1.098, 1.085, 1.068, 1.052, 1.036, 1.022, 1.011, 1.002, 0.995, 0.991, 0.989, 0.988,
+        0.989, 0.99, 0.992, 0.993, 0.995, 0.997, 0.998, 0.999, 1, 1.001, 1.001, 1.001, 1.001,
+        1.001, 1
+      );
+      --accordion-snappy: linear(
+        0, 0.027, 0.086, 0.17, 0.262, 0.363, 0.463, 0.554, 0.641, 0.716, 0.783, 0.841, 0.887,
+        0.926, 0.956, 0.98, 0.998, 1.01, 1.019, 1.024, 1.027, 1.028, 1.027, 1.025, 1.023, 1.02,
+        1.018, 1.015, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1.001, 1.001, 1, 1, 0.999,
+        1
+      );
+    }
+  }
+
+  .accordion__heading {
+    font: inherit;
+  }
+
+  .accordion__trigger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    min-height: var(--size-touch);
+    padding: var(--space-2) var(--space-1);
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* Linha de baixo (fixa) e o traço que cresce da esquerda: 30% no hover, inteiro aberto. */
+  .accordion__trigger::before,
+  .accordion__trigger::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  .accordion__trigger::before {
+    background-color: var(--border);
+  }
+
+  .accordion__trigger::after {
+    background-color: var(--text);
+    transform: scaleX(0);
+  }
+
+  .accordion__title {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.01em;
+    line-height: var(--leading-snug);
+  }
+
+  .accordion__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-inline-start: auto;
+    color: var(--text);
+    opacity: 0.4;
+  }
+
+  .accordion__trigger[aria-expanded='true'] .accordion__title {
+    color: var(--text);
+    translate: 4px 0;
+  }
+
+  .accordion__trigger[aria-expanded='true'] .accordion__icon {
+    opacity: 1;
+    rotate: 45deg;
+  }
+
+  .accordion__trigger[aria-expanded='true']::after {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .accordion__trigger:hover .accordion__title {
+      color: var(--text);
+      translate: 4px 0;
+    }
+
+    .accordion__trigger:hover .accordion__icon {
+      opacity: 1;
+    }
+
+    .accordion__trigger[aria-expanded='false']:hover::after {
+      transform: scaleX(0.3);
+    }
+  }
+
+  /*
+   * Conteúdo: a linha da grade vai de 0fr a 1fr (altura automática animada). Fechado, fica
+   * invisível também para leitores de tela; o `visibility` só muda no fim do fechamento.
+   */
+  .accordion__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .accordion__item[data-open] .accordion__panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .accordion__panel-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Alinhado ao título deslocado; à direita, livre da coluna do ícone. */
+  .accordion__content {
+    padding: var(--space-3) var(--space-7) var(--space-3) calc(var(--space-1) + 4px);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    translate: 0 -10px;
+  }
+
+  .accordion__item[data-open] .accordion__content {
+    translate: 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .accordion__title {
+      transition:
+        translate var(--accordion-snappy-duration) var(--accordion-snappy),
+        color 200ms var(--ease-standard);
+    }
+
+    .accordion__icon {
+      transition:
+        rotate var(--accordion-bouncy-duration) var(--accordion-bouncy),
+        opacity 200ms var(--ease-standard);
+    }
+
+    .accordion__trigger::after {
+      transition: transform var(--accordion-soft-duration) var(--accordion-soft);
+    }
+
+    /* Fechar: o texto some rápido (100 ms) e a altura recolhe com a mola. */
+    .accordion__panel {
+      transition:
+        grid-template-rows var(--accordion-soft-duration) var(--accordion-soft),
+        opacity 100ms linear,
+        visibility 0s linear var(--accordion-soft-duration);
+    }
+
+    /* Abrir: a altura cresce com a mola e o texto aparece em 200 ms, depois de 100 ms. */
+    .accordion__item[data-open] .accordion__panel {
+      transition:
+        grid-template-rows var(--accordion-soft-duration) var(--accordion-soft),
+        opacity 200ms linear 100ms,
+        visibility 0s;
+    }
+
+    .accordion__content {
+      transition: translate var(--accordion-soft-duration) var(--accordion-soft);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .accordion__trigger::before,
+    .accordion__trigger::after {
+      background-color: CanvasText;
+    }
+  }
+}

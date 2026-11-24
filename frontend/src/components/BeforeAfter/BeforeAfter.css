@@ -1,0 +1,115 @@
+@layer components {
+  .before-after {
+    --before-after-position: 50%;
+
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    aspect-ratio: 5 / 4;
+    cursor: ew-resize;
+    /* Arrastar na horizontal move o divisor; na vertical, a página rola. */
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .before-after__layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* O "antes" fica por cima e é recortado até a posição do divisor. */
+  .before-after__layer--before {
+    clip-path: inset(0 calc(100% - var(--before-after-position)) 0 0);
+  }
+
+  .before-after__media,
+  .before-after__media > * {
+    width: 100%;
+    height: 100%;
+  }
+
+  .before-after__media > * {
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .before-after__label {
+    position: absolute;
+    top: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background-color: color-mix(in srgb, var(--color-espresso-950) 72%, transparent);
+    color: var(--color-ivory);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    pointer-events: none;
+  }
+
+  .before-after__label--before {
+    left: var(--space-4);
+  }
+
+  .before-after__label--after {
+    right: var(--space-4);
+  }
+
+  /* Slider nativo: invisível, mas focável e lido por leitores de tela. */
+  .before-after__range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .before-after__divider {
+    position: absolute;
+    inset: 0 auto 0 var(--before-after-position);
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--color-champagne);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-espresso-950) 25%, transparent);
+    pointer-events: none;
+  }
+
+  .before-after__handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-champagne);
+    box-shadow: var(--shadow-md);
+    color: var(--color-espresso-900);
+    transform: translate(-50%, -50%);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .before-after__handle svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+  }
+
+  .before-after:active .before-after__handle {
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+
+  /* O anel de foco contorna a alça, que é a parte visível do controle. */
+  .before-after__range:focus-visible ~ .before-after__divider .before-after__handle {
+    outline: 2px solid var(--color-ivory);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 47.99rem) {
+    .before-after {
+      aspect-ratio: 1;
+    }
+  }
+}

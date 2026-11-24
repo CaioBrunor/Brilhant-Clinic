@@ -1,0 +1,42 @@
+@layer components {
+  .confirm-dialog {
+    width: min(100% - 2 * var(--space-4), 28rem);
+    margin: auto;
+    padding: var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-espresso-800);
+    color: var(--text);
+  }
+
+  /* Só o dialog aberto é um bloco de grade; fechado, o navegador o esconde. */
+  .confirm-dialog[open] {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* Sem desfoque de fundo: a página embaixo muda e o desfoque seria refeito (design-system.md). */
+  .confirm-dialog::backdrop {
+    background-color: rgb(18 12 7 / 0.78);
+  }
+
+  .confirm-dialog__title {
+    font-size: var(--text-xl);
+  }
+
+  .confirm-dialog__description {
+    color: var(--text-muted);
+    line-height: var(--leading-snug);
+  }
+
+  .confirm-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .confirm-dialog__actions .button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}

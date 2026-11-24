@@ -1,0 +1,34 @@
+@layer pages {
+  .agenda__list {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 56rem;
+  }
+
+  .agenda__status {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    color: var(--text-muted);
+  }
+
+  .agenda__empty {
+    justify-items: start;
+    max-width: 38rem;
+  }
+
+  .agenda__empty-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--text-muted);
+  }
+
+  /* O foco no aviso do resultado não fica sob o cabeçalho fixo. */
+  .agenda__notice {
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+  }
+
+  .agenda__notice:focus {
+    outline: none;
+  }
+}

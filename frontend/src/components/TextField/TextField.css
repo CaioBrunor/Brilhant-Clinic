@@ -1,0 +1,105 @@
+@layer components {
+  .text-field {
+    --field-error: color-mix(in srgb, var(--color-amber) 72%, var(--color-ivory));
+
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .text-field__label {
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+  }
+
+  /*
+   * Campo de vidro: a caixa arredondada é o wrapper (fundo translúcido, borda fina); ao receber
+   * foco, a borda e o fundo ficam dourados. O anel de foco do navegador continua no <input>,
+   * recuado para dentro da caixa, então o foco nunca fica sem marcação.
+   */
+  .text-field__control {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--color-ivory) 6%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ivory) 14%, transparent);
+    transition:
+      border-color var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard);
+  }
+
+  .text-field__control:focus-within {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--color-amber) 14%, transparent);
+  }
+
+  .text-field__input {
+    width: 100%;
+    min-height: 3rem;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: inherit;
+    background-color: transparent;
+    color: var(--text);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    /* Ao focar um campo inválido, ele (e o rótulo) não fica atrás do cabeçalho fixo. */
+    scroll-margin-top: calc(var(--header-height) + var(--space-7));
+  }
+
+  .text-field__input--with-action {
+    /* Espaço para o botão de 44 px dentro da caixa. */
+    padding-inline-end: calc(var(--size-touch) + var(--space-2));
+  }
+
+  .text-field__input:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .text-field__control:has([aria-invalid='true']) {
+    border-color: var(--field-error);
+    border-width: 2px;
+  }
+
+  .text-field__hint {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .text-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--field-error);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+  }
+
+  .text-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .text-field__control {
+      background-color: var(--color-espresso-950);
+      border-color: var(--border-strong);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .text-field__control {
+      border-color: ButtonText;
+      background: Field;
+    }
+
+    .text-field__control:focus-within {
+      border-color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,201 @@
+@layer layout {
+  .patient-area {
+    /* A mesma margem lateral do cabeçalho do site (e o recuo dos cantos recortados). */
+    --patient-gutter: max(var(--header-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+
+    min-height: 100svh;
+    padding-block: calc(var(--header-height) + var(--space-4)) var(--space-7);
+    /*
+     * Fundo estático de luzes (as manchas do login, sem imagem): o vidro dos cartões precisa de
+     * variação de luz atrás para aparecer. Sem animação e sem `background-attachment: fixed`
+     * (instável e caro no iOS); em páginas altas as manchas esticam com a altura.
+     */
+    background-image:
+      radial-gradient(
+        38% 52% at 30% 24%,
+        color-mix(in srgb, var(--color-amber) 36%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        34% 46% at 82% 10%,
+        color-mix(in srgb, var(--color-amber) 24%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 46% at 62% 86%,
+        color-mix(in srgb, var(--color-champagne) 14%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        34% 40% at 6% 100%,
+        color-mix(in srgb, var(--color-champagne) 12%, transparent),
+        transparent 70%
+      );
+    background-repeat: no-repeat;
+  }
+
+  .patient-area__inner {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    width: min(100% - 2 * var(--patient-gutter), var(--patient-max));
+    margin-inline: auto;
+  }
+
+  .patient-area__content {
+    min-width: 0;
+  }
+
+  /* Celular: vão de 12 px entre os painéis e, em telas estreitas, padding de 12 px dentro deles. */
+  @media (max-width: 47.9375rem) {
+    .patient-area {
+      --area-gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 29.9375rem) {
+    .patient-area {
+      --panel-pad: var(--space-3);
+    }
+  }
+
+  /* Celular e tablet: abas numa faixa que rola na horizontal, com as pontas esmaecidas. */
+  .patient-nav {
+    /*
+     * A faixa rola na horizontal e, por isso, também recorta na vertical: o respiro de 8 px em
+     * cima e embaixo deixa o anel de foco (2 px, a 3 px da aba) inteiro. A margem negativa
+     * devolve ao layout os 4 px que a faixa tinha antes.
+     */
+    margin-block: calc(-1 * var(--space-1));
+    margin-inline: calc(-1 * var(--patient-gutter));
+    padding-inline: var(--patient-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 var(--space-4),
+      #000 calc(100% - var(--space-5)),
+      transparent 100%
+    );
+  }
+
+  .patient-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .patient-nav__list {
+    display: flex;
+    gap: var(--space-2);
+    width: max-content;
+    padding-block: var(--space-2);
+  }
+
+  .patient-nav__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .patient-nav__icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  /* O item ativo não depende só da cor: ganha peso, preenchimento e borda mais forte. */
+  .patient-nav__link[aria-current='page'] {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--button-ink);
+    font-weight: var(--weight-medium);
+  }
+
+  @media (hover: hover) {
+    .patient-nav__link:not([aria-current='page']):hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .patient-nav__link {
+      transition: none;
+    }
+  }
+
+  /* Telas largas: barra lateral fixa ao lado do conteúdo. */
+  @media (min-width: 64rem) {
+    .patient-area__inner {
+      grid-template-columns: var(--patient-sidebar) minmax(0, 1fr);
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    .patient-nav {
+      position: sticky;
+      top: calc(var(--header-height) + var(--space-4));
+      margin-block: 0;
+      margin-inline: 0;
+      padding: 0;
+      overflow: visible;
+      mask-image: none;
+    }
+
+    .patient-nav__list {
+      flex-direction: column;
+      width: auto;
+      gap: var(--space-1);
+      padding-block: 0;
+    }
+
+    .patient-nav__link {
+      gap: var(--space-3);
+      padding-block: 0;
+      padding-inline: var(--space-3);
+      border-color: transparent;
+      border-radius: var(--radius-md);
+    }
+
+    /* Dentro do item, o anel de foco não vaza para o vizinho. */
+    .patient-nav__link:focus-visible {
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      .patient-nav__link:not([aria-current='page']):hover {
+        border-color: transparent;
+        background-color: color-mix(in srgb, var(--accent) 7%, transparent);
+        color: var(--text);
+      }
+    }
+
+    .patient-nav__link[aria-current='page'] {
+      border-color: transparent;
+      background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+  }
+
+  /* Notebook baixo: a página começa mais perto do cabeçalho e os vãos encolhem 4 px. */
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    .patient-area {
+      --area-gap: var(--space-3);
+      --panel-pad: var(--space-4);
+
+      padding-top: calc(var(--header-height) + var(--space-3));
+    }
+  }
+}

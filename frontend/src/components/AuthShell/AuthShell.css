@@ -1,0 +1,449 @@
+@layer components {
+  /*
+   * Fundo ESTÁTICO (manchas de luz fixas): o card desfoca o que passa atrás dele, e isso só
+   * é aceitável porque nada atrás se mexe (docs/design-system.md, "Desempenho das animações").
+   * Nenhuma animação contínua aqui; só a entrada, que roda uma vez.
+   */
+  .auth-shell {
+    display: grid;
+    align-items: stretch;
+    --auth-pad-top: calc(var(--header-height) + var(--space-4));
+    --auth-pad-bottom: var(--space-4);
+
+    min-height: 100svh;
+    padding-block: var(--auth-pad-top) var(--auth-pad-bottom);
+    background-image:
+      radial-gradient(
+        46% 52% at 22% 38%,
+        color-mix(in srgb, var(--color-amber) 38%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        38% 46% at 6% 96%,
+        color-mix(in srgb, var(--color-champagne) 16%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        60% 50% at 90% 0%,
+        color-mix(in srgb, var(--color-amber) 20%, transparent),
+        transparent 70%
+      );
+  }
+
+  .auth-shell__inner {
+    display: grid;
+    gap: var(--space-6);
+    align-content: center;
+    width: min(100% - 2 * var(--header-gutter), 96rem);
+    margin-inline: auto;
+  }
+
+  .auth-shell__main {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+  }
+
+  /* ---------- Card de vidro (liquid glass) ---------- */
+  .glow-card.auth-card {
+    --glow-radius: var(--radius-xl);
+    --border-size: 1.5px;
+
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+    max-width: 32rem;
+    padding: var(--space-5);
+    border-color: color-mix(in srgb, var(--color-champagne) 24%, transparent);
+    /* Fundo translúcido escuro. O desfoque pega as manchas de luz do fundo. */
+    background-color: color-mix(in srgb, var(--color-espresso-900) 46%, transparent);
+    /* 1) o holofote que segue o ponteiro (do GlowCard); 2) o brilho em cúpula, no alto. */
+    background-image:
+      radial-gradient(
+        var(--spotlight-size) var(--spotlight-size) at calc(var(--x, -9999) * 1px)
+          calc(var(--y, -9999) * 1px),
+        hsl(var(--hue) calc(var(--saturation) * 1%) calc(var(--lightness) * 1%) / 0.16),
+        transparent
+      ),
+      radial-gradient(
+        130% 70% at 50% -18%,
+        color-mix(in srgb, var(--color-ivory) 20%, transparent),
+        transparent 68%
+      );
+    background-attachment: fixed, scroll;
+    background-position: 50% 50%, 0 0;
+    background-size:
+      calc(100% + 2 * var(--border-size)) calc(100% + 2 * var(--border-size)),
+      100% 100%;
+    box-shadow:
+      /* Reflexo fino na borda de cima, luz que volta pela de baixo e sombra funda. */
+      inset 0 1px 0 color-mix(in srgb, var(--color-ivory) 55%, transparent),
+      inset 0 -1.25rem 2rem -1.5rem color-mix(in srgb, var(--color-champagne) 30%, transparent),
+      0 2rem 4rem -2rem rgb(0 0 0 / 0.75);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+
+  /* Sem desfoque de fundo, o card fica quase opaco para o texto continuar legível. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glow-card.auth-card {
+      background-color: color-mix(in srgb, var(--color-espresso-800) 96%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glow-card.auth-card {
+      background-color: var(--color-espresso-800);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .glow-card.auth-card {
+      border-color: CanvasText;
+      background: Canvas;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Menor que o --text-3xl de antes: o card precisa caber na altura de um notebook. */
+  .auth-shell__title {
+    font-size: clamp(1.75rem, 1rem + 1.6vw, 2.5rem);
+  }
+
+  .auth-shell__text {
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--text-muted);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .auth-shell__form {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Dentro do card, campos mais baixos (44 px, a altura de toque) e mais juntos do rótulo. */
+  .auth-card .text-field {
+    gap: var(--space-1);
+  }
+
+  .auth-card .text-field__input {
+    min-height: var(--size-touch);
+    padding-block: var(--space-2);
+  }
+
+  /* Dois campos curtos lado a lado (cadastro), quando o card tem largura para isso. */
+  .auth-shell__pair {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 40rem) {
+    .auth-shell__pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
+
+  .auth-shell__submit {
+    width: 100%;
+  }
+
+  /* Linha abaixo da senha, no login: "Lembre de mim" à esquerda e "Esqueci minha senha" à
+     direita. Em tela estreita, uma embaixo da outra. */
+  .auth-shell__options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--space-4);
+    margin-top: calc(-1 * var(--space-1));
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  /* Caixa de marcar nativa (teclado e leitor de tela de graça), com a cor da marca. A linha
+     inteira é o alvo do clique, com 44 px de altura. */
+  .auth-shell__check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Aviso do "Lembre de mim": ocupa a linha inteira, embaixo da caixa e do link. */
+  .auth-shell__hint {
+    flex-basis: 100%;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .auth-shell__check input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--color-champagne);
+    cursor: pointer;
+  }
+
+  /* Rodapé do card: "Ainda não tem conta? Criar conta". */
+  .auth-shell__links {
+    display: grid;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .auth-shell__links p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  /* Link do rodapé: sublinhado e altura de toque de 44 px. */
+  .auth-shell__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch);
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* Ação com cara de link (reenviar o código, trocar de e-mail): é um <button>. */
+  .auth-shell__link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .auth-shell__link-button:disabled,
+  .auth-shell__link-button[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    .auth-shell__link:hover:not(:disabled, [aria-disabled='true']) {
+      color: var(--text);
+    }
+  }
+
+  /* ---------- Painel da figura (só em telas largas) ---------- */
+  .auth-shell__art {
+    display: none;
+  }
+
+  @media (min-width: 30rem) {
+    .glow-card.auth-card {
+      padding: 1.25rem var(--space-6);
+    }
+  }
+
+  /* Com mouse, os links e a caixa de marcar ficam com 32 px de altura (o mínimo da WCAG é
+     24 px); no toque, continuam com 44 px. */
+  @media (pointer: fine) {
+    .auth-shell__link,
+    .auth-shell__check {
+      min-height: 2rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .auth-shell__inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-7);
+      align-content: center;
+      align-items: center;
+    }
+
+    /*
+     * Painel da foto: um GlowCard (borda e halo dourados que seguem o ponteiro, como os outros
+     * cards). A altura é a que sobra da tela, para a página caber sem rolar. A foto fica numa
+     * moldura própria (`__art-frame`) com o recorte arredondado: o halo do GlowCard fica do lado
+     * de fora do card e não pode ser cortado por `overflow: hidden`.
+     */
+    .glow-card.auth-shell__art {
+      --glow-radius: var(--radius-xl);
+      --border-size: 1.5px;
+
+      display: block;
+      height: clamp(28rem, 100svh - var(--auth-pad-top) - var(--auth-pad-bottom), 52rem);
+      border-color: color-mix(in srgb, var(--color-champagne) 22%, transparent);
+      /* O fundo branco da foto recortada saiu: atrás dela, o marrom quente da marca, com uma luz
+         âmbar suave na altura do rosto e um clarão champanhe no alto, como no hero. Por cima,
+         o holofote do GlowCard (primeira camada). */
+      background-color: var(--color-hero-edge);
+      background-image:
+        radial-gradient(
+          var(--spotlight-size) var(--spotlight-size) at calc(var(--x, -9999) * 1px)
+            calc(var(--y, -9999) * 1px),
+          hsl(var(--hue) calc(var(--saturation) * 1%) calc(var(--lightness) * 1%) / 0.16),
+          transparent
+        ),
+        radial-gradient(
+          55% 42% at 50% 34%,
+          color-mix(in srgb, var(--color-amber) 34%, transparent),
+          transparent 72%
+        ),
+        radial-gradient(
+          70% 50% at 88% -8%,
+          color-mix(in srgb, var(--color-champagne) 18%, transparent),
+          transparent 70%
+        );
+      background-attachment: fixed, scroll, scroll;
+      background-position: 50% 50%, 0 0, 0 0;
+      background-size:
+        calc(100% + 2 * var(--border-size)) calc(100% + 2 * var(--border-size)),
+        100% 100%,
+        100% 100%;
+    }
+
+    .auth-shell__art-frame {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: calc(var(--glow-radius) - var(--border-size));
+    }
+
+    /* Vinheta embaixo, para a foto se assentar no painel. */
+    .auth-shell__art-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        180deg,
+        transparent 55%,
+        color-mix(in srgb, var(--color-espresso-950) 55%, transparent)
+      );
+    }
+
+    /* Foto recortada (entrar): apoiada na base do painel, onde o corte das pernas e da cadeira
+       coincide com a borda de baixo. A largura sai da proporção da imagem. */
+    .auth-shell__art--cutout .auth-shell__art-image {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: auto;
+      max-width: none;
+      height: 92%;
+      translate: -50% 0;
+    }
+
+    /* Foto inteira (criar conta): o painel tem a proporção dela (2:3), então ela ocupa o painel
+       todo sem corte. Ele fica centrado na coluna, da altura que sobra da tela. */
+    .glow-card.auth-shell__art--full {
+      justify-self: center;
+      width: auto;
+      max-width: 100%;
+      aspect-ratio: 2 / 3;
+    }
+
+    .auth-shell__art--full .auth-shell__art-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .auth-shell__art--full .auth-shell__art-frame::after {
+      background-image: linear-gradient(
+        180deg,
+        transparent 70%,
+        color-mix(in srgb, var(--color-espresso-950) 35%, transparent)
+      );
+    }
+  }
+
+  /*
+   * Entrada: roda uma vez, só para quem não pediu menos movimento. Com `backwards`, o estado
+   * final é o estilo normal do elemento (sem `filter` ou `transform` sobrando).
+   * Ordem: título (0), texto (1), avisos (2), cada campo do formulário (3 em diante), rodapé.
+   * Avisos que surgem dentro do formulário depois de um envio (erro, sem conexão, WhatsApp)
+   * ficam fora da cascata: entram na hora, sem o atraso da posição deles.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .auth-card > :not(.glow-card__halo),
+    .auth-shell__form > :not(.form-notice, .auth-shell__fallback) {
+      animation: auth-rise 600ms var(--ease-out) backwards;
+      animation-delay: calc(120ms + var(--i, 2) * 100ms);
+    }
+
+    /* O formulário em si não anima: quem entra são os campos dele. */
+    .auth-card > .auth-shell__form {
+      animation: none;
+    }
+
+    .auth-shell__title {
+      --i: 0;
+    }
+
+    .auth-shell__text {
+      --i: 1;
+    }
+
+    .auth-shell__form > :nth-child(1) {
+      --i: 3;
+    }
+
+    .auth-shell__form > :nth-child(2) {
+      --i: 4;
+    }
+
+    .auth-shell__form > :nth-child(3) {
+      --i: 5;
+    }
+
+    .auth-shell__form > :nth-child(4) {
+      --i: 6;
+    }
+
+    .auth-shell__form > :nth-child(5) {
+      --i: 7;
+    }
+
+    .auth-shell__form > :nth-child(6) {
+      --i: 8;
+    }
+
+    .auth-shell__form > :nth-child(n + 7) {
+      --i: 9;
+    }
+
+    .auth-shell__links {
+      --i: 10;
+    }
+
+    .auth-shell__art {
+      animation: auth-slide-in 900ms var(--ease-out) 200ms backwards;
+    }
+  }
+
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+      filter: blur(6px);
+    }
+  }
+
+  @keyframes auth-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(4rem);
+    }
+  }
+}

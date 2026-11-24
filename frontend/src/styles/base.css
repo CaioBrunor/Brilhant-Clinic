@@ -1,0 +1,130 @@
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  img,
+  svg,
+  picture,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  address {
+    font-style: normal;
+  }
+}
+
+@layer base {
+  html {
+    /* Barras de rolagem e controles nativos seguem o tema escuro do site. */
+    color-scheme: dark;
+    /* Âncoras do menu não ficam escondidas atrás do cabeçalho fixo. */
+    scroll-padding-top: var(--header-height);
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--color-champagne) 18%, transparent);
+  }
+
+  a,
+  button,
+  input,
+  label {
+    /* Evita o atraso do toque duplo para zoom em links e controles. */
+    touch-action: manipulation;
+  }
+
+  body {
+    min-height: 100svh;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  [data-surface] {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: var(--text-3xl);
+  }
+
+  h3 {
+    font-size: var(--text-xl);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-champagne);
+    color: var(--color-espresso-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}

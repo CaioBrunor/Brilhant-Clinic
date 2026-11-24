@@ -1,0 +1,83 @@
+@layer components {
+  /*
+   * A região de aviso fica montada mesmo vazia. Vazia, ela anula o espaçamento que o painel
+   * (grid com gap) reservaria para ela.
+   */
+  .service-summary:empty {
+    margin-block-start: calc(var(--panel-gap) * -1);
+  }
+
+  /* Sem caixa: um filete separa o resumo dos horários (nada de cartão dentro de cartão). */
+  .service-summary__body {
+    display: grid;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--glass-divider);
+  }
+
+  .service-summary__list {
+    display: grid;
+  }
+
+  /* Faixa larga (o painel mede 40 rem ou mais): duração e valor lado a lado. */
+  @container (min-width: 40rem) {
+    .service-summary__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+  }
+
+  .service-summary__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 1.75rem;
+  }
+
+  .service-summary__term {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .service-summary__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+
+  .service-summary__value--pending {
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+  }
+
+  .service-summary__payment {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .service-summary__body {
+      animation: service-summary-in 200ms var(--ease-standard);
+    }
+
+    @keyframes service-summary-in {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

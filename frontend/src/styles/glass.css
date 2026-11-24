@@ -1,0 +1,120 @@
+/*
+ * Vidro canelado (fluted glass).
+ * Uso: class="glass" para o vidro liso; adicione "glass--fluted" para as
+ * caneluras. Reservar para poucos elementos por tela: o desfoque de fundo
+ * custa caro em celulares modestos.
+ */
+@layer components {
+  .glass {
+    --glass-tint: color-mix(in srgb, var(--color-ivory) 7%, transparent);
+    --glass-edge: color-mix(in srgb, var(--color-champagne) 26%, transparent);
+    --glass-fluted-blur: 18px;
+    --flute-width: 0.875rem;
+
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    /* Sem suporte a backdrop-filter, o painel fica opaco e legível. */
+    background-color: color-mix(in srgb, var(--color-mocha-700) 92%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-ivory) 18%, transparent),
+      var(--shadow-lg);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass {
+      background-color: var(--glass-tint);
+      -webkit-backdrop-filter: blur(var(--glass-fluted-blur)) saturate(1.3);
+      backdrop-filter: blur(var(--glass-fluted-blur)) saturate(1.3);
+    }
+  }
+
+  /* Caneluras: faixas verticais de luz e sombra, atrás do conteúdo. */
+  .glass--fluted::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-ivory) 10%, transparent) 0%,
+      color-mix(in srgb, var(--color-ivory) 2%, transparent) 26%,
+      color-mix(in srgb, var(--color-espresso-950) 12%, transparent) 62%,
+      color-mix(in srgb, var(--color-espresso-950) 3%, transparent) 84%,
+      color-mix(in srgb, var(--color-ivory) 8%, transparent) 100%
+    );
+    background-size: var(--flute-width) 100%;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background-color: var(--color-mocha-700);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .glass {
+      --glass-fluted-blur: 12px;
+    }
+  }
+
+  /*
+   * Cartão de vidro da área do paciente (docs/design-area-do-paciente.md, seção 9): o visual do
+   * prompt "glass calendar" (preto translúcido, borda branca fina, desfoque forte, sombra grande)
+   * sobre o GlowCard, cujo holofote dourado segue o ponteiro. Duas classes, como o auth-card do
+   * login, para vencer o .glow-card sem depender da ordem de importação. Só os contêineres
+   * externos desfocam: dentro dele, o vidro é o `glass-inset`, sem desfoque.
+   */
+  .glow-card.glass-card {
+    --glow-radius: var(--radius-glass);
+    --border-size: 1.5px;
+
+    border-color: var(--glass-border);
+    background-color: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  /* Vidro interno, sem desfoque (vidro dentro de vidro fica turvo e custa caro). */
+  .glass-inset {
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    background-color: var(--glass-fill);
+  }
+
+  /* Sem desfoque de fundo, o vidro vira um fundo escuro quase opaco, ainda legível. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glow-card.glass-card {
+      background-color: color-mix(in srgb, var(--color-espresso-800) 92%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glow-card.glass-card {
+      border-color: var(--border-strong);
+      background-color: var(--color-espresso-800);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .glow-card.glass-card {
+      border-color: CanvasText;
+      background-color: Canvas;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .glass-inset {
+      border-color: CanvasText;
+    }
+  }
+}

@@ -1,0 +1,128 @@
+@layer pages {
+  .clinic-info {
+    display: grid;
+    gap: var(--area-gap);
+    align-items: stretch;
+  }
+
+  /* Cartão de vidro com brilho (`glass-card`): o halo dourado segue o ponteiro. */
+  .clinic-info__card.glow-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+
+  .clinic-info__icon-wrap {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-pill);
+    background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+
+  .clinic-info__icon {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .clinic-info__value {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+  }
+
+  .clinic-info__value--display {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Os botões ficam no pé do cartão, na mesma linha entre os cartões. */
+  .clinic-info__action {
+    gap: var(--space-4);
+    margin-top: auto;
+  }
+
+  .clinic-info__hours {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .clinic-info__hours dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .clinic-info__hours dd {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+  }
+
+  /* De 48 rem em diante: duas colunas, o cartão do WhatsApp em cima, e três colunas a partir de 80 rem. */
+  @media (min-width: 48rem) {
+    .clinic-info {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        'whatsapp whatsapp'
+        'address hours';
+    }
+
+    .clinic-info__card--whatsapp {
+      grid-area: whatsapp;
+    }
+
+    .clinic-info__card--address {
+      grid-area: address;
+    }
+
+    .clinic-info__card--hours {
+      grid-area: hours;
+    }
+  }
+
+  /*
+   * De 48 a 79,99 rem o WhatsApp é uma faixa larga: ícone e número à esquerda, botão à direita.
+   */
+  @media (min-width: 48rem) and (max-width: 79.9375rem) {
+    .clinic-info__card--whatsapp.glow-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'icon label action'
+        'icon value action';
+      align-items: center;
+      column-gap: var(--space-4);
+      row-gap: 0;
+    }
+
+    .clinic-info__card--whatsapp .clinic-info__icon-wrap {
+      grid-area: icon;
+    }
+
+    .clinic-info__card--whatsapp .clinic-info__label {
+      grid-area: label;
+    }
+
+    .clinic-info__card--whatsapp .clinic-info__value {
+      grid-area: value;
+    }
+
+    .clinic-info__card--whatsapp .clinic-info__action {
+      grid-area: action;
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .clinic-info {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas: 'whatsapp address hours';
+    }
+  }
+}

@@ -1,0 +1,92 @@
+@layer components {
+  /* O vidro vem de `glass-inset` (preenchimento e borda, sem desfoque): vidro dentro de vidro. */
+  .professional-card {
+    overflow: hidden;
+  }
+
+  /*
+   * Banner: a imagem ocupa a faixa toda (aspect-ratio reserva o espaço, sem salto). O degradê
+   * da marca aparece até a imagem carregar. O enquadramento é feito aqui, com object-position,
+   * então uma imagem só serve a todos os tamanhos: o rosto fica no meio da faixa (a figura está
+   * no centro e o rosto a 31% da altura). Um degradê no pé funde o banner, claro, com o corpo do
+   * card, e a imagem é um pouco escurecida: o banner é o ponto mais luminoso da tela.
+   */
+  .professional-card__banner {
+    position: relative;
+    aspect-ratio: 4 / 1;
+    overflow: hidden;
+    background-image: linear-gradient(
+      120deg,
+      var(--color-mocha-600),
+      color-mix(in srgb, var(--color-amber) 55%, var(--color-mocha-700))
+    );
+  }
+
+  .professional-card__banner-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 17%;
+    filter: brightness(0.88);
+  }
+
+  .professional-card__banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(180deg, transparent 40%, var(--glass-fill-strong));
+    pointer-events: none;
+  }
+
+  .professional-card__body {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  /* Metade da foto sobre o banner; o recorte de 3 px usa o espresso, a cor do fundo atrás do vidro. */
+  .professional-card__photo {
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-top: -1.75rem;
+    border: 3px solid var(--color-espresso-900);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-mocha-600);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-champagne) 45%, transparent);
+    object-fit: cover;
+  }
+
+  .professional-card__name {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    line-height: var(--leading-heading);
+    color: var(--heading);
+  }
+
+  .professional-card__registrations {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    margin-top: var(--space-1);
+    padding: 0;
+    list-style: none;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    /* Espaçamento menor que o dos rótulos: os dois registros cabem numa linha do card de 341 px. */
+    letter-spacing: 0.04em;
+  }
+
+  /* Notebook baixo: o banner fica mais baixo para a coluna caber na tela. */
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    .professional-card__banner {
+      aspect-ratio: 7 / 1;
+    }
+
+    .professional-card__banner-image {
+      object-position: 50% 25%;
+    }
+  }
+}

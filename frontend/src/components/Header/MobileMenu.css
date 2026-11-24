@@ -1,0 +1,90 @@
+@layer components {
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* O <dialog> fechado continua com display: none do navegador. */
+  .mobile-menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobile-menu::backdrop {
+    background-color: var(--color-espresso-950);
+  }
+
+  .mobile-menu__bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-height);
+  }
+
+  .mobile-menu__close {
+    display: inline-grid;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    color: var(--accent);
+  }
+
+  .mobile-menu__close svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+  }
+
+  .mobile-menu__nav {
+    flex: 1;
+    padding-block: var(--space-6);
+  }
+
+  .mobile-menu__link {
+    display: flex;
+    align-items: center;
+    min-height: 4rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-heading);
+  }
+
+  .mobile-menu__footer {
+    display: grid;
+    flex: none;
+    padding-block: var(--space-5) var(--space-6);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-menu[open] {
+      opacity: 1;
+      transition: opacity var(--duration-base) var(--ease-standard);
+    }
+
+    @starting-style {
+      .mobile-menu[open] {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+@layer base {
+  /* Com o menu aberto, a página de trás não rola. */
+  html:has(.mobile-menu[open]) {
+    overflow: hidden;
+  }
+}

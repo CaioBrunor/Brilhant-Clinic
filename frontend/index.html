@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      Ordem das camadas de CSS, antes de qualquer folha de estilo. No build, o CSS de um
+      componente compartilhado (o Button, por exemplo) pode carregar antes do CSS principal, e
+      a primeira menção a uma camada fixa a posição dela. Igual à de src/styles/index.css.
+    -->
+    <style>
+      @layer reset, tokens, base, layout, components, pages, utilities;
+    </style>
+    <title>Brilhant Clinic | Odontologia e harmonização facial em Campina Grande</title>
+    <meta
+      name="description"
+      content="Clínica de odontologia e harmonização facial em Campina Grande, PB. Conheça os procedimentos e agende sua consulta."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1a120b" />
+    <!-- use-credentials: o navegador busca o manifesto sem cookies por padrão. Atrás de um
+         túnel com página de aviso (o ngrok grátis, usado para testar a instalação no
+         celular) o manifesto viria como essa página. No mesmo domínio, não muda nada. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <!-- Ícone da aba: o emblema sem fundo, como no cabeçalho. Os de 192 e 512 px, com fundo
+         creme, ficam só no manifesto, para a instalação da PWA. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Brilhant Clinic" />
+    <meta property="og:title" content="Brilhant Clinic | Odontologia e harmonização facial" />
+    <meta
+      property="og:description"
+      content="Clínica de odontologia e harmonização facial em Campina Grande, PB. Conheça os procedimentos e agende sua consulta."
+    />
+  </head>
+  <body data-surface="dark">
+    <div id="root"></div>
+    <noscript>
+      Este site precisa de JavaScript para funcionar. Para falar com a Brilhant Clinic, chame no
+      WhatsApp: 83 98808-1231.
+    </noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

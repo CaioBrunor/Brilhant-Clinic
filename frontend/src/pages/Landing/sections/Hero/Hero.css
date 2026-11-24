@@ -1,0 +1,707 @@
+@layer pages {
+  /*
+   * Hero no formato de inspiracao/exemplo1.png (1087 x 644): cabeçalho transparente, coluna
+   * de texto à esquerda, figura grande ancorada embaixo, feixes de luz vindos do alto à
+   * direita e uma coluna de atalhos à direita. Só o desktop (a partir de 64rem) tem a
+   * coluna direita; abaixo disso o texto vem antes e a figura fica embaixo.
+   */
+  .hero {
+    /* Tamanho do título: pela largura e pela altura da janela, o que for menor. */
+    --hero-title-size: clamp(2.75rem, 17.5vw, 7.5rem);
+    /* Sombra curta dos textos pequenos: o clarão e os feixes passam por trás deles. */
+    --hero-text-shadow:
+      0 0 0.5rem color-mix(in srgb, var(--color-espresso-900) 90%, transparent),
+      0 0 1.1rem color-mix(in srgb, var(--color-espresso-900) 60%, transparent);
+    /* Lado da figura (quadrada) no desktop. */
+    --hero-figure-size: min(90svh, 66vw);
+
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+
+  /* ---------- Fundo ---------- */
+
+  /* Marrom quente e avermelhado, mais escuro à esquerda e embaixo, com brasa no centro
+     (tons medidos no exemplo1). Entre os feixes de luz, faixas de sombra quente e
+     saturada. O fundo escuro da figura some com `mix-blend-mode: lighten`, o que exige que
+     este fundo seja, canal a canal, pelo menos tão claro quanto o da imagem (rgb 23 10 2):
+     o mais escuro aqui é --color-hero-edge (rgb 61 43 29). */
+  .hero__backdrop {
+    --shade: color-mix(in srgb, var(--color-hero-shadow) 62%, transparent);
+
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      conic-gradient(
+        from var(--rays-from, 203deg) at var(--backdrop-origin, 92% -20%),
+        transparent 0deg,
+        var(--shade) 3deg,
+        transparent 9deg,
+        transparent 15deg,
+        var(--shade) 18deg,
+        transparent 24deg,
+        transparent 27deg,
+        var(--shade) 31deg,
+        transparent 36deg,
+        transparent 360deg
+      ),
+      radial-gradient(
+        42% 52% at 2% 106%,
+        color-mix(in srgb, var(--color-hero-red) 50%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        48% 74% at 52% 56%,
+        color-mix(in srgb, var(--color-hero-glow) 88%, transparent) 0%,
+        transparent 100%
+      ),
+      linear-gradient(
+        98deg,
+        var(--color-hero-edge) 0%,
+        var(--color-hero-title) 38%,
+        var(--color-hero-right) 78%,
+        var(--color-hero-corner) 100%
+      );
+  }
+
+  /* Clarão do canto superior direito, de onde saem os feixes: núcleo claro que se dissolve
+     em cerca de 38% da largura. */
+  .hero__haze {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(
+        50% 38% at 60% -6%,
+        color-mix(in srgb, var(--color-hero-light) 30%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        42vw 70% at 90% -5%,
+        var(--color-sunbeam) 0%,
+        color-mix(in srgb, var(--color-sunbeam) 80%, transparent) 20%,
+        color-mix(in srgb, var(--color-hero-light) 62%, transparent) 42%,
+        color-mix(in srgb, var(--color-hero-light) 26%, transparent) 70%,
+        transparent 100%
+      );
+  }
+
+  /* Feixes de luz. O invólucro guarda a máscara; as duas camadas levam os feixes e é nelas
+     que o movimento acontece. A máscara apaga os feixes antes de chegarem à metade
+     esquerda, que no exemplo é só marrom. Sem mix-blend-mode desde 2026-11-18: feixe claro
+     sobre fundo escuro fica quase igual na mistura normal, e cada mistura em tela cheia
+     obrigava a GPU a uma passada a mais por quadro (o dobro de trabalho ao rolar a página). */
+  .hero__rays {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: radial-gradient(
+      58% 82% at 92% -8%,
+      #000 0%,
+      #000 34%,
+      rgb(0 0 0 / 0.5) 62%,
+      transparent 94%
+    );
+    mask-image: radial-gradient(
+      58% 82% at 92% -8%,
+      #000 0%,
+      #000 34%,
+      rgb(0 0 0 / 0.5) 62%,
+      transparent 94%
+    );
+  }
+
+  /* As camadas passam 20% dos lados e 30% do alto e da base, para a rotação nunca mostrar
+     borda; por isso medem 140% x 160% do hero. Uma origem de luz em (X, Y) no hero vira,
+     na camada, ((X + 20) / 140, (Y + 30) / 160).
+     Origem dos feixes em 92% x -20% = 80% x 6,25% (um pouco acima do clarão, para os
+     feixes ficarem mais inclinados). O leque começa em 203 graus e abre 32 graus: o
+     centro, a 224 graus, desce a 46 graus abaixo da horizontal, para a esquerda; as pontas
+     ficam em 43 e 67 graus abaixo da horizontal. */
+  .hero__rays-layer {
+    --rays-origin: 80% 6.25%;
+    --rays-from: 203deg;
+    /* Cor dos feixes (âmbar claro, saturado) e do miolo mais claro de alguns deles. */
+    --ray: color-mix(in srgb, var(--color-champagne-400) 72%, var(--color-amber));
+    --ray-core: var(--color-sunbeam);
+
+    position: absolute;
+    inset: -30% -20%;
+    transform-origin: var(--rays-origin);
+  }
+
+  /* Feixes mais estreitos; o mais forte está a 21 graus do início do leque. A pedido do
+     usuário, para a luz não ofuscar a figura, os feixes foram atenuados duas vezes: cerca de
+     20% nos miolos em 2026-11-17 e mais cerca de 28% em todas as faixas em 2026-11-18 (aqui e
+     na camada b); a luz que passava por cima da figura saiu. Atrás da
+     figura, um feixe claro troca as sombras do cabelo e do vestido pela luz dele, por causa
+     do mix-blend-mode: lighten; por isso a figura parecia "lavada". */
+  .hero__rays-layer--a {
+    background-image: conic-gradient(
+      from var(--rays-from) at var(--rays-origin),
+      transparent 0deg,
+      transparent 2deg,
+      color-mix(in srgb, var(--ray) 30%, transparent) 6deg,
+      transparent 10deg,
+      transparent 11deg,
+      color-mix(in srgb, var(--ray) 34%, transparent) 14deg,
+      transparent 17.5deg,
+      color-mix(in srgb, var(--ray) 38%, transparent) 19deg,
+      color-mix(in srgb, var(--ray-core) 58%, transparent) 21.5deg,
+      color-mix(in srgb, var(--ray) 36%, transparent) 24deg,
+      transparent 27.5deg,
+      color-mix(in srgb, var(--ray) 30%, transparent) 30deg,
+      transparent 33.5deg,
+      transparent 360deg
+    );
+  }
+
+  /* Feixes largos e suaves, para a luz ter corpo entre os feixes estreitos. */
+  .hero__rays-layer--b {
+    background-image: conic-gradient(
+      from var(--rays-from) at var(--rays-origin),
+      transparent 0deg,
+      color-mix(in srgb, var(--ray) 10%, transparent) 4deg,
+      color-mix(in srgb, var(--ray-core) 32%, transparent) 9deg,
+      color-mix(in srgb, var(--ray) 9%, transparent) 14deg,
+      color-mix(in srgb, var(--ray) 16%, transparent) 20deg,
+      color-mix(in srgb, var(--ray-core) 50%, transparent) 22deg,
+      color-mix(in srgb, var(--ray) 12%, transparent) 28deg,
+      color-mix(in srgb, var(--ray) 17%, transparent) 31deg,
+      transparent 35deg,
+      transparent 360deg
+    );
+  }
+
+  /* Sombra suave e localizada sobre os feixes, atrás das colunas de texto: o clarão e os
+     feixes passam por trás deles e, no pior momento do balanço, tirariam o contraste de
+     4,5 : 1. Fica acima da luz e abaixo do texto. Não cobre o canto superior direito, que
+     precisa continuar claro (os números e os ícones ali são escuros). */
+  .hero__scrim {
+    --scrim: color-mix(in srgb, var(--color-espresso-900) 62%, transparent);
+
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background-image:
+      radial-gradient(60% 14% at 24% 0%, var(--scrim) 0%, transparent 100%),
+      linear-gradient(90deg, var(--scrim) 0%, var(--scrim) 30%, transparent 62%);
+    pointer-events: none;
+  }
+
+  /* ---------- Palco ---------- */
+
+  .hero__stage {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: min(100% - 2 * var(--header-gutter), 96rem);
+    margin-inline: auto;
+    padding-top: calc(var(--header-height) + var(--space-7));
+  }
+
+  .hero__content {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+  }
+
+  /* ---------- Textos pequenos em caixa alta ---------- */
+
+  .hero__eyebrow,
+  .hero__lead {
+    color: var(--text);
+    text-shadow: var(--hero-text-shadow);
+    font-size: 0.6875rem;
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1.9;
+    text-transform: uppercase;
+  }
+
+  .hero__note {
+    color: var(--text);
+    text-shadow: var(--hero-text-shadow);
+    font-size: 0.6875rem;
+    letter-spacing: 0.24em;
+    line-height: 1.9;
+    text-transform: uppercase;
+  }
+
+  .hero__eyebrow span,
+  .hero__lead span {
+    display: block;
+  }
+
+  /* Traço curto sob o rótulo, como no exemplo. */
+  .hero__eyebrow::after,
+  .hero__note::after {
+    content: '';
+    display: block;
+    width: 2rem;
+    height: 1px;
+    margin-top: var(--space-4);
+    background-color: var(--color-ivory);
+    opacity: 0.8;
+  }
+
+  /* ---------- Título ---------- */
+
+  .hero__title {
+    position: relative;
+    width: max-content;
+    max-width: 100%;
+    margin-top: var(--space-7);
+    font-size: var(--hero-title-size);
+    font-weight: 600;
+    /* Tamanho óptico baixo: engrossa os filetes, que no tamanho máximo sumiriam. */
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 14;
+    letter-spacing: -0.012em;
+    line-height: 0.8;
+    text-transform: uppercase;
+  }
+
+  /* Cada linha é uma máscara: o texto sobe de baixo dela. O espaçamento negativo
+     aproxima as linhas sem cortar os filetes finos. */
+  .hero__title-line {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin-block: -0.16em;
+    padding-block: 0.1em;
+    overflow: clip;
+  }
+
+  .hero__title-line--first {
+    padding-left: 0.38em;
+  }
+
+  /* A Bodoni Moda é mais larga que a serifa condensada do exemplo: o texto é
+     comprimido na horizontal (propriedade `scale`, que não disputa com a animação de
+     `transform`) e a linha mantém a largura original, só sobra espaço à direita. */
+  .hero__title-text {
+    display: block;
+    width: max-content;
+    scale: 0.78 1;
+    transform-origin: left center;
+    padding-inline: 0.04em;
+    color: var(--color-gold-light);
+    background-image: var(--gradient-gold-text);
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .hero__title-text {
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+
+  /* Linha curva fina que orbita o título: passa por trás das letras e sai pela
+     esquerda da tela. */
+  .hero__orbit {
+    position: absolute;
+    top: -0.1em;
+    left: -0.5em;
+    z-index: 0;
+    width: 5.6em;
+    height: 2.2em;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .hero__orbit ellipse {
+    fill: none;
+    stroke: var(--color-champagne-400);
+    stroke-opacity: 0.6;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Estrela de quatro pontas à direita da segunda linha. */
+  .hero__spark {
+    position: absolute;
+    top: 1.05em;
+    left: 2.9em;
+    z-index: 1;
+    width: 0.2em;
+    height: 0.2em;
+    fill: var(--color-gold-light);
+  }
+
+  .hero__lead {
+    margin-top: var(--space-6);
+  }
+
+  .hero__cta {
+    margin-top: var(--space-6);
+  }
+
+  /* O brilho do botão anda no laço do hero (HeroFigure, `--shine-turn`), no mesmo quadro dos
+     raios: assim não acrescenta quadros à tela. Parado com "reduzir movimento". */
+  .hero__cta::before,
+  .hero__cta .button__label::before {
+    animation: none;
+    transform: translate(-50%, -50%) rotate(var(--shine-turn, 0turn));
+    will-change: transform;
+  }
+
+  /* ---------- Coluna direita (desktop) ---------- */
+
+  .hero__aside {
+    display: none;
+  }
+
+  /* Os números ficam sobre o clarão, que é claro: texto e linha em marrom quase preto
+     (contraste acima de 4,5 : 1). O 01 se destaca pelo peso. */
+  .hero__index ol {
+    display: grid;
+    padding: var(--space-2) 0 var(--space-2) var(--space-5);
+    border-left: 2px solid color-mix(in srgb, var(--color-espresso-950) 78%, transparent);
+  }
+
+  .hero__index-link {
+    display: flex;
+    align-items: center;
+    /* 44 px de largura: a área de toque cresce para a direita, o visual não muda. */
+    min-width: var(--size-touch);
+    min-height: var(--size-touch);
+    color: var(--color-espresso-950);
+    font-size: 0.6875rem;
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-caps);
+    transition: color var(--duration-base) var(--ease-standard);
+  }
+
+  .hero__index li:first-child .hero__index-link {
+    font-weight: 700;
+  }
+
+  @media (hover: hover) {
+    .hero__index-link:hover {
+      color: var(--color-mocha);
+    }
+  }
+
+  /* ---------- Figura ---------- */
+
+  /* Posição, tamanho e mistura ficam neste invólucro, nunca na <img>: o canvas que
+     animará a figura entra como irmão da imagem. Abaixo do desktop a figura vem depois
+     do texto, encostada na base do hero. O invólucro é o quadrado da mulher; a mão fica
+     fora dele (ver abaixo). */
+  .hero__figure {
+    /* A imagem tem 1456 x 1024 px: a figura quadrada de antes mais uma faixa com a mão. */
+    --hero-figure-width: calc(100% * 1456 / 1024);
+
+    position: relative;
+    order: 2;
+    width: min(100%, 34rem);
+    /* No celular a figura ocupa a largura toda e o cabelo começa no alto da imagem: ela fica
+       abaixo do botão "Agendar Consulta", sem passar por baixo dele (pedido do usuário em
+       2026-11-19). No tablet ela fica à direita do botão e pode subir (ver abaixo). */
+    margin: var(--space-2) 0 0 auto;
+    aspect-ratio: 1;
+    mix-blend-mode: lighten;
+    pointer-events: none;
+  }
+
+  /* Imagem e canvas têm a altura do invólucro e passam dele só à esquerda, onde fica a
+     mão: a mulher continua no mesmo lugar e no mesmo tamanho em toda largura de tela. No
+     celular a mão sai pela borda da tela (o hero corta o que passa dele).
+     Espelhados: o feixe pintado na imagem passa a chegar do alto à direita, como os raios
+     do fundo, e a faixa da mão, à direita na imagem, vai para a esquerda. A propriedade
+     `scale` não disputa com as animações de `transform`. */
+  .hero__image,
+  .hero__canvas {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--hero-figure-width);
+    max-width: none;
+    height: 100%;
+    scale: -1 1;
+  }
+
+  .hero__image {
+    display: block;
+  }
+
+  /* O canvas (HeroFigure.jsx) desenha a mesma imagem por cima da <img>, com o mesmo
+     tamanho e posição, e só aparece depois do primeiro quadro. */
+  .hero__canvas {
+    opacity: 0;
+  }
+
+  .hero__canvas--ready {
+    opacity: 1;
+  }
+
+  @media (min-width: 48rem) {
+    .hero {
+      --hero-title-size: min(14vw, 19.4svh);
+    }
+
+    .hero__stage {
+      padding-top: calc(var(--header-height) + 8svh);
+    }
+
+    .hero__figure {
+      width: min(100%, 44rem);
+      margin-top: calc(-1 * var(--space-7));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      --hero-title-size: min(11vw, 18.6svh);
+      /* Distância da figura à borda direita: o corpo fica a ~59% da largura. */
+      --hero-figure-right: max(-2vw, calc(41vw - 0.61 * var(--hero-figure-size)));
+
+      min-height: max(100svh, 40rem);
+    }
+
+    /* Atrás da cabeça e do tronco os feixes enfraquecem (até 25%): a figura fica na frente da
+       luz, em vez de a luz atravessá-la (com mix-blend-mode: lighten, um feixe claro troca as
+       sombras dela pela própria luz). A elipse segue a posição e o tamanho da figura (mesmas
+       contas de .hero__figure). A máscara já existia (o degradê para a esquerda); a elipse
+       só muda a imagem dela, desenhada uma vez. Medido: sem custo a mais por quadro. */
+    .hero__rays {
+      --figure-left: calc(100% - var(--hero-figure-right) - var(--hero-figure-size));
+      --figure-top: calc(100% - var(--hero-figure-size));
+      --figure-shade: radial-gradient(
+        calc(0.36 * var(--hero-figure-size)) calc(0.52 * var(--hero-figure-size)) at
+          calc(var(--figure-left) + 0.58 * var(--hero-figure-size))
+          calc(var(--figure-top) + 0.34 * var(--hero-figure-size)),
+        rgb(0 0 0 / 0.25) 0%,
+        rgb(0 0 0 / 0.45) 50%,
+        #000 100%
+      );
+      --rays-fade: radial-gradient(
+        58% 82% at 92% -8%,
+        #000 0%,
+        #000 34%,
+        rgb(0 0 0 / 0.5) 62%,
+        transparent 94%
+      );
+
+      -webkit-mask-image: var(--rays-fade), var(--figure-shade);
+      mask-image: var(--rays-fade), var(--figure-shade);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
+
+    .hero__scrim {
+      background-image:
+        radial-gradient(60% 14% at 24% 0%, var(--scrim) 0%, transparent 100%),
+        linear-gradient(90deg, var(--scrim) 0%, var(--scrim) 24%, transparent 42%),
+        radial-gradient(15% 30% at 97% 66%, var(--scrim) 0%, transparent 100%);
+    }
+
+    .hero__stage {
+      display: block;
+      flex: 1;
+      padding-top: 0;
+    }
+
+    .hero__content {
+      height: 100%;
+      padding-top: calc(var(--header-height) + 8.3svh);
+    }
+
+    .hero__title {
+      margin-top: 7svh;
+    }
+
+    .hero__lead {
+      margin-top: 3.5svh;
+    }
+
+    .hero__cta {
+      margin-top: 6svh;
+    }
+
+    /* Sai do fluxo: ancorada no canto inferior direito do hero, com o braço saindo pela
+       borda esquerda da imagem e a base cortada pela borda inferior. */
+    .hero__figure {
+      position: absolute;
+      /* O corpo fica a ~59% da largura: a imagem tem o corpo à esquerda do centro. */
+      right: var(--hero-figure-right);
+      bottom: 0;
+      z-index: 1;
+      width: var(--hero-figure-size);
+      margin: 0;
+    }
+
+    .hero__aside {
+      position: absolute;
+      top: 14svh;
+      right: 0;
+      display: grid;
+      justify-items: start;
+      width: 8.25rem;
+    }
+
+    .hero__aside .hero__note:first-of-type {
+      margin-top: 4.5svh;
+    }
+
+    .hero__aside .hero__note + .hero__note {
+      margin-top: 3.5svh;
+    }
+  }
+
+  /* ---------- Entrada: uma única sequência ao carregar a página ---------- */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__rays,
+    .hero__haze {
+      animation: hero-light 2000ms var(--ease-standard) backwards;
+    }
+
+    .hero__figure {
+      animation: hero-figure-in 1600ms var(--ease-out) 150ms backwards;
+    }
+
+    .hero__eyebrow,
+    .hero__lead,
+    .hero__cta,
+    .hero__index,
+    .hero__note {
+      animation: hero-rise 1100ms var(--ease-out) backwards;
+    }
+
+    .hero__title-text {
+      animation: hero-title-rise 1300ms var(--ease-out) backwards;
+    }
+
+    .hero__orbit ellipse {
+      stroke-dasharray: 1;
+      animation: hero-orbit-draw 2200ms var(--ease-out) 700ms backwards;
+    }
+
+    .hero__spark {
+      animation: hero-spark 900ms var(--ease-out) 1500ms backwards;
+    }
+
+    .hero__eyebrow {
+      animation-delay: 150ms;
+    }
+
+    .hero__title-line--first .hero__title-text {
+      animation-delay: 280ms;
+    }
+
+    .hero__title-line--second .hero__title-text {
+      animation-delay: 420ms;
+    }
+
+    .hero__lead {
+      animation-delay: 800ms;
+    }
+
+    .hero__cta {
+      animation-delay: 940ms;
+    }
+
+    .hero__index {
+      animation-delay: 1000ms;
+    }
+
+    .hero__aside .hero__note:first-of-type {
+      animation-delay: 1100ms;
+    }
+
+    .hero__aside .hero__note:nth-of-type(2) {
+      animation-delay: 1200ms;
+    }
+
+    .hero__aside .hero__note:nth-of-type(3) {
+      animation-delay: 1300ms;
+    }
+
+    /* Luz entrando por uma janela: balanço de 1 a 2 graus e variação de intensidade. O
+       balanço é feito em JavaScript (heroRays.js), a 30 quadros por segundo, no mesmo
+       relógio da figura: em animação CSS a tela redesenharia o hero a cada atualização
+       do monitor. Aqui ficam a posição inicial, igual ao instante zero de RAY_LAYERS, e o
+       aviso de mudança, que mantém as camadas prontas na GPU, sem nunca repintá-las. */
+    .hero__rays-layer {
+      will-change: transform, opacity;
+    }
+
+    .hero__rays-layer--a {
+      opacity: 1;
+      transform: rotate(-1.5deg);
+    }
+
+    .hero__rays-layer--b {
+      opacity: 0.55;
+      transform: rotate(1.2deg);
+    }
+
+    @keyframes hero-title-rise {
+      from {
+        transform: translateY(110%);
+      }
+    }
+
+    @keyframes hero-rise {
+      from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+      }
+    }
+
+    @keyframes hero-light {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes hero-figure-in {
+      from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+      }
+    }
+
+    @keyframes hero-orbit-draw {
+      from {
+        stroke-dashoffset: 1;
+      }
+    }
+
+    @keyframes hero-spark {
+      from {
+        opacity: 0;
+        transform: scale(0.2) rotate(-45deg);
+      }
+    }
+
+    /* Parallax discreto: a figura desce um pouco mais devagar que a página, durante a
+       primeira tela. Só onde o navegador liga animação à rolagem. */
+    @supports (animation-timeline: scroll()) {
+      .hero__figure {
+        animation:
+          hero-figure-in 1600ms var(--ease-out) 150ms backwards,
+          hero-figure-parallax linear both;
+        animation-timeline: auto, scroll(root block);
+        animation-range: normal, 0 100svh;
+      }
+
+      @keyframes hero-figure-parallax {
+        to {
+          translate: 0 7svh;
+        }
+      }
+    }
+  }
+}

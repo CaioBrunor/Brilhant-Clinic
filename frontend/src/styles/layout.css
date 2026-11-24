@@ -1,0 +1,43 @@
+@layer layout {
+  /*
+   * Toda seção usa o mesmo contêiner: bordas esquerda e direita iguais.
+   * Em celulares deitados, a margem cresce para desviar do recorte da tela.
+   */
+  .container {
+    --container-gutter: max(
+      var(--gutter),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+
+    width: min(100% - 2 * var(--container-gutter), var(--container-max));
+    margin-inline: auto;
+  }
+
+  .section {
+    padding-block: var(--section-pad);
+  }
+
+  .section__title {
+    max-width: 18ch;
+  }
+
+  .section__intro {
+    max-width: 46ch;
+    margin-top: var(--space-5);
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+  }
+}
+
+@layer utilities {
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

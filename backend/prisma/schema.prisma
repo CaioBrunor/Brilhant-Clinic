@@ -1,0 +1,207 @@
+// Modelo da fase 2 (cadastro e login). O modelo completo planejado esta em
+// docs/banco-de-dados.md. Datas sao gravadas em UTC (DATETIME(3)).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// Paciente com credenciais. Nao ha campo de perfil administrativo: a decisao 3
+// (quem acessa o painel) esta pendente e sera uma migration aditiva.
+model User {
+  id              String    @id @default(uuid()) @db.Char(36)
+  name            String    @db.VarChar(100)
+  email           String    @unique @db.VarChar(254) // minusculas, sem espacos
+  phone           String    @db.VarChar(16) // E.164 (+55 e o numero com DDD); nao e unico
+  passwordHash    String    @map("password_hash") @db.Char(60) // bcrypt
+  // Nulos ate existir verificacao (e-mail na fase 6; telefone com o WhatsApp oficial).
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.DateTime(3)
+  phoneVerifiedAt DateTime? @map("phone_verified_at") @db.DateTime(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  sessions          Session[]
+  appointments      Appointment[]
+  passwordResetCode PasswordResetCode?
+
+  @@map("users")
+}
+
+// Sessao no servidor. O token fica so no cookie; aqui guarda-se o SHA-256 em hex.
+// Sem "lembre de mim" (remember = false): expira 5 h apos a criacao (expires_at) ou apos 1 h
+// sem uso (last_seen_at). Com remember = true: expira 30 dias apos a criacao e a regra de
+// 1 h sem uso nao se aplica.
+model Session {
+  id         String   @id @default(uuid()) @db.Char(36)
+  userId     String   @map("user_id") @db.Char(36)
+  tokenHash  String   @unique @map("token_hash") @db.Char(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  remember   Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Atende "sessoes do usuario, da mais antiga para a mais nova" (limite de 5 por usuario).
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// Codigo de recuperacao de senha: no maximo um ativo por usuario (a PK e o proprio user_id;
+// pedir de novo substitui o anterior). Guarda so HMAC-SHA256(AUTH_HMAC_KEY, "<user_id>:<codigo>")
+// em hex, nunca o codigo. Vale 15 min, e de uso unico e aceita 5 tentativas erradas.
+model PasswordResetCode {
+  userId         String   @id @map("user_id") @db.Char(36)
+  codeHash       String   @map("code_hash") @db.Char(64)
+  failedAttempts Int      @default(0) @map("failed_attempts")
+  expiresAt      DateTime @map("expires_at") @db.DateTime(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Limpeza dos codigos vencidos.
+  @@index([expiresAt])
+  @@map("password_reset_codes")
+}
+
+// Estado do limite de tentativas, por identificador: HMAC-SHA256 (chave AUTH_HMAC_KEY)
+// do e-mail normalizado, em hex, exista a conta ou nao. Tambem guarda o limite de pedidos de
+// recuperacao de senha, com outra chave derivada (os identificadores nunca coincidem).
+model LoginAttempt {
+  identifierHash  String    @id @map("identifier_hash") @db.Char(64)
+  failures        Int       @default(0)
+  windowStartedAt DateTime  @map("window_started_at") @db.DateTime(3)
+  lockedUntil     DateTime? @map("locked_until") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([updatedAt])
+  @@map("login_attempts")
+}
+
+// ---- Fase 3: agendamento (ver docs/banco-de-dados.md, secao 5) ----
+
+enum ServiceCategory {
+  DENTISTRY
+  FACIAL_HARMONIZATION
+}
+
+// REQUESTED e CONFIRMED ocupam o horario; CANCELLED e COMPLETED nao.
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum CancelledBy {
+  PATIENT
+  CLINIC
+}
+
+model Professional {
+  id        String   @id @default(uuid()) @db.Char(36)
+  name      String   @db.VarChar(100)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  services       ProfessionalService[]
+  workingHours   WorkingHours[]
+  scheduleBlocks ScheduleBlock[]
+  appointments   Appointment[]
+
+  @@map("professionals")
+}
+
+// Procedimento. Duracao provisoria (60 min) e preco nulo ate a clinica aprovar.
+model Service {
+  id              String          @id @default(uuid()) @db.Char(36)
+  slug            String          @unique @db.VarChar(80)
+  name            String          @db.VarChar(120)
+  category        ServiceCategory
+  durationMinutes Int             @default(60) @map("duration_minutes")
+  priceCents      Int?            @map("price_cents")
+  active          Boolean         @default(true)
+  sortOrder       Int             @default(0) @map("sort_order")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+
+  professionals ProfessionalService[]
+  appointments  Appointment[]
+
+  @@index([category, sortOrder])
+  @@map("services")
+}
+
+model ProfessionalService {
+  professionalId String @map("professional_id") @db.Char(36)
+  serviceId      String @map("service_id") @db.Char(36)
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([professionalId, serviceId])
+  @@index([serviceId])
+  @@map("professional_services")
+}
+
+// Periodo de atendimento semanal, em minutos desde 00:00 no fuso da clinica
+// (America/Fortaleza). weekday: 0 = domingo ... 6 = sabado. Varias linhas por dia
+// (o intervalo do almoco e o espaco entre dois periodos).
+model WorkingHours {
+  id             String @id @default(uuid()) @db.Char(36)
+  professionalId String @map("professional_id") @db.Char(36)
+  weekday        Int    @db.TinyInt
+  startMinute    Int    @map("start_minute")
+  endMinute      Int    @map("end_minute")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, weekday, startMinute])
+  @@map("working_hours")
+}
+
+// Bloqueio de agenda (dia inteiro ou periodo). O motivo e interno: nunca vai ao paciente.
+model ScheduleBlock {
+  id             String   @id @default(uuid()) @db.Char(36)
+  professionalId String   @map("professional_id") @db.Char(36)
+  startsAt       DateTime @map("starts_at") @db.DateTime(3)
+  endsAt         DateTime @map("ends_at") @db.DateTime(3)
+  reason         String?  @db.VarChar(200)
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([professionalId, startsAt])
+  @@map("schedule_blocks")
+}
+
+// Sem campo livre do paciente (LGPD). Datas em UTC.
+model Appointment {
+  id             String            @id @default(uuid()) @db.Char(36)
+  patientId      String            @map("patient_id") @db.Char(36)
+  professionalId String            @map("professional_id") @db.Char(36)
+  serviceId      String            @map("service_id") @db.Char(36)
+  startsAt       DateTime          @map("starts_at") @db.DateTime(3)
+  endsAt         DateTime          @map("ends_at") @db.DateTime(3)
+  status         AppointmentStatus @default(REQUESTED)
+  cancelledAt    DateTime?         @map("cancelled_at") @db.DateTime(3)
+  cancelledBy    CancelledBy?      @map("cancelled_by")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+
+  patient      User         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  // Conflito por profissional/periodo e disponibilidade.
+  @@index([professionalId, startsAt])
+  // Minha agenda, historico e limite de agendamentos ativos por paciente.
+  @@index([patientId, startsAt])
+  @@index([serviceId])
+  @@map("appointments")
+}
