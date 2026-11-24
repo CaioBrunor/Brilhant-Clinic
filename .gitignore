@@ -36,6 +36,10 @@ frontend/assets-source/agendamento/
 .claude/settings.local.json
 .taste-skill/
 
+# Skills de terceiros instaladas localmente. Continuam no disco; a maioria pode ser
+# reinstalada pelo skills-lock.json, e todas estão no primeiro commit (f2f9c77).
+.claude/skills/
+
 # Editor e sistema operacional
 .vscode/*
 !.vscode/extensions.json
