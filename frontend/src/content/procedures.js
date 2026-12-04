@@ -84,3 +84,13 @@ export const procedureCategories = [
     ],
   },
 ]
+
+/** Todos os procedimentos em uma só sequência, cada um com o id da categoria. */
+export const procedures = procedureCategories.flatMap((category) =>
+  category.items.map((item) => ({ ...item, categoryId: category.id })),
+)
+
+/** O procedimento do endereço `/procedimentos/<slug>`, ou undefined se o slug não existe. */
+export function findProcedure(slug) {
+  return procedures.find((procedure) => procedure.slug === slug)
+}

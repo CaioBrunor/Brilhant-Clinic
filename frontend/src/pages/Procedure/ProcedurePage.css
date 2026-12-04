@@ -1,0 +1,253 @@
+@layer pages {
+  .procedure {
+    /* `clip`, e não `hidden`: a revelação lateral não cria barra de rolagem. */
+    overflow-x: clip;
+    /* A página é curta: sem a altura mínima, num monitor mais alto que ela o rodapé subiria e
+       deixaria embaixo uma faixa da cor do corpo. */
+    min-height: 100svh;
+    padding-top: calc(var(--header-height) + var(--space-3));
+    padding-bottom: var(--section-pad);
+    background-image:
+      radial-gradient(
+        44rem 34rem at 88% 8%,
+        color-mix(in srgb, var(--color-amber) 24%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        40rem 30rem at 0 78%,
+        color-mix(in srgb, var(--color-amber) 12%, transparent),
+        transparent 70%
+      );
+  }
+
+  /* ---------- Voltar ---------- */
+  /* Fora da grade: ocupa a linha inteira, acima das duas colunas. */
+  .procedure__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    margin-bottom: var(--space-4);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+  }
+
+  .procedure__back svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  @media (hover: hover) {
+    .procedure__back:hover {
+      text-decoration-color: var(--color-champagne);
+    }
+  }
+
+  /* ---------- Cabeçalho e ilustração ---------- */
+  .procedure__intro {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  /* Contêiner de largura: o passo a passo escolhe linha ou coluna pela largura da coluna do
+     texto, e não pela da tela. O contêiner mede 565 px em 1440, 441 px em 1024 e 703 px em 768
+     (nesta, o `ol` é limitado a 544 px pelo `max-width`). */
+  .procedure__head {
+    container-type: inline-size;
+    container-name: procedure-head;
+  }
+
+  /* O título é o h1 da página: maior que o das seções da landing. */
+  .procedure__head .section-heading__title {
+    font-size: clamp(1.75rem, 8.4cqi, 3.25rem);
+  }
+
+  .procedure__detail {
+    font-size: 0.5em;
+    letter-spacing: 0.02em;
+  }
+
+  /* O resumo é um parágrafo de 6 a 13 linhas: o mesmo corpo de texto do Sobre, e não o `lead`
+     de uma frase só (`--text-lg`, entrelinha justa). O limite é o da imagem, para as bordas
+     direitas coincidirem em tablet. */
+  .procedure__head .section-heading__lead {
+    max-width: 34rem;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+  }
+
+  .procedure__visual {
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  .procedure__figure {
+    --glow-radius: var(--radius-xl);
+
+    padding: var(--space-3);
+  }
+
+  /* `height: auto` é obrigatório: o atributo height do HTML vence o aspect-ratio e esticaria a imagem. */
+  .procedure__figure img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: calc(var(--radius-xl) - var(--space-3) - 2px);
+  }
+
+  /* ---------- Passo a passo ---------- */
+  /* Por padrão, uma coluna de quadros com a seta girada 90 graus embaixo de cada um. A linha de 4
+     entra no `@container` abaixo. A seta é absoluta: não ocupa linha nem coluna da grade. */
+  .procedure__steps {
+    --steps-gap: var(--space-5);
+    --step-arrow: 1.125rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--steps-gap);
+    max-width: 34rem;
+    margin-top: var(--space-6);
+  }
+
+  /* Mesma linguagem do card da imagem (borda fina, brilho no topo, sombra de café), sem o
+     holofote: a página já tem um GlowCard e o texto de 13 px não combina com vidro canelado. */
+  .procedure__step {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--space-5) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-content: start;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--color-espresso-900) 55%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-ivory) 8%, transparent),
+      var(--shadow-md);
+  }
+
+  .procedure__step-number {
+    grid-row: 1 / span 2;
+    color: var(--color-amber);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    line-height: 1;
+  }
+
+  /* 14 px: o quadro mais estreito da linha (118 px) tem 100 px de miolo, e "Planejamento" mede
+     91 px nesse tamanho. */
+  .procedure__step-title {
+    grid-column: 2;
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: calc(var(--text-sm) - 1px);
+    font-weight: 600;
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 14;
+    line-height: var(--leading-heading);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  .procedure__step-text {
+    grid-column: 2;
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    overflow-wrap: break-word;
+  }
+
+  .procedure__step-arrow {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: var(--step-arrow);
+    height: var(--step-arrow);
+    margin-top: calc((var(--steps-gap) - var(--step-arrow)) / 2);
+    color: var(--accent);
+    translate: -50% 0;
+    rotate: 90deg;
+  }
+
+  @container procedure-head (min-width: 34rem) {
+    .procedure__steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    /* Margem lateral menor na linha: o quadro mais estreito (118 px) fica com um miolo de 100 px,
+       e não de 92 px, onde "procedimento" (93 px) se partia no meio. */
+    .procedure__step {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: var(--space-2);
+    }
+
+    .procedure__step-number {
+      grid-row: auto;
+    }
+
+    .procedure__step-title {
+      grid-column: auto;
+      margin-top: var(--space-3);
+    }
+
+    .procedure__step-text {
+      grid-column: auto;
+      margin-top: var(--space-2);
+    }
+
+    .procedure__step-arrow {
+      top: 50%;
+      left: calc(100% + (var(--steps-gap) - var(--step-arrow)) / 2);
+      margin-top: 0;
+      translate: 0 -50%;
+      rotate: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .procedure__step {
+      border-color: var(--border-strong);
+    }
+  }
+
+  /* Lado a lado: texto à esquerda e imagem à direita. As colunas e o respiro são os do Sobre. */
+  @media (min-width: 64rem) {
+    .procedure {
+      padding-top: calc(var(--header-height) + var(--space-6));
+    }
+
+    .procedure__back {
+      margin-bottom: var(--space-5);
+    }
+
+    .procedure__intro {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(var(--space-7), 6vw, var(--space-9));
+      /* A categoria e o título sobem para o topo da coluna, alinhados ao topo da imagem. */
+      align-items: start;
+    }
+
+    /* Alinha o topo das maiúsculas da categoria com o topo da imagem, e não com a borda do card:
+       2 px de borda + 12 px de respiro do card, menos o espaço acima das maiúsculas. */
+    .procedure__head {
+      padding-top: var(--space-2);
+    }
+
+    .procedure__head .section-heading__lead,
+    .procedure__steps {
+      max-width: none;
+    }
+
+    .procedure__visual {
+      max-width: none;
+    }
+  }
+}

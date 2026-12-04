@@ -36,7 +36,7 @@ export function Contact() {
     <section
       ref={rootRef}
       id="contato"
-      className="section contact"
+      className="section section--divided contact"
       data-surface="dark"
       aria-labelledby="contato-rotulo"
       tabIndex={-1}

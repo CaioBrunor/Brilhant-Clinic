@@ -18,11 +18,15 @@ export const statusLabels = {
   CONFIRMED: 'Confirmado',
   CANCELLED: 'Cancelado',
   COMPLETED: 'Realizado',
+  NO_SHOW: 'Não compareceu',
+  DECLINED: 'Não confirmado pela clínica',
+  // Só defesa: um registro feito pela recepção nunca chega a um paciente com conta.
+  PENDING_APPROVAL: 'Em análise pela clínica',
 }
 
 export const schedulingContent = {
   title: 'Agendar consulta',
-  intro: 'Escolha o dia, o procedimento e o horário. A clínica confirma o seu pedido pelo WhatsApp.',
+  intro: 'Escolha o dia, o procedimento e o horário. A clínica confirma o seu pedido; acompanhe em Minha agenda.',
   loading: 'Carregando os procedimentos',
   loadFailed: 'Não foi possível carregar a agenda agora.',
   retry: 'Tentar novamente',
@@ -138,6 +142,9 @@ export const agendaContent = {
     'Para cancelar com menos de 24 h, fale com a clínica pelo WhatsApp.',
   tooLateAction: 'Falar com a clínica',
   tooLateGreeting: 'Olá! Preciso cancelar uma consulta marcada pelo site da Brilhant Clinic.',
+  declinedGuidance: 'Fale com a clínica pelo WhatsApp para escolher outro horário.',
+  declinedGreeting:
+    'Olá! Meu pedido de consulta pelo site da Brilhant Clinic não foi confirmado e gostaria de escolher outro horário.',
   fields: {
     service: 'Procedimento',
     professional: 'Profissional',
@@ -161,4 +168,33 @@ export const historyContent = {
   loadMore: 'Carregar mais',
   loadingMore: 'Carregando',
   loadMoreFailed: 'Não foi possível carregar mais consultas. Tente novamente.',
+}
+
+/*
+ * Nota do paciente (NPS), no topo de Minha agenda: uma pergunta de 0 a 10, opcional, sem texto
+ * livre. O aviso não promete anonimato: a nota fica ligada à consulta; a equipe só vê o resultado
+ * geral do mês.
+ */
+export const ratingContent = {
+  question: 'De 0 a 10, quanto você recomendaria a Brilhant Clinic a um amigo ou familiar?',
+  appointment: (day, service) => `Consulta de ${day}, ${service}`,
+  // O rótulo falado de cada opção; as pontas dizem o que significam.
+  optionLabel: (score) => {
+    if (score === 0) {
+      return '0, não recomendaria'
+    }
+
+    return score === 10 ? '10, recomendaria com certeza' : String(score)
+  },
+  lowEnd: '0 — Não recomendaria',
+  highEnd: '10 — Recomendaria com certeza',
+  hint: 'Resposta opcional. A equipe vê só o resultado geral do mês.',
+  send: 'Enviar',
+  sending: 'Enviando',
+  later: 'Agora não',
+  thanks: 'Obrigado pela resposta.',
+  alreadyRated: 'Você já respondeu sobre esta consulta.',
+  notAllowed: 'Esta consulta não pode mais ser avaliada.',
+  failed: 'Não foi possível enviar sua resposta. Tente de novo.',
+  offline: 'Sem conexão. Conecte-se para enviar sua resposta.',
 }

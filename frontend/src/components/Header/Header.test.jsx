@@ -70,7 +70,6 @@ describe('Header', () => {
 
     const logo = within(bar).getByRole('link', { name: 'Brilhant Clinic, página inicial' })
     expect(logo.getAttribute('href')).toBe('/')
-    expect(logo.classList.contains('brand--compact')).toBe(true)
     // Só o emblema: o nome da clínica saiu da barra em 2026-11-18 e fica no nome acessível.
     expect(logo.textContent.trim()).toBe('')
     expect(logo.querySelector('img')).toBeTruthy()
@@ -84,6 +83,20 @@ describe('Header', () => {
     const menu = within(header).getByRole('dialog', { name: 'Menu' })
     expect(within(menu).getByRole('link', { name: 'Início' })).toBeTruthy()
     expect(within(menu).queryByRole('link', { name: 'Antes e depois' })).toBeNull()
+  })
+
+  // 2026-11-30: o menu de tela cheia também mostra só o emblema, igual ao cabeçalho.
+  it('no menu aberto, a marca é só o emblema, sem o nome ao lado', () => {
+    const header = renderHeader()
+
+    fireEvent.click(within(header).getByRole('button', { name: 'Abrir menu' }))
+
+    const menu = within(header).getByRole('dialog', { name: 'Menu' })
+    const logo = within(menu).getByRole('link', { name: 'Brilhant Clinic, página inicial' })
+    expect(logo.textContent.trim()).toBe('')
+    expect(logo.querySelector('img')).toBeTruthy()
+    expect(menu.textContent).not.toMatch(/Brilhant/)
+    expect(menu.querySelector('.brand__name')).toBeNull()
   })
 
   describe('item de conta no menu de tela cheia', () => {

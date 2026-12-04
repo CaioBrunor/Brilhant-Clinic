@@ -43,7 +43,14 @@ export function About() {
       tabIndex={-1}
     >
       <div className="container about__layout">
-        <div className="about__media" {...revealProps('left')}>
+        {/* O texto vem primeiro no DOM: no celular lê-se o texto, depois o comparador e a legenda. */}
+        <div className="about__text" {...revealProps('right', 1)}>
+          <SectionHeading id="sobre" eyebrow={aboutCopy.eyebrow} title={aboutCopy.title} />
+          <p className="about__lead">{about.lead}</p>
+          <p className="about__body">{about.body}</p>
+        </div>
+
+        <figure className="about__media" {...revealProps('left')}>
           <BeforeAfter
             before={
               <CasePhoto
@@ -60,15 +67,11 @@ export function About() {
               />
             }
           />
-        </div>
-
-        <div className="about__text" {...revealProps('right', 1)}>
-          <SectionHeading id="sobre" eyebrow={aboutCopy.eyebrow} title={aboutCopy.title} />
-          <p className="about__lead">{about.lead}</p>
-          <p className="about__body">{about.body}</p>
-          <p className="about__hint">{aboutCopy.hint}</p>
-          <p className="about__notice">{aboutCopy.notice}</p>
-        </div>
+          <figcaption className="about__caption">
+            <p className="about__caption-hint">{aboutCopy.hint}</p>
+            <p className="about__caption-note">{aboutCopy.notice}</p>
+          </figcaption>
+        </figure>
       </div>
     </section>
   )

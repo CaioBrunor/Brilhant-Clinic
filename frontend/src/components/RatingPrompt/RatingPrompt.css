@@ -1,0 +1,145 @@
+@layer components {
+  /* O vidro e o brilho vêm do GlowCard com `glass-card`; aqui só o layout. Largura da lista de consultas. */
+  .rating-prompt {
+    max-width: 56rem;
+  }
+
+  .rating-prompt__fieldset {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .rating-prompt__question {
+    padding: 0;
+    color: var(--heading);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+  }
+
+  .rating-prompt__appointment {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Abaixo de 24 rem, 4 colunas; de 24 a 47,99 rem, 6; a partir de 48 rem, as 11 numa linha. */
+  .rating-prompt__scale {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  @media (min-width: 24rem) {
+    .rating-prompt__scale {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .rating-prompt__scale {
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+    }
+  }
+
+  /* O rótulo é o alvo de toque (44 x 44 px no mínimo); o rádio nativo fica escondido, mas focável. */
+  .rating-prompt__choice {
+    display: block;
+    cursor: pointer;
+  }
+
+  .rating-prompt__option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: var(--size-touch);
+    min-height: var(--size-touch);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    background-color: var(--glass-hover-soft);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    touch-action: manipulation;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .rating-prompt__check {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Marcada: fundo âmbar para champagne, texto escuro, peso 700 e o "check" (a cor não está sozinha). */
+  .rating-prompt__input:checked + .rating-prompt__option {
+    border-color: var(--color-amber);
+    background-color: transparent;
+    background-image: var(--gradient-day);
+    color: var(--color-espresso-950);
+    font-weight: var(--weight-bold);
+  }
+
+  /* O anel de foco vai em volta da opção (o rádio escondido é quem recebe o foco). */
+  .rating-prompt__input:focus-visible + .rating-prompt__option {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .rating-prompt__choice:hover .rating-prompt__option {
+      border-color: var(--accent);
+    }
+  }
+
+  .rating-prompt__ends {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-xs);
+  }
+
+  .rating-prompt__hint {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .rating-prompt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* A mensagem final: uma linha com ícone. Vazia, não ocupa lugar. */
+  .rating-prompt__final {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .rating-prompt__final:empty {
+    display: none;
+  }
+
+  .rating-prompt__final:focus {
+    outline: none;
+  }
+
+  .rating-prompt__final-icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rating-prompt__option {
+      transition: none;
+    }
+  }
+}

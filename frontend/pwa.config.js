@@ -15,7 +15,7 @@ export const pwaOptions = {
   workbox: {
     // JS, CSS, HTML, fontes e ícones do build. As imagens de public/images
     // têm regra própria abaixo e ficam fora do pré-cache, inclusive as fotos reais
-    // (images/antes-e-depois, images/login e images/agendamento).
+    // (images/antes-e-depois, images/resultados, images/login e images/agendamento).
     globPatterns: ['**/*.{js,css,html,woff2,png,webp,webmanifest}'],
     globIgnores: ['images/**'],
     cleanupOutdatedCaches: true,
@@ -32,14 +32,16 @@ export const pwaOptions = {
         handler: 'NetworkOnly',
       },
       {
-        // As fotos reais (caso de paciente no "Sobre" e a profissional no login e no
-        // agendamento) não entram no cache do service worker: a da paciente é dado de saúde, só
-        // chega ao aparelho de quem abre a seção e some com o cache comum do navegador se ela
-        // revogar; as da profissional seguem a mesma regra, para sair do ar quando ela pedir.
+        // As fotos reais (casos de pacientes no "Sobre" e nas páginas de procedimento, e a
+        // profissional no login e no agendamento) não entram no cache do service worker: as de
+        // pacientes são dado de saúde, só chegam ao aparelho de quem abre a seção ou a página e
+        // somem com o cache comum do navegador se a paciente revogar a autorização; as da
+        // profissional seguem a mesma regra, para sair do ar quando ela pedir.
         urlPattern: ({ url, request }) =>
           request.destination === 'image' &&
           url.pathname.startsWith('/images/') &&
           !url.pathname.startsWith('/images/antes-e-depois/') &&
+          !url.pathname.startsWith('/images/resultados/') &&
           !url.pathname.startsWith('/images/login/') &&
           !url.pathname.startsWith('/images/agendamento/'),
         handler: 'CacheFirst',

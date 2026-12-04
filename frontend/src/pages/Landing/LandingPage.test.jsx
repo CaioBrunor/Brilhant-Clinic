@@ -49,6 +49,52 @@ describe('LandingPage', () => {
     expect(within(about).getByRole('img', { name: /^Depois:/ }).getAttribute('src')).toMatch(/depois-1320/)
   })
 
+  // 2026-11-30: no celular a ordem é título e texto, depois o comparador e, colada nele, a legenda.
+  describe('ordem e legenda do comparador', () => {
+    const aboutSection = () => screen.getByRole('region', { name: 'Sobre a clínica' })
+
+    it('o texto vem antes do comparador na ordem de leitura', () => {
+      renderLanding()
+      const about = aboutSection()
+      const text = about.querySelector('.about__text')
+      const figure = within(about).getByRole('figure')
+
+      expect(text.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(text).getByRole('heading', { name: 'Sorriso e rosto, pensados juntos' })).toBeTruthy()
+      expect(within(figure).getByRole('slider')).toBeTruthy()
+    })
+
+    it('a legenda fica dentro da figura do comparador, com a instrução e o aviso', () => {
+      renderLanding()
+      const figure = within(aboutSection()).getByRole('figure')
+      const caption = figure.querySelector('figcaption')
+
+      expect(caption.querySelector('.about__caption-hint').textContent).toBe(
+        'Arraste o divisor para ver as duas imagens.',
+      )
+      expect(caption.querySelector('.about__caption-note').textContent).toBe(
+        'Caso real publicado com autorização da paciente. O resultado varia de pessoa para pessoa.',
+      )
+    })
+
+    it('o texto de apresentação não leva mais a instrução nem o aviso', () => {
+      renderLanding()
+      const text = aboutSection().querySelector('.about__text')
+
+      expect(text.textContent).not.toMatch(/Arraste o divisor/)
+      expect(text.textContent).not.toMatch(/autorização da paciente/)
+    })
+  })
+
+  // 2026-11-30: uma linha fina entre Sobre e Procedimentos e outra entre Procedimentos e Contato.
+  it('separa Procedimentos e Contato da seção anterior com a divisória', () => {
+    renderLanding()
+
+    expect(screen.getByRole('region', { name: 'Procedimentos' }).classList).toContain('section--divided')
+    expect(screen.getByRole('region', { name: 'Contato' }).classList).toContain('section--divided')
+    expect(screen.getByRole('region', { name: 'Sobre a clínica' }).classList).not.toContain('section--divided')
+  })
+
   it('não mantém uma seção separada de antes e depois', () => {
     renderLanding()
 

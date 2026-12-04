@@ -63,7 +63,7 @@ export function Header() {
         ref={barRef}
         data-active={activeId ? 'true' : 'false'}
       >
-        <Brand compact />
+        <Brand />
 
         <nav className="site-nav" aria-label="Principal">
           <ul className="site-nav__list" role="list">

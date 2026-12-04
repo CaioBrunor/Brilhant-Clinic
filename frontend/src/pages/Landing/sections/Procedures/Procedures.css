@@ -22,10 +22,41 @@
     align-content: start;
   }
 
+  /* A frase de instrução e as listas. */
+  .procedures__body {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+  }
+
   .procedures__lists {
     display: grid;
     gap: var(--space-7);
     align-content: start;
+  }
+
+  /* ---------- Instrução ---------- */
+  .procedures__hint {
+    max-width: 46ch;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Duas frases no HTML; só a do ponteiro do aparelho aparece. `display: none` tira a outra
+     também da leitura por leitores de tela. A frase do mouse só vale lado a lado (a partir de
+     64rem), onde passar o mouse seleciona; na coluna única o mouse também clica. */
+  .procedures__hint-mouse {
+    display: none;
+  }
+
+  @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+    .procedures__hint-touch {
+      display: none;
+    }
+
+    .procedures__hint-mouse {
+      display: inline;
+    }
   }
 
   /* ---------- Lista ---------- */
@@ -62,19 +93,23 @@
     text-wrap: inherit;
   }
 
-  /* Ao abrir um item, a rolagem o deixa abaixo do cabeçalho fixo. */
+  /* Ao abrir um item, a rolagem o deixa abaixo do cabeçalho fixo. O filete separa as linhas e,
+     no acordeão, deixa o card aberto dentro da linha. */
   .procedures__item {
     scroll-margin-top: calc(var(--header-height) + var(--space-4));
     scroll-margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border);
   }
 
-  .procedures__tab[aria-disabled='true'] {
-    cursor: default;
+  .procedures__tablist > .procedures__tab {
+    border-bottom: 1px solid var(--border);
   }
 
   .procedures__tab {
+    --cue-size: 2rem;
+
     display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
+    grid-template-columns: 2.25rem minmax(0, 1fr) var(--cue-size);
     gap: var(--space-3);
     align-items: center;
     width: 100%;
@@ -137,6 +172,65 @@
     transform: translateX(1rem);
   }
 
+  /*
+   * O círculo à direita diz o que o próximo clique faz. Fechado: `+`, mostra o card. Escolhido:
+   * seta, abre a página. Os dois ícones ficam na mesma célula e trocam por opacidade. O alvo de
+   * toque é a linha inteira (44px); o círculo de 32px é só o sinal dentro dela.
+   */
+  .procedures__cue {
+    display: grid;
+    place-items: center;
+    width: var(--cue-size);
+    height: var(--cue-size);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    color: var(--accent);
+    transition:
+      background-color 0.4s var(--ease-out),
+      border-color 0.4s var(--ease-out),
+      transform 0.2s var(--ease-out);
+  }
+
+  .procedures__cue svg {
+    grid-area: 1 / 1;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .procedures__cue-plus {
+    transition:
+      opacity 0.4s var(--ease-out),
+      transform 0.4s var(--ease-out);
+  }
+
+  .procedures__cue-arrow {
+    color: var(--button-ink);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity 0.4s var(--ease-out),
+      transform 0.4s var(--ease-out);
+  }
+
+  .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__cue {
+    border-color: var(--color-champagne);
+    background-color: var(--color-champagne);
+  }
+
+  .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__cue-plus {
+    opacity: 0;
+    transform: rotate(90deg);
+  }
+
+  .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__cue-arrow {
+    opacity: 1;
+    transform: none;
+  }
+
+  .procedures__tab:active .procedures__cue {
+    transform: scale(0.92);
+  }
+
   /* O anel de foco circunda a linha toda, não só o texto. */
   .procedures__tab:focus-visible {
     border-radius: var(--radius-md);
@@ -147,6 +241,10 @@
   @media (hover: hover) {
     .procedures__tab:hover .procedures__name {
       color: var(--color-champagne);
+    }
+
+    .procedures__tab:hover .procedures__cue {
+      border-color: var(--color-champagne);
     }
   }
 
@@ -223,6 +321,40 @@
     color: var(--text-muted);
   }
 
+  /* Link de texto para a página do procedimento, como o .contact__link: o caminho acessível
+     que o segundo toque só atalha. */
+  .procedures__card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    margin-top: var(--space-1);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+  }
+
+  .procedures__card-link svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .procedures__card-link:hover {
+      text-decoration-color: var(--color-champagne);
+    }
+
+    .procedures__card-link:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
   /* O espaço acima vem do `gap` da grade (.procedures__stage). */
   .procedures__note {
     max-width: 56ch;
@@ -290,6 +422,24 @@
     }
   }
 
+  /*
+   * Telas muito estreitas (320 a 349px): sem isso, "BIOESTIMULADOR" (202px de texto) estoura a
+   * coluna do nome (188px). O círculo e o deslocamento do item escolhido encolhem junto.
+   */
+  @media (max-width: 21.875rem) {
+    .procedures__tab {
+      --cue-size: 1.75rem;
+    }
+
+    .procedures__name {
+      font-size: 1.125rem;
+    }
+
+    .procedures__tab:is([aria-selected='true'], [aria-expanded='true']) .procedures__name {
+      transform: translateX(0.5rem);
+    }
+  }
+
   /* Alto contraste (Windows): sem degradê, o texto usa a cor do sistema. */
   @media (forced-colors: active) {
     .procedures__name,
@@ -308,7 +458,11 @@
 
   @media (prefers-reduced-motion: reduce) {
     .procedures__number,
-    .procedures__name {
+    .procedures__name,
+    .procedures__cue,
+    .procedures__cue-plus,
+    .procedures__cue-arrow,
+    .procedures__card-link svg {
       transition: none;
     }
   }

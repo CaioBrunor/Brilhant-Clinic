@@ -17,7 +17,7 @@ export const profileContent = {
   emailLabel: 'E-mail',
   emailHint: 'O e-mail faz parte do seu acesso e não pode ser alterado por aqui.',
   phoneLabel: 'Telefone (WhatsApp)',
-  phoneHint: 'Com DDD. Exemplo: (83) 98808-1231.',
+  phoneHint: 'Digite só os números, com DDD.',
   save: 'Salvar alterações',
   saving: 'Salvando',
   saved: 'Dados atualizados.',

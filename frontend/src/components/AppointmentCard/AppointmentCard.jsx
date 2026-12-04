@@ -1,4 +1,12 @@
-import { CheckCheck, CircleCheck, CircleX, Clock, MessageCircle } from 'lucide-react'
+import {
+  CheckCheck,
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  Clock,
+  MessageCircle,
+  UserX,
+} from 'lucide-react'
 import { agendaContent, statusLabels } from '../../content/scheduling.js'
 import { clinic } from '../../content/clinic.js'
 import { buildWhatsAppUrl } from '../../utils/contact.js'
@@ -17,9 +25,12 @@ const STATUS_ICONS = {
   CONFIRMED: CircleCheck,
   CANCELLED: CircleX,
   COMPLETED: CheckCheck,
+  NO_SHOW: UserX,
+  DECLINED: CircleSlash,
 }
 
 const CLINIC_WHATSAPP_URL = buildWhatsAppUrl(clinic.whatsapp, agendaContent.tooLateGreeting)
+const DECLINED_WHATSAPP_URL = buildWhatsAppUrl(clinic.whatsapp, agendaContent.declinedGreeting)
 
 /**
  * Cartão de um agendamento: dia e hora (fuso da clínica), procedimento, profissional e estado.
@@ -63,6 +74,15 @@ export function AppointmentCard({ appointment, onCancel, flat = false }) {
         <StatusIcon className="appointment-card__status-icon" aria-hidden="true" strokeWidth={1.5} />
         <span>{statusLabels[appointment.status] ?? appointment.status}</span>
       </p>
+
+      {appointment.status === 'DECLINED' && (
+        <div className="appointment-card__actions appointment-card__late">
+          <p>{agendaContent.declinedGuidance}</p>
+          <Button href={DECLINED_WHATSAPP_URL} icon={MessageCircle}>
+            {agendaContent.tooLateAction}
+          </Button>
+        </div>
+      )}
 
       {onCancel &&
         (appointment.canCancel ? (

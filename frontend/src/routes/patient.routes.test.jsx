@@ -957,6 +957,39 @@ describe('Perfil', () => {
     expect((await screen.findByLabelText('Nome completo')).value).toBe('Maria Silva')
   })
 
+  it('o telefone ganha a máscara enquanto se digita só os números, e vai formatado à API', async () => {
+    stubApi({
+      'PATCH /api/auth/me': () => json({ data: { user: { ...user, phone: '+558333221234' } } }),
+    })
+    renderApp('/minha-conta/perfil')
+    await screen.findByLabelText('Nome completo')
+    const phone = screen.getByLabelText('Telefone (WhatsApp)')
+    expect(document.getElementById(phone.getAttribute('aria-describedby')).textContent).toBe(
+      'Digite só os números, com DDD.',
+    )
+
+    change('Telefone (WhatsApp)', '8333221234')
+    expect(phone.value).toBe('(83) 3322-1234')
+    await click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    expect(await screen.findByText('Dados atualizados.')).toBeTruthy()
+    const [, options] = callsTo('PATCH', '/api/auth/me')[0]
+    expect(JSON.parse(options.body)).toEqual({ phone: '(83) 3322-1234' })
+  })
+
+  it('digitar de novo o mesmo número do perfil não conta como mudança', async () => {
+    stubApi({})
+    renderApp('/minha-conta/perfil')
+    await screen.findByLabelText('Nome completo')
+
+    change('Telefone (WhatsApp)', '83988081231')
+
+    expect(screen.getByLabelText('Telefone (WhatsApp)').value).toBe('(83) 98808-1231')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Salvar alterações' }).hasAttribute('disabled')).toBe(true),
+    )
+  })
+
   it('com só espaços a mais, nada muda: não envia e o formulário volta ao salvo', async () => {
     stubApi({})
     renderApp('/minha-conta/perfil')

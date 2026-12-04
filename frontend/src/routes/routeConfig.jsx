@@ -90,6 +90,13 @@ export const routeConfig = [
         ],
       },
       {
+        path: routes.procedurePattern,
+        lazy: async () => {
+          const { ProcedurePage } = await import('../pages/Procedure/ProcedurePage.jsx')
+          return { Component: ProcedurePage }
+        },
+      },
+      {
         path: '*',
         lazy: async () => {
           const { NotFoundPage } = await import('../pages/NotFound/NotFoundPage.jsx')

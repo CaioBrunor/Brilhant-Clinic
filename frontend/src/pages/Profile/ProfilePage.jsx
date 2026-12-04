@@ -15,6 +15,7 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { updateProfileRequest } from '../../services/authApi.js'
 import { applyFieldErrors, describeAuthError } from '../../utils/authErrors.js'
 import { profileSchema } from '../../utils/authSchemas.js'
+import { phoneMask, withMask } from '../../utils/inputMask.js'
 import { formatPhone } from '../../utils/phone.js'
 import './ProfilePage.css'
 
@@ -136,7 +137,7 @@ export function ProfilePage() {
           autoComplete="tel"
           hint={content.phoneHint}
           error={errors.phone?.message}
-          {...register('phone')}
+          {...withMask(phoneMask, register('phone'))}
         />
         <div className="profile__wide">
           <TextField

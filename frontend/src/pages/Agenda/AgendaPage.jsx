@@ -7,13 +7,15 @@ import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog.jsx'
 import { FormNotice } from '../../components/FormNotice/FormNotice.jsx'
 import { GlowCard } from '../../components/GlowCard/GlowCard.jsx'
 import { PatientPage } from '../../components/PatientPage/PatientPage.jsx'
+import { RatingPrompt } from '../../components/RatingPrompt/RatingPrompt.jsx'
 import { routes } from '../../content/navigation.js'
 import { pwaContent } from '../../content/pwa.js'
 import { agendaContent } from '../../content/scheduling.js'
 import { useAuth } from '../../contexts/useAuth.js'
+import { useApiResource } from '../../hooks/useApiResource.js'
 import { useAppointments } from '../../hooks/useAppointments.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
-import { cancelAppointment } from '../../services/schedulingApi.js'
+import { cancelAppointment, fetchPendingRating } from '../../services/schedulingApi.js'
 import { describeSchedulingError } from '../../utils/schedulingErrors.js'
 import './AgendaPage.css'
 
@@ -25,6 +27,10 @@ const FINAL_CANCEL_ERRORS = ['CANCEL_WINDOW_CLOSED', 'NOT_CANCELLABLE', 'NOT_FOU
 /*
  * Minha agenda: próximas consultas (solicitadas ou confirmadas). Cancelar pede confirmação num
  * diálogo e só vale com conexão; o servidor decide o prazo (`canCancel`), a tela só o reflete.
+ * No topo, quando há uma consulta realizada ainda sem nota, o cartão da pergunta de 0 a 10
+ * (`RatingPrompt`). A chamada da nota é à parte: se falhar ou vier sem consulta, o cartão
+ * simplesmente não aparece, e a agenda não é afetada. "Agora não" esconde o cartão só até a
+ * página abrir de novo (estado em memória).
  */
 export function AgendaPage() {
   const online = useOnlineStatus()
@@ -35,6 +41,8 @@ export function AgendaPage() {
   const [dialogError, setDialogError] = useState(null)
   const [notice, setNotice] = useState(null)
   const noticeRef = useRef(null)
+  const rating = useApiResource((signal) => fetchPendingRating(signal), 'rating')
+  const [ratingDismissed, setRatingDismissed] = useState(false)
 
   // O cartão cancelado some e o foco se perderia: ele vai para o aviso do resultado.
   useEffect(() => {
@@ -75,6 +83,14 @@ export function AgendaPage() {
 
   return (
     <PatientPage title={content.title} intro={content.intro}>
+      {rating.status === 'ready' && rating.data && !ratingDismissed && (
+        <RatingPrompt
+          appointment={rating.data}
+          onDismiss={() => setRatingDismissed(true)}
+          onUnauthenticated={expireSession}
+        />
+      )}
+
       {notice && (
         <div ref={noticeRef} className="agenda__notice" tabIndex={-1}>
           <FormNotice tone={notice.tone}>{notice.text}</FormNotice>

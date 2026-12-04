@@ -36,6 +36,9 @@ EMBLEM_MARGIN = 6
 # Nos ícones da aba (16-48 px) o contorno oval fica com menos de 1 px e quase some. Elevar a
 # opacidade a esta potência reforça só os traços finos; o que já é opaco não muda.
 FAVICON_ALPHA_BOOST = 0.55
+# Fundo dos ícones da PWA: o espresso do cabeçalho do site (theme_color do manifesto), para o
+# emblema aparecer como na barra do site. Pedido do usuário em 2026-11-28; antes era o creme da logo.
+ICON_BACKGROUND = (0x1A, 0x12, 0x0B)
 
 
 def find_emblem_box(pixels, background):
@@ -110,7 +113,7 @@ def make_favicon(emblem, size):
 
 
 def make_icon(artwork, background, size, height_ratio):
-    """Ícone quadrado da PWA: arte centralizada sobre a cor de fundo da logo."""
+    """Ícone quadrado da PWA: arte centralizada sobre a cor de fundo escolhida."""
     target_height = round(size * height_ratio)
     target_width = round(artwork.width * target_height / artwork.height)
     scaled = artwork.resize((target_width, target_height), Image.Resampling.LANCZOS)
@@ -129,11 +132,11 @@ def main():
     emblem.save(EMBLEM_OUTPUT, quality=92, method=6)
 
     icons = {
-        "icon-192.png": make_icon(emblem, background, 192, 0.7),
-        "icon-512.png": make_icon(emblem, background, 512, 0.7),
+        "icon-192.png": make_icon(emblem, ICON_BACKGROUND, 192, 0.74),
+        "icon-512.png": make_icon(emblem, ICON_BACKGROUND, 512, 0.74),
         # Maskable: o sistema recorta o ícone; o emblema fica na área segura.
-        "icon-maskable-512.png": make_icon(emblem, background, 512, 0.5),
-        "apple-touch-icon.png": make_icon(emblem, background, 180, 0.7),
+        "icon-maskable-512.png": make_icon(emblem, ICON_BACKGROUND, 512, 0.56),
+        "apple-touch-icon.png": make_icon(emblem, ICON_BACKGROUND, 180, 0.74),
         "favicon-32.png": make_favicon(emblem, 32),
         "favicon-48.png": make_favicon(emblem, 48),
     }

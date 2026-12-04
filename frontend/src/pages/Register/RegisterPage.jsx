@@ -16,6 +16,7 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { registerRequest } from '../../services/authApi.js'
 import { applyFieldErrors, describeAuthError } from '../../utils/authErrors.js'
 import { registerSchema } from '../../utils/authSchemas.js'
+import { phoneMask, withMask } from '../../utils/inputMask.js'
 import { buildReturnLink } from '../../utils/returnLink.js'
 import { safeReturnPath } from '../../utils/safeReturnPath.js'
 
@@ -104,7 +105,7 @@ export function RegisterPage() {
             autoComplete="tel"
             hint={content.phoneHint}
             error={errors.phone?.message}
-            {...register('phone')}
+            {...withMask(phoneMask, register('phone'))}
           />
           <PasswordField
             label={content.passwordLabel}

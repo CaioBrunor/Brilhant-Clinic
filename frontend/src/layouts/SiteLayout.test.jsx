@@ -86,3 +86,60 @@ describe('SiteLayout: foco depois da navegação', () => {
     expect(document.activeElement).toBe(document.getElementById('contato'))
   })
 })
+
+describe('SiteLayout: rolagem ao trocar de página', () => {
+  const root = () => document.documentElement
+
+  // Registra o `scroll-behavior` do <html> no instante de cada rolagem da página.
+  function recordScrollBehavior() {
+    const seen = []
+    window.scrollTo.mockClear()
+    window.scrollTo.mockImplementation(() => seen.push(root().style.scrollBehavior))
+
+    return seen
+  }
+
+  it('ao mudar de página, a rolagem ao topo é instantânea, sem o smooth do CSS', async () => {
+    const router = await renderAt('/entrar')
+    const seen = recordScrollBehavior()
+
+    await act(() => router.navigate('/cadastro'))
+    await screen.findByLabelText('Nome completo')
+
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((behavior) => behavior === 'auto')).toBe(true)
+  })
+
+  it('devolve o comportamento do CSS depois da rolagem, para as âncoras da página', async () => {
+    const router = await renderAt('/entrar')
+
+    await act(() => router.navigate('/cadastro'))
+    await screen.findByLabelText('Nome completo')
+
+    expect(root().style.scrollBehavior).toBe('')
+  })
+
+  it('na mesma página (só a consulta ou a âncora muda), a rolagem segue o CSS', async () => {
+    const router = await renderAt('/entrar')
+    const seen = recordScrollBehavior()
+
+    await act(() => router.navigate('/entrar?retorno=%2Fminha-conta'))
+    await act(() => router.navigate('/entrar?retorno=%2Fminha-conta#nao-existe'))
+
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((behavior) => behavior === '')).toBe(true)
+  })
+
+  it('o voltar do navegador entre páginas também rola na hora', async () => {
+    const router = await renderAt('/entrar')
+    await act(() => router.navigate('/cadastro'))
+    await screen.findByLabelText('Nome completo')
+    const seen = recordScrollBehavior()
+
+    await act(() => router.navigate(-1))
+    await screen.findByLabelText('E-mail')
+
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((behavior) => behavior === 'auto')).toBe(true)
+  })
+})

@@ -513,6 +513,20 @@ describe('cadastro (/cadastro)', () => {
     expect(postsTo('/api/auth/register')).toHaveLength(0)
   })
 
+  it('telefone: a pessoa digita só os números e o campo põe parênteses, espaço e hífen', async () => {
+    stubApi({ 'GET /api/auth/me': meDenied })
+    renderApp('/cadastro')
+    await screen.findByLabelText('Nome completo')
+    const phone = screen.getByLabelText('Telefone (WhatsApp)')
+    expect(document.getElementById(phone.getAttribute('aria-describedby')).textContent).toBe(
+      'Digite só os números, com DDD.',
+    )
+
+    type('Telefone (WhatsApp)', '83988081231')
+
+    expect(phone.value).toBe('(83) 98808-1231')
+  })
+
   it('recusa senha com emojis acima de 72 bytes e explica o motivo', async () => {
     stubApi({ 'GET /api/auth/me': meDenied })
     renderApp('/cadastro')

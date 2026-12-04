@@ -6,8 +6,13 @@
     padding: var(--space-4);
   }
 
-  /* Cancelado e realizado ficam apagados e sem desfoque, mas o estado continua escrito. */
-  .appointment-card.glass-card:is([data-status='CANCELLED'], [data-status='COMPLETED']) {
+  /* Cancelado, realizado, falta e pedido não confirmado ficam apagados e sem desfoque, mas o estado continua escrito. */
+  .appointment-card.glass-card:is(
+      [data-status='CANCELLED'],
+      [data-status='COMPLETED'],
+      [data-status='NO_SHOW'],
+      [data-status='DECLINED']
+    ) {
     --glass-fill: var(--glass-fill-dim);
     --glass-border: var(--glass-border-dim);
 
@@ -94,6 +99,20 @@
     --status-color: var(--border-strong);
   }
 
+  /* Falta: borda espessa em champagne. Pedido não confirmado: borda cinza tracejada. */
+  .appointment-card[data-status='NO_SHOW'] .appointment-card__status {
+    --status-color: var(--color-champagne);
+
+    border-width: 2px;
+    background-color: color-mix(in srgb, var(--color-champagne) 14%, transparent);
+  }
+
+  .appointment-card[data-status='DECLINED'] .appointment-card__status {
+    --status-color: var(--slot-busy);
+
+    border-style: dashed;
+  }
+
   .appointment-card__status-icon {
     flex: none;
     width: 1rem;
@@ -118,11 +137,14 @@
     line-height: var(--leading-snug);
   }
 
-  /* Cancelada e realizada: a data passa a --text-muted. */
-  .appointment-card:is([data-status='CANCELLED'], [data-status='COMPLETED']) :is(
-      .appointment-card__time,
-      .appointment-card__date-day
-    ) {
+  /* Cancelada, realizada, falta e não confirmada: a data passa a --text-muted. */
+  .appointment-card:is(
+      [data-status='CANCELLED'],
+      [data-status='COMPLETED'],
+      [data-status='NO_SHOW'],
+      [data-status='DECLINED']
+    )
+    :is(.appointment-card__time, .appointment-card__date-day) {
     color: var(--text-muted);
   }
 

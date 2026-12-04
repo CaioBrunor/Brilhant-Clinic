@@ -3,19 +3,44 @@
    * Toda seção usa o mesmo contêiner: bordas esquerda e direita iguais.
    * Em celulares deitados, a margem cresce para desviar do recorte da tela.
    */
-  .container {
+  .container,
+  .section--divided {
     --container-gutter: max(
       var(--gutter),
       env(safe-area-inset-left),
       env(safe-area-inset-right)
     );
+  }
 
+  .container {
     width: min(100% - 2 * var(--container-gutter), var(--container-max));
     margin-inline: auto;
   }
 
   .section {
     padding-block: var(--section-pad);
+  }
+
+  /*
+   * Divisória entre seções (pedido do usuário em 2026-11-30): uma linha fina no topo da seção, na
+   * largura do .container, que é a emenda com a seção de cima. O respiro das duas seções fica
+   * igual dos dois lados da linha. É borda, e não fundo: no alto contraste do Windows os fundos
+   * são trocados e a linha sumiria. Decorativa (pseudo-elemento), fora da árvore de acessibilidade.
+   */
+  .section--divided {
+    position: relative;
+  }
+
+  .section--divided::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(100% - 2 * var(--container-gutter), var(--container-max));
+    height: 0;
+    translate: -50% 0;
+    border-top: 1px solid var(--border);
+    pointer-events: none;
   }
 
   .section__title {

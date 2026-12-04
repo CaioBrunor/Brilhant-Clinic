@@ -6,7 +6,9 @@ import {
   fetchAppointments,
   fetchAvailability,
   fetchAvailabilityDays,
+  fetchPendingRating,
   fetchServices,
+  sendRating,
 } from './schedulingApi.js'
 
 afterEach(() => {
@@ -182,6 +184,18 @@ describe('schedulingApi: formato da resposta', () => {
       () => fetchAppointments({ scope: 'history' }),
     ],
     ['cancelamento sem agendamento', () => json({ data: {} }), () => cancelAppointment('a1')],
+    ['nota pendente sem a chave appointment', () => json({ data: {} }), () => fetchPendingRating()],
+    [
+      'nota pendente sem o procedimento',
+      () => json({ data: { appointment: { id: 'a1', startsAt: '2026-11-12T15:00:00.000Z' } } }),
+      () => fetchPendingRating(),
+    ],
+    ['envio da nota sem a nota', () => json({ data: {} }, 201), () => sendRating('a1', 9)],
+    [
+      'envio da nota com nota que não é número',
+      () => json({ data: { rating: { score: '9', createdAt: '2026-11-24T15:00:00.000Z' } } }, 201),
+      () => sendRating('a1', 9),
+    ],
   ])('%s vira UNEXPECTED_ERROR', async (_nome, makeResponse, call) => {
     stubFetch(makeResponse())
 
@@ -200,5 +214,52 @@ describe('schedulingApi: formato da resposta', () => {
 
     expect(error.status).toBe(409)
     expect(error.code).toBe('SLOT_UNAVAILABLE')
+  })
+})
+
+describe('schedulingApi: nota do paciente', () => {
+  const pending = {
+    id: 'a1',
+    startsAt: '2026-11-12T15:00:00.000Z',
+    service: { name: 'Design de sorriso' },
+  }
+
+  it('fetchPendingRating pede a consulta que aguarda nota e devolve só o que a tela usa', async () => {
+    const mock = stubFetch(json({ data: { appointment: { ...pending, patient: { phone: 'x' }, priceCents: 1 } } }))
+
+    const result = await fetchPendingRating()
+
+    expect(mock.mock.calls[0][0]).toBe('/api/ratings/pending')
+    expect(result).toEqual(pending)
+  })
+
+  it('fetchPendingRating devolve null quando não há consulta para avaliar', async () => {
+    stubFetch(json({ data: { appointment: null } }))
+
+    expect(await fetchPendingRating()).toBeNull()
+  })
+
+  it('sendRating envia só a nota (inteiro de 0 a 10) para a consulta e devolve a resposta', async () => {
+    const mock = stubFetch(json({ data: { rating: { score: 0, createdAt: '2026-11-24T15:00:00.000Z' } } }, 201))
+
+    const result = await sendRating('a/1', 0)
+
+    expect(mock.mock.calls[0][0]).toBe('/api/appointments/a%2F1/rating')
+    expect(mock.mock.calls[0][1].method).toBe('POST')
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({ score: 0 })
+    expect(result).toEqual({ score: 0, createdAt: '2026-11-24T15:00:00.000Z' })
+  })
+
+  it.each([
+    [409, 'ALREADY_RATED'],
+    [409, 'RATING_NOT_ALLOWED'],
+    [404, 'NOT_FOUND'],
+  ])('repassa o erro %i %s da API', async (status, code) => {
+    stubFetch(json({ error: { code, message: 'x' } }, status))
+
+    const error = await captureError(sendRating('a1', 8))
+
+    expect(error.status).toBe(status)
+    expect(error.code).toBe(code)
   })
 })

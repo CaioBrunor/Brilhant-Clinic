@@ -9,7 +9,13 @@ export const routes = {
   history: '/minha-conta/historico',
   profile: '/minha-conta/perfil',
   clinicInfo: '/minha-conta/clinica',
+  // Cada procedimento tem a sua página; a lista deles é a seção #procedimentos da página inicial.
+  procedurePattern: '/procedimentos/:slug',
+  procedure: (slug) => `/procedimentos/${slug}`,
 }
+
+/* Endereço de uma seção da página inicial, como `/#contato`. */
+export const sectionPath = (id) => `${routes.home}#${id}`
 
 /* O comparador de antes e depois fica dentro da seção Sobre (#sobre). */
 export const sectionLinks = [
@@ -17,7 +23,7 @@ export const sectionLinks = [
   { id: 'sobre', label: 'Sobre' },
   { id: 'procedimentos', label: 'Procedimentos' },
   { id: 'contato', label: 'Contato' },
-].map((section) => ({ ...section, to: `${routes.home}#${section.id}` }))
+].map((section) => ({ ...section, to: sectionPath(section.id) }))
 
 /* Item do menu de tela cheia que depende da sessão: Entrar (anônimo) ou Minha conta (logado). */
 export const accountLinks = {

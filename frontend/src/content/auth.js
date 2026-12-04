@@ -54,8 +54,7 @@ export const authContent = {
     nameLabel: 'Nome completo',
     emailLabel: 'E-mail',
     phoneLabel: 'Telefone (WhatsApp)',
-    // Espaço não separável: o número de exemplo não quebra entre o DDD e o resto.
-    phoneHint: 'Com DDD. Exemplo: (83) 98808-1231.',
+    phoneHint: 'Digite só os números, com DDD.',
     passwordLabel: 'Senha',
     passwordHint: 'Mínimo de 10 caracteres.',
     submit: 'Criar conta',

@@ -129,3 +129,43 @@ export async function cancelAppointment(id) {
   })
   return readAppointment(data?.appointment)
 }
+
+/**
+ * A consulta realizada, dos últimos 30 dias, que ainda espera a nota do paciente:
+ * { id, startsAt, service: { name } }, ou null quando não há nenhuma. Só esses campos chegam à tela.
+ */
+export async function fetchPendingRating(signal) {
+  const data = await apiRequest('/api/ratings/pending', { signal })
+  const appointment = data?.appointment
+
+  if (appointment === null) {
+    return null
+  }
+
+  ensure(
+    isObject(appointment) &&
+      isText(appointment.id) &&
+      isText(appointment.startsAt) &&
+      isObject(appointment.service) &&
+      isText(appointment.service.name),
+  )
+
+  return {
+    id: appointment.id,
+    startsAt: appointment.startsAt,
+    service: { name: appointment.service.name },
+  }
+}
+
+/** Envia a nota (inteiro de 0 a 10) de uma consulta. Uma só por consulta; sem texto livre. */
+export async function sendRating(appointmentId, score) {
+  const data = await apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}/rating`, {
+    method: 'POST',
+    body: { score },
+  })
+  const rating = data?.rating
+
+  ensure(isObject(rating) && Number.isInteger(rating.score) && isText(rating.createdAt))
+
+  return { score: rating.score, createdAt: rating.createdAt }
+}

@@ -62,10 +62,12 @@ describe('configuração da PWA', () => {
   it.each([
     '/images/antes-e-depois/antes-1320.webp',
     '/images/antes-e-depois/depois-720.webp',
+    '/images/resultados/facetas/1.webp',
+    '/images/resultados/botox/antes-depois-720.webp',
     '/images/login/brunna-900.webp',
     '/images/agendamento/brunna-foto-160.webp',
     '/images/agendamento/brunna-banner-1320.webp',
-  ])('não guarda a foto real %s em cache (paciente e profissional)', (path) => {
+  ])('não guarda a foto real %s em cache (pacientes e profissional)', (path) => {
     expect(strategyFor(path, 'image')).toBeUndefined()
   })
 })

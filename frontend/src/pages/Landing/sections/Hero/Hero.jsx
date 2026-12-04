@@ -2,15 +2,15 @@ import { CalendarDays } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../../../components/Button/Button.jsx'
-import { routes } from '../../../../content/navigation.js'
+import { routes, sectionPath } from '../../../../content/navigation.js'
 import { HeroFigure } from './HeroFigure.jsx'
 import './Hero.css'
 
 /* Atalhos numerados da coluna direita: levam às seções da página, na ordem. */
 const INDEX_LINKS = [
-  { number: '01', to: `${routes.home}#sobre`, label: 'Ir para Sobre a clínica' },
-  { number: '02', to: `${routes.home}#procedimentos`, label: 'Ir para Procedimentos' },
-  { number: '03', to: `${routes.home}#contato`, label: 'Ir para Contato' },
+  { number: '01', to: sectionPath('sobre'), label: 'Ir para Sobre a clínica' },
+  { number: '02', to: sectionPath('procedimentos'), label: 'Ir para Procedimentos' },
+  { number: '03', to: sectionPath('contato'), label: 'Ir para Contato' },
 ]
 
 export function Hero() {

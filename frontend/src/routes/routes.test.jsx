@@ -81,6 +81,41 @@ describe('rotas públicas', () => {
     ).toBeTruthy()
   })
 
+  it('abre a página de um procedimento em "/procedimentos/<slug>", sem exigir login', async () => {
+    renderAt('/procedimentos/facetas')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Facetas' })).toBeTruthy()
+    expect(document.title).toBe('Facetas | Brilhant Clinic')
+  })
+
+  it('avisa quando o procedimento do endereço não existe', async () => {
+    renderAt('/procedimentos/nao-existe')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Não encontramos este procedimento' }),
+    ).toBeTruthy()
+  })
+
+  it('"Voltar aos procedimentos" leva à seção da página inicial', async () => {
+    const router = renderAt('/procedimentos/facetas')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Voltar aos procedimentos' }))
+
+    expect(await screen.findByRole('region', { name: 'Procedimentos' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.hash).toBe('#procedimentos')
+  })
+
+  it('o segundo clique num procedimento da página inicial abre a página dele', async () => {
+    const router = renderAt('/')
+    // Sem largura de tela no jsdom, a lista é o acordeão: o primeiro toque abre, o segundo navega.
+    fireEvent.click(await screen.findByRole('button', { name: 'Facetas em resina' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Facetas em resina/ }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Facetas em resina' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/procedimentos/facetas-em-resina')
+  })
+
   it('o botão de agendamento do cabeçalho leva ao login, que volta para /agendar', async () => {
     const router = renderAt('/')
     // Outras seções também usam <header>; o do site é o que contém o menu principal.

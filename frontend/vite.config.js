@@ -7,9 +7,12 @@ import { pwaOptions } from './pwa.config.js'
  * A API roda em outra porta, mas o navegador a chama em /api, na mesma origem do site
  * (sem CORS). Sem `changeOrigin`, o cabeçalho Origin do navegador chega intacto: a API só
  * aceita POST cujo Origin seja o do site (APP_ORIGIN).
+ *
+ * O site não alcança o painel: /api/admin fica de fora (a chave é uma expressão regular).
+ * No desenvolvimento, os cookies não separam portas; o painel tem o próprio proxy.
  */
 const apiProxy = {
-  '/api': { target: 'http://localhost:3000' },
+  '^/api/(?!admin([/?]|$))': { target: 'http://localhost:3000' },
 }
 
 // https://vite.dev/config/
