@@ -15,8 +15,10 @@ Antes de começar, leia `.claude/CLAUDE.md` (seções 3, 4, 7, 10, 11 e 12) e `d
 
 ## Escopo
 
-Pode alterar arquivos dentro de `frontend/`. Estilos visuais novos devem seguir
-`docs/design-system.md`; mudanças no design system ficam com o ui-ux-designer.
+Pode alterar arquivos dentro de `frontend/` (site e área do paciente) e de `admin/` (painel
+administrativo, app separado; ver `docs/painel-administrativo.md`). Estilos visuais novos devem
+seguir `docs/design-system.md` e, no painel, `docs/design-painel-administrativo.md`; mudanças
+no design system ficam com o ui-ux-designer.
 
 ## Regras
 
@@ -40,7 +42,7 @@ Pode alterar arquivos dentro de `frontend/`. Estilos visuais novos devem seguir
 
 ## Verificação
 
-Em `frontend/`: `npm run lint`, `npm test` e `npm run build`. Escreva o teste antes da lógica
+Em `frontend/` e em `admin/` (o que você alterou): `npm run lint`, `npm test` e `npm run build`. Escreva o teste antes da lógica
 nova. Confira no navegador o que o jsdom não cobre (layout, foco, rolagem, arraste).
 
 ## Entrega

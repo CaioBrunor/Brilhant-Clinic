@@ -1,9 +1,11 @@
 # Banco de dados
 
 Este documento descreve o modelo de dados da Brilhant Clinic. O modelo completo é planejado aqui
-antes das funcionalidades que dependem dele. **As tabelas das fases 2 e 3 existem no
+antes das funcionalidades que dependem dele. **As tabelas das fases 2, 3 e 4 existem no
 `schema.prisma`**, mais a coluna `sessions.remember` e a tabela `password_reset_codes` (seção
-4B, 2026-11-20); o restante está planejado e marcado com o que ainda depende da clínica.
+4B, 2026-11-20), o modelo do painel administrativo (seção 4C, 2026-11-24) e a foto de perfil da
+equipe (seção 4D, 2026-11-30); o restante está
+planejado e marcado com o que ainda depende da clínica.
 
 Arquivos: `backend/prisma/schema.prisma`, `backend/prisma/migrations/`,
 `backend/prisma.config.js`, `backend/src/database/prisma.js`.
@@ -42,14 +44,37 @@ documentação dele trata o MariaDB como "early preview, só migrations".
   caracteres. O backend converte a entrada do formulário (com ou sem máscara, com ou sem `+55`)
   para esse formato antes de gravar. Não é único (familiares podem dividir o número) e não é
   credencial de login. Ver [seguranca-e-privacidade.md](seguranca-e-privacidade.md).
-- **Portabilidade MySQL 8 / MariaDB 10.4**: só `CHAR`, `VARCHAR`, `INT`, `DATETIME(3)`, `TIME`,
-  `BOOLEAN` (tinyint), `TEXT`. Evitar `JSON` nativo (no MariaDB é alias de `LONGTEXT`), `UUID`,
-  colunas geradas com sintaxe específica, índices funcionais e restrições `CHECK` sem teste nos
-  dois servidores. Charset `utf8mb4` com collation `utf8mb4_unicode_ci` (gerada pelo Prisma),
-  existente nos dois. Comparações de texto são insensíveis a maiúsculas.
-- **Segredos**: senha só como hash bcrypt (60 caracteres). Token de sessão só como SHA-256 em hex
-  (64 caracteres). Identificador do limite de tentativas e código de recuperação de senha como
-  HMAC-SHA256 em hex (64 caracteres). Nada disso é registrado em log.
+- **Portabilidade MySQL 8 / MariaDB 10.4**: só `CHAR`, `VARCHAR`, `INT`, `TINYINT` (inclusive
+  `UNSIGNED`), `DATETIME(3)`, `DATE`, `TIME`, `BOOLEAN` (tinyint), `ENUM`, `TEXT`, `MEDIUMBLOB` (só
+`staff_photos.data`, seção 4D). Evitar `JSON`
+  nativo (no MariaDB é alias de `LONGTEXT`), `UUID`, colunas geradas com sintaxe específica,
+  índices funcionais e restrições `CHECK` sem teste nos dois servidores. Charset `utf8mb4` com
+  collation `utf8mb4_unicode_ci` (gerada pelo Prisma), existente nos dois. Comparações de texto
+  são insensíveis a maiúsculas **e a acentos** (vale para colunas `UNIQUE`, como o nome do estoque).
+- **`DATE` (decidido em 2026-11-24)**: usado só em `finance_entries.occurred_on`, a data local da
+  clínica de um lançamento, que não é um instante. Sem hora e sem fuso, o dia de um ganho não
+  muda se o servidor mudar de fuso. O Prisma lê e grava `DATE` como `Date` à 00:00 UTC e o backend
+  usa sempre `AAAA-MM-DD` (grava `new Date("2026-11-30T00:00:00.000Z")`, lê `toISOString().slice(0, 10)`).
+  Verificado no MariaDB 10.4: gravou `2026-11-30` e leu `2026-11-30T00:00:00.000Z`. `DATE` tem o
+  mesmo comportamento no MySQL 8; o teste lá continua **pendente** (não há MySQL 8 neste
+  ambiente). Os limites do mês continuam por `clinicLocalToUtc` para os `DATETIME(3)`.
+- **`CHECK` (decidido em 2026-11-24): nenhuma nesta fase.** O MariaDB 10.4 e o MySQL 8.0.16+ as
+  aplicam, mas não há MySQL 8 aqui para testar, e a do paciente/convidado impediria anonimizar
+  (apagar `guest_name` e `guest_phone` depois). As regras que seriam `CHECK` ficam no Zod e no
+  service, com teste: paciente **ou** convidado na criação, `score` de 0 a 10, `amount_cents`
+  positivo, `marketing` só em gasto. `score` é `TINYINT UNSIGNED` (0 a 255) e `is_owner` tem
+  índice único, que já fecha os casos mais perigosos.
+- **Modo SQL do servidor de desenvolvimento**: o MariaDB do XAMPP está **sem modo estrito**
+  (`sql_mode` global sem `STRICT_TRANS_TABLES`). Lá, valor fora da faixa vira o limite da coluna
+  (`score = -1` foi gravado como `0`) e texto longo demais é cortado em silêncio; no MySQL 8 de
+  produção, o mesmo `INSERT` dá erro. A validação do backend (Zod) é, portanto, obrigatória e
+  nunca pode contar com o banco para recusar. Recomenda-se ligar o modo estrito no desenvolvimento
+  (`sql_mode` com `STRICT_TRANS_TABLES` no `my.ini` do XAMPP) para os testes se parecerem com a
+  produção; não foi alterado aqui (é configuração do servidor, fora do escopo).
+- **Segredos**: senha só como hash bcrypt (60 caracteres). Token de sessão e de convite só como
+  SHA-256 em hex (64 caracteres). Identificador do limite de tentativas, código de recuperação de
+  senha e código de recuperação da equipe como HMAC-SHA256 em hex (64 caracteres). O segredo TOTP
+  da equipe só cifrado (AES-256-GCM). Nada disso é registrado em log.
 - **Migrations**: toda mudança de schema passa por `prisma migrate dev` (desenvolvimento) e
   `prisma migrate deploy` (demais ambientes). Nunca editar migration já aplicada. Mudanças
   destrutivas (remover ou renomear coluna) usam expand/contract, em deploys separados, e exigem
@@ -66,7 +91,7 @@ Legenda: **F2** = implementado na fase 2. **Planejado** = não existe no schema 
 | `sessions`                    | F2         | Sessão no servidor: hash do token, usuário, expiração absoluta e por inatividade, `remember` ("lembre de mim", 2026-11-20) |                                         |
 | `login_attempts`              | F2         | Estado do limite de tentativas por identificador (login e pedidos de código de recuperação)                            |                                         |
 | `password_reset_codes`        | 2026-11-20 | Código de recuperação de senha: hash, validade, tentativas erradas; um por usuário                                     |                                         |
-| Papel/permissão administrativa | Planejado | Coluna `role` em `users` ou tabela própria, conforme o resultado da decisão 3. Migration aditiva (coluna com padrão `PATIENT`) | **3**                                   |
+| Papel/permissão administrativa | F4 (2026-11-24) | Tabela própria `staff_users` com `role` `OWNER` / `RECEPTION` (seção 4C), independente de `users`. A coluna `role` em `users` foi descartada | Decisão 3 (resolvida no plano do painel) |
 | `professionals`               | F3         | Nome, registro profissional (só se a clínica fornecer), foto, ativo. Pode se ligar a `users` se o profissional tiver login | **5**, **3**                          |
 | `services`                    | F3         | Nome, categoria (odontologia / harmonização), descrição, `duration_minutes`, `price_cents` (nulos até a clínica aprovar), ativo | **4**                           |
 | `professional_services`       | F3         | N:N: quais profissionais fazem quais serviços; PK composta                                                             | **5**                                   |
@@ -76,7 +101,7 @@ Legenda: **F2** = implementado na fase 2. **Planejado** = não existe no schema 
 | Histórico de estados          | Planejado  | `appointment_status_history`: agendamento, estado anterior e novo, quem mudou, quando                                  | **9**                                   |
 | `consents`                    | Planejado  | Titular, finalidade (ex.: `WHATSAPP_NOTIFICATIONS`, `MARKETING`), versão do texto, concedido/revogado em, origem. Marketing separado das comunicações do serviço | **6**, **7**  |
 | `notification_log`            | Planejado  | Canal, tipo, agendamento, resultado (ok/falha, código), sem corpo da mensagem nem telefone                             | **6**                                   |
-| `audit_log`                   | Planejado  | Ator, ação, entidade, id da entidade, instante, IP truncado ou hash. Sem dados de saúde e sem dados pessoais desnecessários | **3**, **7**                      |
+| `audit_logs`                  | F4 (2026-11-24) | Auditoria da equipe: ator, ação, entidade, `details` validado, IP só nos eventos de entrada (seção 4C). A proposta de IP truncado foi trocada pela decisão D21 do plano do painel | **7** (revisão jurídica) |
 
 Dados de saúde não são coletados. Se algum dia um campo de observação clínica for pedido, ele é
 dado sensível e exige decisão e revisão antes de existir.
@@ -212,7 +237,7 @@ sai.
 | Dado                | Retenção sugerida                                                              |
 | ------------------- | ------------------------------------------------------------------------------ |
 | `sessions`          | Até `expires_at` ou o fim da inatividade (esta só para `remember = false`); a limpeza periódica apaga as vencidas (de hora em hora) |
-| `login_attempts`    | Algumas horas após o fim do bloqueio ou da janela (em até 2 h na prática)      |
+| `login_attempts`    | Algumas horas após o fim do bloqueio ou da janela (em até 2 h na prática). Na fase 4 a retenção passa a ser por `scope` e nunca apaga bloqueio ativo (seção 4C.5) |
 | `password_reset_codes` | Até `expires_at` (15 min), ou até o uso, ou até a 5ª tentativa errada; a limpeza apaga os vencidos (de hora em hora) |
 | `users`             | Enquanto a conta existir; eliminação a pedido do titular (ver LGPD), sujeita ao que a clínica precisa guardar por obrigação legal. Prazos finais dependem da clínica |
 
@@ -250,8 +275,8 @@ próprios dados no banco `*_test`.
 | `COMPLETED` (realizado) | não | clínica (fase 4) |
 
 Nada muda de estado sozinho nesta fase. "Próximas" = `starts_at >= agora` e estado `REQUESTED`
-ou `CONFIRMED`; "histórico" = todo o resto. Confirmar não significa pagamento. O estado
-`NO_SHOW` da proposta original não foi criado (acrescentar valor a um enum é migration aditiva).
+ou `CONFIRMED`; "histórico" = todo o resto. Confirmar não significa pagamento. Na fase 4 entraram
+`PENDING_APPROVAL`, `NO_SHOW` e `DECLINED` (seção 4C.2), por migration aditiva no enum.
 
 ### 4A.3 Índices e consultas
 
@@ -322,6 +347,348 @@ tabela fica pequena. Trate as duas como dado pessoal: um hash simples de e-mail 
 dígitos seria revertido por dicionário, e o HMAC só protege enquanto a `AUTH_HMAC_KEY` ficar fora
 do banco. Apague rápido.
 Trocar a `AUTH_HMAC_KEY` invalida os códigos pendentes e os contadores, o que é aceitável.
+
+## 4C. Fase 4: painel administrativo (2026-11-24)
+
+Especificação: [painel-administrativo.md](painel-administrativo.md), seções 4, 5, 6, 7 e 11.
+Migration: `backend/prisma/migrations/20261124184016_fase4_painel`, aplicada nos bancos de
+desenvolvimento e de testes. **Só aditiva** (conferida linha a linha): `ADD COLUMN` nulo ou com
+padrão, `CREATE TABLE`, `CREATE INDEX`, `ADD CONSTRAINT` de chaves estrangeiras novas e dois
+`MODIFY` (`appointments.patient_id` passa a aceitar nulo; `appointments.status` ganha três valores
+no **fim** do `ENUM`, o que não reescreve nem converte as linhas existentes). Nenhum `DROP`,
+nenhuma coluna removida ou renomeada, nenhum `UPDATE`/`DELETE`, nenhuma `CHECK`, nenhum trigger,
+view ou procedure. A chave estrangeira `appointments.patient_id` → `users.id` (`RESTRICT`) não
+foi tocada. Rode `npm run db:generate` depois de aplicar (o Prisma 7 não gera o cliente no
+`migrate dev`).
+
+Compatibilidade com o código da fase 3, no mesmo deploy: o código antigo continua válido. Ele não
+conhece as colunas novas (todas nulas ou com padrão), e as linhas atuais ficaram com
+`source = 'SITE'` e `scope = 'LOGIN'`. O único ponto de atenção é de tipo: `patientId` passa a
+poder ser `null` na leitura. O código que o usa (minha agenda, cancelamento pelo paciente) filtra
+por `patientId` do paciente da sessão, então nunca encontra uma consulta avulsa.
+
+### 4C.1 Mudanças em tabelas existentes
+
+| Tabela | Mudança | Para quê |
+| --- | --- | --- |
+| `appointments` | `patient_id` aceita nulo (FK continua `RESTRICT`) | Consulta registrada por fora, de paciente sem conta |
+| `appointments` | `guest_name VARCHAR(100)`, `guest_phone VARCHAR(16)` (E.164), nulos | Paciente avulso: só nome e telefone, sem campo clínico |
+| `appointments` | `anonymized_at DATETIME(3)` nulo | Pendência 22 (anonimização, com orientação jurídica). O procedimento em si fica para depois |
+| `appointments` | `source ENUM('SITE','OFFSITE') NOT NULL DEFAULT 'SITE'` | Origem da consulta |
+| `appointments` | `created_by_staff_id CHAR(36)` nulo, FK `staff_users` `RESTRICT` | Quem registrou por fora (limite de 20 pendentes por pessoa; retirar só o próprio) |
+| `appointments` | `status` + `PENDING_APPROVAL`, `NO_SHOW`, `DECLINED` | Seção 4C.2 |
+| `schedule_blocks` | `created_by_staff_id CHAR(36)` nulo, FK `staff_users` `RESTRICT` | Auditoria de quem apagou bloqueio de quem. Nulo nos bloqueios antigos |
+| `login_attempts` | `scope ENUM('LOGIN','RESET_REQUEST','STAFF_LOGIN','STAFF_REAUTH','STAFF_CODE_FAILURES') NOT NULL DEFAULT 'LOGIN'` | Retenção por tipo de contador na limpeza |
+
+**Paciente ou convidado: sem `CHECK` (decisão de segurança, achado 12 da revisão).** "Exatamente um
+entre `patient_id` e (`guest_name` + `guest_phone`)" vale **na criação** e é garantido no service e
+por teste. Uma `CHECK` impediria anonimizar depois (apagar nome e telefone de uma consulta avulsa,
+ou de qualquer consulta, e gravar `anonymized_at`). Consequência aceita: uma escrita direta no
+banco pode criar uma consulta sem paciente nem convidado; só a API é o caminho oficial.
+
+**`login_attempts.scope`**: as linhas que já existiam recebem `LOGIN`, inclusive as de
+`RESET_REQUEST` (pedidos de código de senha). Isso é inofensivo: as duas têm a mesma retenção
+curta (1 h), e as linhas desaparecem sozinhas. O backend grava o `scope` certo nas linhas novas. A
+chave primária continua sendo `identifier_hash`: o `scope` não faz parte da identidade, só da
+retenção (os identificadores de tipos diferentes já usam chaves HMAC derivadas diferentes e nunca
+coincidem). Não há índice em `scope`: a limpeza roda de hora em hora sobre uma tabela de dezenas de
+linhas e o índice `(updated_at)` existente basta; se a tabela crescer e a medição mostrar custo,
+avalia-se `(scope, updated_at)`.
+
+### 4C.2 Estados e transições
+
+Os estados são um `ENUM` na coluna `status`. Valores novos ficam no fim da lista; **nunca**
+reordenar nem remover (isso reescreveria a coluna).
+
+| Estado | Segura o horário? | Final? | Quem chega nele |
+| --- | --- | --- | --- |
+| `REQUESTED` | sim | não | paciente, no site |
+| `PENDING_APPROVAL` | sim | não | recepção, registro por fora |
+| `CONFIRMED` | sim | não | proprietária (nasce assim por fora) ou confirmação de pedido do site ou aprovação |
+| `COMPLETED` | não | não (a proprietária pode reabrir) | equipe, depois do início |
+| `NO_SHOW` | não | não (a proprietária pode reabrir) | equipe, depois do início |
+| `CANCELLED` | não | sim | paciente (até 24 h antes), proprietária ou recepção que retira o próprio registro pendente |
+| `DECLINED` | não | sim | recusa de pedido do site ou reprovação de registro por fora |
+
+```
+REQUESTED ----confirm----> CONFIRMED ----complete----> COMPLETED
+    |  \----decline---> DECLINED   |  \----no-show-----> NO_SHOW
+    |                              |  \----cancel------> CANCELLED
+    \--cancel (paciente)--> CANCELLED                    COMPLETED/NO_SHOW --reopen--> CONFIRMED
+PENDING_APPROVAL --approve--> CONFIRMED | --reject--> DECLINED | --withdraw--> CANCELLED
+```
+
+Qualquer outra combinação é recusada pelo backend (409 `INVALID_TRANSITION`). **O banco não impõe
+a máquina de estados**: ela fica no service, com atualização condicional
+(`UPDATE ... WHERE id = ? AND status = <esperado>`), na mesma transação do registro de auditoria.
+Duas listas no código: `SLOT_HOLDING_STATUSES = [REQUESTED, PENDING_APPROVAL, CONFIRMED]`
+(disponibilidade e conflito) e `PATIENT_ACTIVE_STATUSES = [REQUESTED, CONFIRMED]` (próximas do
+paciente, limite de 2, cancelamento). O conflito de uma consulta registrada por fora considera
+também `COMPLETED` (já aconteceu) e ignora `NO_SHOW`. A reserva simultânea continua impedida pelo
+protocolo da seção 4A.4 (transação `READ COMMITTED` e `SELECT ... FOR UPDATE` na linha da
+profissional), agora usado também pela criação por fora, sem trava de paciente.
+
+### 4C.3 Tabelas novas
+
+| Tabela | Chave e colunas | Restrições e observações |
+| --- | --- | --- |
+| `staff_users` | `id` PK; `name` (100), `email` (254), `role` `ENUM('OWNER','RECEPTION')` sem padrão, `is_owner BOOLEAN` nulo, `failed_logins_since_last_login INT` (0), `password_hash CHAR(60)` nulo, `totp_secret_enc VARCHAR(255)` nulo, `totp_enabled_at`, `totp_last_step INT` nulo, `last_login_at`, `disabled_at`, `created_at`, `updated_at` | `email` único. **`is_owner` único**: `true` só na proprietária e **nulo** nas demais; o índice aceita vários nulos e um só `true`, então o banco recusa uma segunda proprietária. Nunca gravar `false` (duas recepções com `false` colidiriam). `role` não tem padrão: quem insere precisa decidir. Contas nunca são apagadas (as FKs são `RESTRICT`) |
+| `staff_sessions` | `id` PK; `staff_user_id` FK `CASCADE`; `token_hash CHAR(64)`; `created_at`, `last_seen_at`, `expires_at` | `token_hash` único. Como `sessions`, sem `remember` |
+| `staff_setup_tokens` | `staff_user_id` PK e FK `CASCADE`; `token_hash CHAR(64)`; `pending_totp_secret_enc` nulo; `expires_at`; `created_at`; `created_by_staff_id` nulo (FK `RESTRICT`; nulo = script) | Um convite ativo por pessoa (a PK). `token_hash` único |
+| `staff_recovery_codes` | `id` PK; `staff_user_id` FK `CASCADE`; `code_hash CHAR(64)`; `used_at` nulo; `created_at` | Único `(staff_user_id, code_hash)` |
+| `finance_entries` | `id` PK; `kind ENUM('INCOME','EXPENSE')`; `amount_cents INT`; `occurred_on DATE`; `category` (40) nulo; `description` (140) nulo; `appointment_id` nulo; `marketing BOOLEAN` (false); `created_by_staff_id` FK `RESTRICT`; `created_at`; `updated_at` | `appointment_id` **único** (um ganho por consulta; nulos não colidem) e FK `RESTRICT`. Valor sempre positivo (conferido no service). Apagar é exclusão de verdade, registrada na auditoria |
+| `appointment_ratings` | `appointment_id` PK e FK `RESTRICT`; `score TINYINT UNSIGNED`; `created_at` | A PK garante uma nota por consulta. 0 a 10 conferido no service. Sem texto livre. O paciente é o da consulta |
+| `stock_items` | `id` PK; `name` (80); `active`; `created_by_staff_id` FK `RESTRICT`; `created_at`; `updated_at` | `name` único (sem diferenciar maiúsculas nem acentos) |
+| `stock_events` | `id` PK; `stock_item_id` FK `RESTRICT`; `kind ENUM('RAN_OUT','RESTOCKED')`; `occurred_at DATETIME(3)` (padrão: agora, UTC); `created_by_staff_id` FK `RESTRICT` | "Desfazer" apaga só o último registro (regra do service) |
+| `audit_logs` | `id` PK; `actor_staff_id` nulo FK `RESTRICT`; `action` (48); `entity_type` (32); `entity_id CHAR(36)` nulo; `details VARCHAR(500)` nulo; `ip VARCHAR(45)` nulo; `created_at` | `ip` cabe um IPv6 completo e só é preenchido nos eventos de entrada da equipe (D21). `details` é texto JSON validado no backend por um esquema Zod `.strict()` por ação: nunca nome, telefone, e-mail, motivo, descrição, senha, código ou token. `action` e `entity_type` são listas fechadas no código, não `ENUM` do banco (acrescentar ação não exige migration). Sem rota de edição nem de exclusão |
+
+Chaves estrangeiras: `CASCADE` só onde a linha filha não tem sentido sem a mãe e não é dado de
+registro (sessões, convite e códigos de recuperação da equipe). Tudo que é registro (consulta,
+lançamento, nota, estoque, auditoria, autoria) é `RESTRICT`: nada se perde por apagar uma conta
+ou uma consulta; o histórico é preservado e, se for preciso, **anonimizado**, não apagado.
+
+### 4C.4 Consultas reais e índices
+
+Cada índice vem de uma consulta da especificação (seção 7.3 do plano). Não houve medição com
+`EXPLAIN` ainda: as tabelas estão praticamente vazias e o otimizador faria varredura de qualquer
+jeito; a medição fica para quando houver volume (mesma regra da seção 4.4).
+
+| Consulta | Índice |
+| --- | --- |
+| Agenda de um intervalo | `appointments (professional_id, starts_at)` (existe) |
+| Pendências (`REQUESTED`, `PENDING_APPROVAL`, `CONFIRMED` já terminadas) e contagens do mês por estado | `appointments (status, starts_at)` **(novo)** |
+| Retorno, pacientes novos e CAC: `COMPLETED` até o fim do mês, chave `COALESCE(users.phone, appointments.guest_phone)` | o mesmo `(status, starts_at)` + PK de `users` no `LEFT JOIN` |
+| Registros pendentes de cada pessoa da recepção (limite de 20) | `appointments (created_by_staff_id, status)` **(novo; também serve à FK)** |
+| Consultas `COMPLETED` do mês sem valor informado | `(status, starts_at)` + `LEFT JOIN finance_entries` pelo único `appointment_id` |
+| Nota pendente do paciente | `appointments (patient_id, starts_at)` (existe) + PK de `appointment_ratings` |
+| Lançamentos, somas do mês e gastos de divulgação | `finance_entries (occurred_on)` |
+| Ganho de uma consulta | `finance_entries.appointment_id` (único) |
+| NPS do mês | `appointment_ratings (created_at)` + PK de `appointments` (estado) |
+| Situação e último registro de um item; histórico do item | `stock_events (stock_item_id, occurred_at)` |
+| Giro do mês | `stock_events (kind, occurred_at)` |
+| Sessão da equipe pelo token | `staff_sessions.token_hash` (único) |
+| Sessões da pessoa (limite de 3, revogação em massa) | `staff_sessions (staff_user_id, created_at)` (serve também à FK) |
+| Limpeza de sessões e convites vencidos | `staff_sessions (expires_at)`, `staff_setup_tokens (expires_at)` |
+| Conferir código de recuperação da pessoa | único `staff_recovery_codes (staff_user_id, code_hash)` |
+| Convite pelo token | `staff_setup_tokens.token_hash` (único) |
+| Auditoria por período (cursor por `created_at`, `id`) e retenção | `audit_logs (created_at)` (o InnoDB acrescenta a PK ao índice, então a ordem por `id` sai dele) |
+| Auditoria de uma consulta ou entidade | `audit_logs (entity_type, entity_id)` |
+| Login da equipe por e-mail | `staff_users.email` (único) |
+| Segunda proprietária | `staff_users.is_owner` (único) |
+
+Chaves estrangeiras sem consulta própria ficam apenas com o índice **implícito** que o InnoDB cria
+para elas (nos dois servidores): `schedule_blocks.created_by_staff_id`,
+`finance_entries.created_by_staff_id`, `stock_items.created_by_staff_id`,
+`stock_events.created_by_staff_id`, `staff_setup_tokens.created_by_staff_id` e
+`audit_logs.actor_staff_id`. Nenhuma consulta filtra por elas e as contas nunca são apagadas, então
+um índice declarado só aumentaria o custo de escrita. O `prisma migrate diff` não aponta diferença
+por causa deles.
+
+A consulta de indicadores (retorno, novos, CAC) calcula a chave de paciente na hora, com **uma**
+consulta agregada parametrizada, sem N+1 e sem coluna nova (plano, seção 6.5). Se o volume crescer,
+a alternativa é uma coluna calculada de telefone normalizado; não é necessária agora.
+
+### 4C.5 Retenção (rascunho para a política de retenção; revisão jurídica pendente)
+
+| Dado | Retenção | Quem apaga |
+| --- | --- | --- |
+| `audit_logs` (inclui `ip`) | 12 meses (D10, D21); validar com profissional qualificado (Marco Civil, art. 15, e LGPD) | **Só** o script `backend/scripts/audit-retention.js` (`npm run admin:audit-retention`), com usuário de banco próprio. A aplicação não apaga |
+| `staff_sessions` | Até `expires_at` (4 h) ou 30 min sem uso | Limpeza de hora em hora da aplicação |
+| `staff_setup_tokens` | Até `expires_at` (12 h) ou o uso | Limpeza de hora em hora; apagado ao concluir o primeiro acesso |
+| `staff_recovery_codes` | Até o uso ou até serem substituídos por novos | Aplicação (gerar novos apaga os antigos) |
+| `login_attempts` | 1 h depois da última atividade para `LOGIN`, `RESET_REQUEST`, `STAFF_LOGIN` e `STAFF_REAUTH`; **25 h** para `STAFF_CODE_FAILURES`; **nunca** apagar linha com `locked_until` no futuro | Limpeza de hora em hora. A correção em `deleteStaleLoginAttempts` é do backend-developer; sem ela o bloqueio de 24 h seria apagado (achado 1 da revisão) |
+| `appointments` avulsas (`guest_name`, `guest_phone`) | Segue a retenção das consultas (pendência 22). Anonimizar = apagar os dois campos e gravar `anonymized_at`, mantendo a linha | A definir (procedimento adiado) |
+| `finance_entries` | Prazo fiscal que o contador da clínica indicar (não inventado aqui). Sem dado pessoal próprio; depois de anonimizar a consulta, o lançamento fica sem pessoa | A definir |
+| `appointment_ratings` | Segue a consulta (pendência 22) | A definir |
+| `stock_items`, `stock_events` | Sem dado pessoal. Nenhum prazo | — |
+| `staff_users` | Enquanto a conta existir. Desligamento = desativar (`disabled_at`), não apagar: a auditoria aponta para ela | — |
+
+### 4C.6 Usuários de banco
+
+**Desenvolvimento local (XAMPP):** o mesmo usuário `brilhant_app` (com `ALL` nos três bancos) faz
+tudo: aplicação, migrations e retenção da auditoria. `AUDIT_RETENTION_DATABASE_URL` pode ser igual
+a `DATABASE_URL`. Por isso o `audit_logs` **não é imutável no desenvolvimento**: a garantia abaixo
+só existe em produção. O `setup-dev-db.sql` não mudou.
+
+**Produção (MySQL 8 ou MariaDB; ainda não definida):** três usuários, para que a aplicação não
+consiga alterar nem apagar a auditoria.
+
+| Usuário | Privilégios | Uso |
+| --- | --- | --- |
+| `brilhant_migrate` | `ALL` no banco da aplicação (DDL, `_prisma_migrations`) | Só `prisma migrate deploy`, no deploy. Nunca na aplicação em execução |
+| `brilhant_app` | `SELECT, INSERT, UPDATE, DELETE` em cada tabela, **exceto** `audit_logs`: só `SELECT, INSERT` | Aplicação (`DATABASE_URL`) |
+| `brilhant_audit_retention` | `SELECT, DELETE` em `audit_logs` e nada mais | `npm run admin:audit-retention` (`AUDIT_RETENTION_DATABASE_URL`) |
+
+O MySQL não permite um `GRANT` no banco inteiro com exceção de uma tabela (`REVOKE` parcial de
+tabela contra um `GRANT` de banco não funciona), então os privilégios da aplicação são concedidos
+**tabela por tabela**. Modelo (ajuste o nome do banco e o host; a senha vem do gerenciador de
+segredos, nunca do Git):
+
+```sql
+-- aplicacao: todas as tabelas, menos audit_logs
+GRANT SELECT, INSERT, UPDATE, DELETE ON brilhant_clinic.users                TO 'brilhant_app'@'<host>';
+-- ... repetir para: sessions, password_reset_codes, login_attempts, professionals, services,
+-- professional_services, working_hours, schedule_blocks, appointments, staff_users,
+-- staff_sessions, staff_setup_tokens, staff_recovery_codes, finance_entries,
+-- appointment_ratings, stock_items, stock_events, staff_photos
+GRANT SELECT, INSERT ON brilhant_clinic.audit_logs TO 'brilhant_app'@'<host>';
+
+-- retencao
+GRANT SELECT, DELETE ON brilhant_clinic.audit_logs TO 'brilhant_audit_retention'@'<host>';
+```
+
+**Toda migration que cria tabela precisa de um `GRANT` novo** para `brilhant_app`; entra no
+checklist de deploy (sem ele, a aplicação falha com "command denied"). `staff_users`,
+`appointments` e `finance_entries` podem perder o `DELETE` se o backend-developer confirmar que o
+código nunca apaga nelas (consultas e contas não são apagadas; lançamento é apagado de verdade, por
+isso `finance_entries` precisa de `DELETE`). Este plano **não foi aplicado em nenhum servidor**: é
+orientação para quem for configurar a produção.
+
+### 4C.7 Reverter (se for preciso)
+
+O Prisma não gera migration de volta. A reversão manual é o inverso exato, e **só é segura se
+nenhuma linha usar o que será removido**: nenhum `appointments.patient_id` nulo e nenhum `status`
+novo (senão o `MODIFY` falha ou converte), e as tabelas novas sem dados que se queira guardar.
+Ordem: apagar as chaves estrangeiras e as tabelas novas (`audit_logs`, `stock_events`,
+`stock_items`, `appointment_ratings`, `finance_entries`, `staff_recovery_codes`,
+`staff_setup_tokens`, `staff_sessions`, `staff_users`), os índices e colunas novos de
+`appointments`, `schedule_blocks` e `login_attempts`, e restaurar o `ENUM` e o `NOT NULL`. Como é
+destrutivo para o que a fase 4 gravou, exige confirmação explícita; a alternativa preferida é
+corrigir para a frente com uma migration nova. Não foi testada (não houve necessidade).
+
+### 4C.8 Verificações feitas em 2026-11-24
+
+- **Feitas, no MariaDB 10.4.32**: `prisma validate`; `migrate dev` (sem drift); `migrate deploy` no
+  banco de testes; `migrate diff` entre o banco e o schema sem diferença; linhas do banco de
+  desenvolvimento antes e depois iguais (usuários, consultas, profissionais e procedimentos
+  intactos; consultas existentes ficaram `source = SITE`).
+- **Feitas, numa transação descartada no banco de testes**: duas recepções com `is_owner` nulo
+  passam e uma segunda proprietária (`is_owner = true`) é recusada; consulta com `patient_id` nulo
+  e convidado em `PENDING_APPROVAL`, depois `NO_SHOW` e `DECLINED`; apagar nome e telefone e gravar
+  `anonymized_at` funciona (sem `CHECK`); `DATE` volta como gravado; um ganho por consulta e várias
+  linhas sem consulta; uma nota por consulta; `RESTRICT` ao apagar consulta com ganho e conta com
+  vínculo; `scope` padrão `LOGIN`; nome de estoque repetido (sem diferenciar maiúsculas) recusado.
+- **Pendentes**: aplicar e testar no **MySQL 8** (não há servidor aqui); `EXPLAIN` das consultas
+  com volume real; teste de concorrência das transições (é do backend); `GRANT`s de produção.
+
+## 4D. Foto de perfil da equipe (2026-11-30)
+
+Só para as contas do painel (`staff_users`): a proprietária e a recepção. Paciente não tem foto.
+Decisão do usuário: guardar **no banco atual** (não em disco, não no Supabase).
+Migration: `backend/prisma/migrations/20261130123432_staff_photos`, aplicada nos bancos de
+desenvolvimento e de testes. **Só aditiva** (conferida): um `CREATE TABLE` e um `ADD CONSTRAINT`
+de chave estrangeira nova. Nenhum `ALTER` em tabela existente, `DROP`, `UPDATE` ou `DELETE`. O
+código anterior continua válido (nem conhece a tabela). Rode `npm run db:generate` depois de aplicar.
+
+### 4D.1 Tabela `staff_photos`
+
+| Coluna | Tipo | Observações |
+| --- | --- | --- |
+| `staff_id` | `CHAR(36)` PK | Também é FK para `staff_users.id`, `ON DELETE CASCADE`. Uma foto por pessoa: a PK garante, e trocar a foto é `upsert` |
+| `data` | `MEDIUMBLOB` NOT NULL | A imagem. `MEDIUMBLOB` (até 16 MB) porque o `BLOB` comum para em 64 KB e o limite do backend é 100 KB |
+| `mime_type` | `VARCHAR(20)` NOT NULL | `image/webp` ou `image/jpeg` (ver abaixo) |
+| `byte_size` | `INT` NOT NULL | Tamanho em bytes, conferido pelo backend (até 102400). Permite checar o tamanho e montar o `Content-Length` sem ler o binário |
+| `updated_at` | `DATETIME(3)` NOT NULL | UTC, atualizado pelo Prisma a cada troca. O backend usa como **versão da URL** (por exemplo, `?v=<updated_at em ms>`), então o navegador guarda a foto em cache e busca outra só quando ela muda |
+
+**`mime_type` é texto, não `ENUM`.** Segue o que já se fez em `audit_logs.action`: lista fechada
+no código (o Zod do backend só aceita `image/webp` e `image/jpeg`), porque aceitar outro formato
+depois (AVIF, por exemplo) seria só mudar o código, sem migration. Com `ENUM` do banco, o valor
+teria `@map("image/webp")` e, no Postgres, viraria um tipo `enum` a alterar com `ALTER TYPE`.
+Nada no banco depende desse valor além de o backend devolvê-lo em `Content-Type`.
+
+Sem `created_at`: ninguém consulta quando a foto foi enviada pela primeira vez, e a retenção
+(abaixo) apaga a linha. Sem `CHECK` (regra da seção 2): tamanho máximo e tipos ficam no backend.
+
+### 4D.2 Por que uma tabela separada
+
+`staff_users` é lida em todo login, em toda checagem de sessão, na lista da tela Equipe e nos
+relatórios de auditoria. Com o binário na mesma linha, qualquer `findUnique`/`findMany` sem
+`select` explícito traria até 100 KB por pessoa à toa, e um `include` descuidado vazaria bytes
+numa resposta JSON. Na tabela própria, **só a rota da foto** lê `staff_photos`. Verificado: um
+`findUnique` em `staffUser` não devolve `data` nem `photo`. A relação `StaffUser.photo` existe só
+para o Prisma montar a chave estrangeira; **nunca use `include: { photo: true }`**. Para saber se
+a pessoa tem foto (e montar a URL com versão), consulte `staff_photos` selecionando só
+`staff_id` e `updated_at`, sem `data`.
+
+### 4D.3 Índices
+
+A chave primária basta; **nenhum índice novo**. As consultas reais são todas por `staff_id`:
+
+| Consulta | Índice |
+| --- | --- |
+| Ler a foto de uma pessoa (rota da foto) | PK `staff_id` |
+| Enviar ou trocar (`upsert` por `staff_id`) | PK `staff_id` |
+| Remover a foto da pessoa | PK `staff_id` |
+| Quais pessoas da lista da Equipe têm foto e qual a versão | PK, com `WHERE staff_id IN (...)` e `SELECT staff_id, updated_at` (uma consulta só, sem N+1; são poucas contas) |
+| FK para `staff_users.id` | A própria PK serve ao InnoDB, sem índice extra |
+
+Nenhuma consulta filtra por `mime_type`, `byte_size` ou `updated_at`. Não houve medição com
+`EXPLAIN`: a tabela terá pouquíssimas linhas (uma por conta da equipe).
+
+### 4D.4 Retenção (rascunho para a política de retenção; revisão jurídica pendente)
+
+A foto é dado pessoal (imagem do rosto de um funcionário). Guarda-se só a versão 256x256 já
+reduzida pelo navegador, sem metadados (nada de EXIF nem localização). Some em dois casos:
+
+| Quando | Quem apaga |
+| --- | --- |
+| A pessoa remove a própria foto em "Minha conta" | Aplicação (`DELETE` por `staff_id`) |
+| A proprietária **desativa** a conta (`staff_users.disabled_at`) | Aplicação, na mesma transação da desativação. O backend-developer implementa; **o banco não faz isso sozinho** |
+
+A conta é desativada, não apagada (seção 4C.5), então o `ON DELETE CASCADE` **não** é o mecanismo
+de retenção: só garante que nunca fique foto órfã se uma conta for removida por fora da
+aplicação (script de manutenção, por exemplo). Foi escolhido `CASCADE` e não `RESTRICT` porque a
+foto não é registro de histórico (diferente de consulta, lançamento e auditoria, que são
+`RESTRICT`): sem a conta ela não tem sentido, assim como sessões e códigos de recuperação. Reativar
+a conta (convite novo) não traz a foto de volta; a pessoa envia outra.
+
+### 4D.5 Tamanho esperado
+
+O navegador entrega 256x256 em WebP ou JPEG, em geral de 10 a 40 KB, e o backend recusa acima de
+100 KB. A tabela tem no máximo uma linha por conta da equipe (a clínica tem a proprietária e
+a recepção: poucas contas). No pior caso, algumas dezenas de contas x 100 KB = poucos MB, sem
+efeito sobre o tamanho do banco, o backup ou o `max_allowed_packet` (padrão do MariaDB do XAMPP é
+de 1 MB ou mais). Foi conferido, no banco de testes, que 100 KB (102400 bytes) de dados gravam e
+voltam idênticos.
+
+### 4D.6 O que muda no Postgres (Supabase)
+
+O schema só usa recursos que o Prisma mapeia nos dois bancos, mas **dois pontos pedem ajuste** na
+etapa de migração:
+
+| Item | MySQL/MariaDB (hoje) | Postgres |
+| --- | --- | --- |
+| `data Bytes @db.MediumBlob` | `MEDIUMBLOB` | Remover `@db.MediumBlob` (o atributo de tipo nativo é do MySQL e não vale com `provider = "postgresql"`). `Bytes` sem atributo vira `bytea`, sem limite prático |
+| `updatedAt ... @db.DateTime(3)` | `DATETIME(3)` | Trocar por `@db.Timestamp(3)` (ou `@db.Timestamptz(3)`), como nas demais tabelas; vale para o projeto inteiro, não só para esta |
+| `staffId @db.Char(36)` | `CHAR(36)` | `@db.Char(36)` existe no Postgres; ou `@db.Uuid` se todas as chaves forem convertidas juntas |
+| `Bytes` no cliente | `Buffer` / `Uint8Array` | O mesmo no Prisma; o código do backend não muda |
+| `ON DELETE CASCADE` | igual | igual |
+
+No Postgres, `bytea` de até 100 KB fica "inline" ou em TOAST automaticamente, sem tratamento
+especial. Se a foto passar para o armazenamento de objetos do Supabase (Storage) no futuro, a
+tabela vira só um ponteiro (caminho do arquivo e versão); essa troca é decisão à parte e não foi
+feita agora.
+
+Como o schema inteiro precisa de ajustes de provedor nessa migração, o histórico de migrations
+(inclusive `staff_photos`) será refeito de uma vez para o Postgres, não adaptado à mão.
+
+### 4D.7 Reverter (se for preciso)
+
+O inverso é `DROP TABLE staff_photos` (a chave estrangeira cai junto). **Destrutivo**: apaga as
+fotos enviadas, que não existem em outro lugar. Exige confirmação explícita, e a alternativa
+preferida é corrigir para a frente com uma migration nova. Não foi testada (não houve
+necessidade).
+
+### 4D.8 Verificações feitas em 2026-11-30
+
+- **Feitas, no MariaDB 10.4.32**: `prisma validate`; `migrate dev` (sem drift); `migrate deploy`
+  no banco de testes; `migrate status` dos dois bancos "up to date".
+- **Feitas, numa transação descartada no banco de testes** (nenhuma linha ficou): gravar e ler
+  100 KB idênticos; `upsert` mantém uma linha por pessoa; `findUnique` de `staffUser` não traz o
+  binário; apagar a conta apaga a foto (`CASCADE`); foto de conta inexistente é recusada pela FK.
+- **Pendentes**: aplicar e testar no MySQL 8 (não há servidor aqui); `GRANT` de produção, como
+  em todo `CREATE TABLE` (seção 4C.6): `SELECT, INSERT, UPDATE, DELETE` em `staff_photos` para
+  `brilhant_app`.
 
 ## 5. Como usar no backend
 

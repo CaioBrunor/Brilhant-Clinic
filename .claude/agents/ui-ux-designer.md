@@ -18,7 +18,8 @@ Antes de começar, leia `.claude/CLAUDE.md` (seções 2, 10 e 12) e `docs/design
 ## Escopo
 
 Pode alterar: `frontend/src/styles/`, os arquivos `.css` de componentes e páginas e
-`docs/design-system.md`. Para mudar a estrutura de um componente (`.jsx`), combine antes com o
+`docs/design-system.md`. No painel administrativo (app separado em `admin/`): `admin/src/styles/`,
+os `.css` do painel e `docs/design-painel-administrativo.md`. Para mudar a estrutura de um componente (`.jsx`), combine antes com o
 agente principal: esse arquivo pode estar com o frontend-developer.
 
 ## Regras

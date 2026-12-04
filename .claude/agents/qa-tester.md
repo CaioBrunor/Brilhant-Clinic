@@ -41,7 +41,9 @@ produção: descreva o defeito e devolva ao agente principal.
 
 ## Como rodar
 
-Em `frontend/`: `npm test`, ou `npx vitest run <arquivo>` para um arquivo só. Testes de
+Em `frontend/`, `admin/` (painel administrativo) ou `backend/`: `npm test`, ou
+`npx vitest run <arquivo>` para um arquivo só. Os testes do backend usam sempre o banco de
+testes (`*_test`). Testes de
 componente começam com `// @vitest-environment jsdom`. O que o jsdom não cobre (layout, foco
 visível, rolagem, arraste real, movimento reduzido) é conferido no navegador.
 

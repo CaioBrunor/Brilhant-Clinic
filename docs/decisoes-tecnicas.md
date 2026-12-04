@@ -80,7 +80,8 @@ trocado por transparência no script. A logo não entra no rodapé, por pedido d
 Histórico: em 2026-11-17 a logo saiu do cabeçalho (para seguir o `exemplo1`) e foi para o
 rodapé. No mesmo dia o usuário decidiu o contrário: **a logo fica no cabeçalho e sai do
 rodapé**. Ela entra na ponta esquerda, na variante compacta da `Brand`, sem mudar a altura da
-barra.
+barra. Desde 2026-11-30 a `Brand` só tem o emblema: o menu de tela cheia também perdeu o nome, e a
+variante com nome saiu do código.
 
 ## 7. Manifesto da PWA antes do service worker (2026-11-16)
 
@@ -635,3 +636,114 @@ biblioteca padrão de e-mail em Node.js, de licença MIT-0.
 - **Contador reaproveitado.** O limite de pedidos por e-mail usa a tabela `login_attempts`, com identificador de chave derivada, em vez de uma tabela nova. A única tabela nova guarda o código.
 - **Testes sem SMTP real.** `createApp({ mailer })` aceita um remetente falso; `test/setup.js` apaga as variáveis `SMTP_*` do ambiente dos testes, mesmo que o `.env` as tenha.
 - **Prisma 7 não roda o `generate` sozinho** no `migrate dev`: depois de cada migration, rodar `npm run db:generate`.
+
+## 25. Quedas nativas na suíte do backend no Windows (2026-11-24)
+
+**Sintoma.** Em rodadas completas do `npm test` em `backend/`, um processo de teste às vezes
+termina com o código 0xC0000409 (3221226505), sem mensagem. Com `pool: "threads"` a rodada
+inteira morre (o Git Bash mostra a saída 127); com `pool: "forks"` só o arquivo daquele processo
+se perde, e o Vitest diz qual foi ("Worker exited unexpectedly ... while running test file").
+Já acontecia antes da fase 4 e piorou com o dobro de arquivos.
+
+**O que foi investigado e descartado.**
+
+| Hipótese | Experimento | Resultado |
+| --- | --- | --- |
+| `bcrypt` (único addon nativo dos testes) | Suíte com o `bcrypt` trocado por uma imitação em JS puro, 4 rodadas | Quedas continuaram (2 a 3 por rodada) |
+| Prisma 7 (compilador em WebAssembly) | 30 processos seguidos carregando o Prisma, consultando e saindo | 0 quedas |
+| Falta de memória | Relatório de erro fatal do Node e memória virtual da máquina | Nenhum relatório; 6,5 GB de memória virtual livres |
+| Um arquivo específico | O menor arquivo que caiu, sozinho, 10 vezes | 0 quedas |
+| Criar e encerrar um worker ou processo por arquivo | Suíte sem isolamento (`--no-isolate`), 3 rodadas | 0 quedas (mas há testes que dependem do isolamento, então não serve) |
+
+**O que foi corrigido.** Um caso real e reproduzido: encerrar um worker com um `bcrypt.hash` em
+andamento derruba o processo. Os serviços de login geravam o hash fictício na importação, sem
+ninguém esperar. Agora ele é gerado no primeiro uso (`src/utils/dummyHash.js`, com teste), e o
+servidor o prepara antes de aceitar conexões, para o tempo do primeiro login de um e-mail
+inexistente não mudar.
+
+**Causa provável (achada depois, em 2026-11-26).** Um script comum do projeto (fora do Vitest)
+abortou ao encerrar com `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file
+src\win\async.c, line 76`, a asserção do libuv que no Windows sai como 0xC0000409. É um defeito
+conhecido do Node no Windows ([nodejs/node#56645](https://github.com/nodejs/node/issues/56645)): ao
+encerrar um processo ou worker, uma tarefa atrasada do V8 chama `uv_async_send()` num handle já
+fechado. A correção é a nodejs/node#61999, que o Electron já trouxe
+([electron#52956](https://releases.electronjs.org/pr/52956)). Não foi confirmado em qual versão do
+Node 24 ela entrou (aqui: 24.15.0). Isso explica por que a queda só acontece ao encerrar processos
+ou workers e piora com mais arquivos. Não é defeito do código do projeto.
+
+**Decisão.** `pool: "forks"` em `backend/vitest.config.js`. Se um arquivo cair com 0xC0000409, rode
+esse arquivo sozinho (`npx vitest run <arquivo>`): um defeito real se repete isolado. Para resolver
+de vez: atualizar o Node para uma versão com a nodejs/node#61999 ou usar o Node 22 LTS, e repetir as
+rodadas completas (decisão do usuário, porque muda a instalação da máquina).
+
+**Rodar a suíte do backend (2026-11-26).** `npm test` passou a executar
+`backend/scripts/run-tests.js`, que chama `vitest run` com os mesmos argumentos e trata essa queda
+(código 3221226505; o Vitest nomeia o arquivo). Se a única falha da rodada foi a queda, o script
+repete só os arquivos que caíram, um por vez, uma vez cada; se todos passam, sai 0 e imprime o
+resumo. Se houve qualquer falha real (teste falhando, erro de carga, erro não tratado além das
+quedas) ou se um arquivo cai de novo ou falha ao rodar sozinho, sai com erro e nunca esconde a
+falha. `npm run test:raw` roda o `vitest run` puro.
+
+## 26. Máscara nos campos de telefone e de código (2026-11-27)
+
+**Pedido do usuário.** A pessoa digita só os números e o campo põe parênteses, espaço e hífen
+sozinho. Telefone "(83) 98808-1231" no Cadastro e no Perfil do site e em Nova consulta do painel;
+código do app "123 456" e código de recuperação "ABCDE-FGHJK" em todo `CodeField` do painel (Entrar,
+Primeiro acesso, reautenticação e formulários de conta). Colar com ou sem pontuação funciona.
+
+**Decisão.** Máscara própria, sem biblioteca (`utils/inputMask.js`, uma cópia em cada app; a do
+painel é a do site mais as duas máscaras de código, e a parte comum é idêntica). Uma máscara diz
+quais caracteres são úteis e como formatá-los; o cursor é reposto contando os úteis antes dele, não
+pela posição no texto. Backspace ou Delete que tira só um separador apaga o caractere útil vizinho
+(senão a tecla parece travada); uma seleção apagada não leva nada além do que foi selecionado. Para
+saber quantos caracteres saíram, a máscara guarda o último valor que deixou em cada campo; se o
+valor mudou por fora dela (reset do formulário), conta como 1.
+
+**Por que sem biblioteca.** As de máscara (react-input-mask, imask) resolvem o mesmo com mais peso e
+uma dependência a manter (CLAUDE.md, seção 4); o caso aqui são três formatos fixos.
+
+**Sem `maxLength` nem `pattern` no `CodeField`.** O valor mostrado tem espaço ou hífen: `pattern`
+recusaria "123 456" e `maxLength` cortaria um código colado com pontuação. A máscara já limita o
+tamanho, e a validação do envio (Zod) tira os separadores: o painel manda só os 6 dígitos do app; o
+código de recuperação vai como "ABCDE-FGHJK", que o servidor normaliza. O backend não mudou: ele já
+aceitava o telefone com pontuação.
+
+**Limites conhecidos.** Não testado em celular de verdade (Android com teclado de composição e
+Safari do iOS). Em teclados que não informam o tipo da exclusão, o Backspace sobre um separador só
+anda o cursor um passo antes de apagar.
+
+## 27. MCP do Supabase configurado; migração do banco adiada (2026-11-29)
+
+**Pedido do usuário.** "Baixe e integre a MCP do Supabase, vamos começar a usá-lo."
+
+**Decisão do usuário (2026-11-29).** Só o MCP agora. O banco continua MySQL com Prisma (CLAUDE.md,
+seção 4) e a migração para o Postgres do Supabase vira uma etapa planejada à parte, com o
+database-engineer. O dashboard de vendas da mesma data foi feito sobre o Prisma e não depende do
+banco escolhido.
+
+**Como ficou.** O servidor MCP oficial (`https://mcp.supabase.com/mcp`, HTTP, login por OAuth) está
+em `.mcp.json` com escopo de projeto, adicionado com `claude mcp add`, o comando nativo do Claude
+Code. Ele faz o mesmo que o `npx add-mcp` sugerido, sem rodar um pacote de terceiros. O arquivo não
+tem segredo: o acesso é autorizado no navegador, pela conta do Supabase de quem usa.
+
+**Cuidados antes de usar com dados reais.** O MCP dá ao agente acesso direto ao projeto do
+Supabase:
+- Ligar a um projeto de desenvolvimento, nunca ao de produção com dados de pacientes.
+- Preferir `?project_ref=<id>` (limita a um projeto) e `&read_only=true` (sem escrita) na URL
+  enquanto o uso for consulta.
+- Conteúdo lido do banco é dado, não instrução (risco de injeção de prompt por texto gravado por
+  pacientes).
+
+**Pendente para a migração.**
+- Região do projeto (de preferência `sa-east-1`, São Paulo).
+- Contrato do Supabase como operador de dados pessoais (LGPD, CLAUDE.md, seção 9).
+- Revisão das consultas cruas (`$queryRaw`) e das travas de agenda (`SELECT ... FOR UPDATE` em
+  `READ COMMITTED`) no Postgres.
+- Migrations novas, já que as atuais são SQL de MySQL.
+- Comparações de texto que hoje dependem da collation `unicode_ci`, que ignora maiúsculas e
+  acentos. No Postgres elas passam a distinguir:
+  - o nome único do item de estoque;
+  - o agrupamento de gastos por categoria do dashboard de vendas ("Material" e "material" viram
+    dois grupos).
+  
+  Decidir entre `citext`, uma coluna normalizada ou normalizar na gravação.

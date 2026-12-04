@@ -104,7 +104,8 @@ aprovada.
     da figura do exemplo. O hero não tem painel de informações nem botão
     de pausa. Única diferença no cabeçalho: a logo fica na ponta esquerda
     (decisão do usuário em 2026-11-17), só o emblema, sem o nome ao lado
-    (2026-11-18); o rodapé não tem logo. O ícone da aba é o emblema com
+    (2026-11-18); o menu de tela cheia também mostra só o emblema
+    (2026-11-30); o rodapé não tem logo. O ícone da aba é o emblema com
     fundo transparente.
 -   CTA: **"Agendar Consulta"**, acompanhado de ícone de calendário em
     dourado champagne.
@@ -164,6 +165,17 @@ colágeno. - Rinomodelação. - Tratamento do bigode chinês.
 Não apresentar procedimentos como garantidos, nem inventar preços,
 indicações clínicas, resultados ou qualificações profissionais. A
 nomenclatura e a descrição final devem ser revisadas pela clínica.
+
+Decisão do usuário em 2026-11-30: os itens precisam parecer clicáveis.
+Tocar uma vez abre o card; tocar de novo no mesmo item abre a página do
+procedimento (`/procedimentos/<slug>`). Desde 2026-12-01 (decisão do
+usuário), a página só tem a categoria, o nome, um resumo curto e direto
+logo abaixo do nome, um passo a passo de 4 quadros pequenos ligados por
+setas embaixo do resumo (incluído no mesmo dia, a pedido do usuário) e a
+imagem do procedimento. Saíram "O que é", as etapas longas de "Como é
+feito", o espaço de resultados, a nota "Cada caso é único…" e o botão
+"Agendar Consulta". A imagem será trocada no futuro;
+foto real de paciente só com autorização.
 
 ### Contato
 
@@ -260,10 +272,23 @@ horários de atendimento. - Bloquear um dia inteiro. - Bloquear períodos
 ou horários específicos. - Consultar dados de contato necessários ao
 atendimento. - Gerenciar cancelamentos e alterações.
 
-A clínica ainda precisa confirmar se somente a proprietária terá acesso
-ou se haverá outros membros da equipe com permissões diferentes. Não
-presumir que todos os usuários administrativos terão o mesmo nível de
-acesso.
+**Decidido pelo usuário em 2026-11-24** (especificação em
+`docs/painel-administrativo.md`): - O painel é um app separado do site,
+com endereço e login próprios. O site não tem login de administrador nem
+link para o painel, e as contas da equipe não são contas de paciente. -
+Dois perfis: **proprietária** (Brunna Emanuelly), com acesso a tudo, e
+**recepção**, com opções limitadas. - Login do painel com senha e código
+de um app autenticador (segundo fator). - A recepção vê a agenda e os
+contatos dos pacientes, confirma ou recusa pedidos do site, marca
+comparecimento e falta e bloqueia dias e horários. Também registra
+agendamentos feitos por fora, que só valem depois da aprovação da
+proprietária. - Só a proprietária vê dinheiro: receita, gastos, ganhos
+por fora, lucro e os indicadores que dependem de valor (ROI e CAC). A
+recepção não recebe esses dados nem pela API; ela vê só os indicadores
+sem dinheiro (atendimentos, absenteísmo, NPS, retorno, estoque). - Ao marcar uma consulta como bem-sucedida, a proprietária
+informa o valor recebido (vem preenchido com o preço do procedimento, se
+houver). Consultas mal-sucedidas saem da contagem. - Ganhos e gastos por
+fora entram no dashboard. É registro interno, não cobrança (seção 3.6).
 
 ### 3.6 Pagamentos
 
@@ -895,8 +920,9 @@ evoluir: - `requisitos.md` - `arquitetura.md` - `banco-de-dados.md` -
     realmente necessário.
 2.  Se o paciente poderá agendar sem criar conta ou se o login será
     obrigatório.
-3.  Se somente a proprietária terá acesso administrativo ou se haverá
-    perfis para outros funcionários.
+3.  (Decidido em 2026-11-24: proprietária e recepção, com permissões
+    diferentes; ver a seção 3.5.) Se somente a proprietária terá acesso
+    administrativo ou se haverá perfis para outros funcionários.
 4.  (Em 2026-11-19: durações de 1 h, clareamento a confirmar. Em
     2026-11-24, por decisão do usuário, os preços inventados saíram:
     sem preço cadastrado no banco, a tela mostra "a confirmar com a

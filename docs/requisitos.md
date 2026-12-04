@@ -10,7 +10,7 @@ acompanha o que já foi entregue e o que depende de decisão.
 | 1    | Base do frontend, design system e landing page                      | Concluída |
 | 2    | Backend (Express), banco (MySQL + Prisma), cadastro e login         | Concluída em 2026-11-17, com revisões de código e de segurança |
 | 3    | Fluxo de agendamento e área do paciente                             | Concluída em 2026-11-18, com revisões de código e de segurança e teste de ponta a ponta; a clínica só vê os pedidos com a fase 4 |
-| 4    | Painel administrativo (agenda, profissionais, bloqueios)            | A fazer   |
+| 4    | Painel administrativo (agenda, bloqueios, aprovações e financeiro)  | Em andamento desde 2026-11-24 ([painel-administrativo.md](painel-administrativo.md)) |
 | 5    | PWA completa: service worker, aviso offline, atualização controlada | Concluída em 2026-11-17; falta testar a instalação em Android e iOS |
 | 6    | WhatsApp, documentos de privacidade (LGPD) e revisão de segurança   | A fazer   |
 
@@ -36,6 +36,7 @@ Tudo o que está abaixo precisa ser trocado ou aprovado antes da publicação.
 | Item                                         | Onde                                                    |
 | -------------------------------------------- | ------------------------------------------------------- |
 | Descrições dos procedimentos                 | `frontend/src/content/procedures.js`                    |
+| Resumo e passo a passo de 4 etapas da página de cada procedimento | `frontend/src/content/procedureDetails.js` |
 | Imagens dos procedimentos (geradas por IA)   | `frontend/public/images/procedimentos/`                 |
 | **Preços dos procedimentos** (sem inventar valor: sem `priceCents`, o agendamento mostra "a confirmar com a clínica") | banco (`priceCents`); cadastrar os preços reais quando a clínica informar |
 | `crossorigin="use-credentials"` no link do manifesto (só serve ao teste de instalação pelo ngrok) | `frontend/index.html` (retirar) |
@@ -92,7 +93,13 @@ A foto e o banner da profissional no agendamento já são reais (2026-11-24) e n
 | 2026-11-23 | **Registros profissionais da Brunna Emanuelly** no card dela, na área de agendamento: CRO-PB 11782 e PB-EPAO-1329 (informados pelo usuário). E **aviso no "Lembre de mim"** ("Mantém você conectado por até 30 dias neste aparelho. Não use em computador compartilhado."), a pedido do usuário. Segundo ele, a profissional tem autorização para a foto do cadastro, inclusive para os frascos de toxina botulínica que aparecem nela. |
 | 2026-11-20 | **"Lembre de mim" e "Esqueci minha senha"** no login, a pedido do usuário. Marcado, a sessão dura até 30 dias no aparelho; desmarcado (padrão), acaba ao fechar o navegador, com o limite de 5 h e 1 h sem uso. A recuperação manda um código de 6 dígitos ao e-mail, por SMTP (Nodemailer), e substitui o contato pelo WhatsApp; sem SMTP configurado, a tela avisa que está indisponível e aí oferece o WhatsApp. Ver [seguranca-e-privacidade.md](seguranca-e-privacidade.md). |
 | 2026-11-20 | **Telas de acesso compactas**, para caber sem rolar: no cadastro, telefone e senha lado a lado e o aviso de privacidade num accordion fechado ("Política de privacidade", a partir do "interactive accordion" enviado pelo usuário, sem o número). O painel da foto brilha como os outros cards, e o cadastro usa outra foto da profissional, inteira e sem recorte (`brunna-register.jpg`, enviada pelo usuário). |
-| 2026-11-18 | **Cabeçalho só com o emblema**, sem o nome "Brilhant Clinic" ao lado, e **ícone da aba transparente**, com o emblema inteiro como no cabeçalho (antes era a letra "B" sobre um quadrado creme). Pedido do usuário. O menu de tela cheia continua com emblema e nome; os ícones de instalação da PWA continuam sobre o creme da logo. |
+| 2026-11-18 | **Cabeçalho só com o emblema**, sem o nome "Brilhant Clinic" ao lado, e **ícone da aba transparente**, com o emblema inteiro como no cabeçalho (antes era a letra "B" sobre um quadrado creme). Pedido do usuário. O menu de tela cheia continuou com emblema e nome até 2026-11-30 (ver abaixo); os ícones de instalação da PWA continuam sobre o creme da logo. |
+| 2026-11-24 | **Painel administrativo separado do site**, com endereço e login próprios (senha e código de app autenticador). Perfis: proprietária (Brunna, tudo) e recepção (agenda e contatos, confirmar ou recusar pedidos do site, comparecimento e falta, bloqueios e agendamentos feitos por fora, que dependem da aprovação da proprietária). Só a proprietária vê dinheiro: receita, ganhos e gastos por fora, lucro, ROI e CAC; a recepção vê só os indicadores sem dinheiro. Ao concluir uma consulta, ela informa o valor recebido. Ver [painel-administrativo.md](painel-administrativo.md). |
+| 2026-11-24 | **Indicadores do painel**, simples e só os necessários, em três grupos (financeiros, operacionais e comerciais): NPS do paciente (nota de 0 a 10), absenteísmo, taxa de retorno, atendimentos por profissional, ROI, giro de estoque e CAC. O tempo médio de espera ficou de fora, por decisão do usuário. Os que dependem de dinheiro só a proprietária vê. |
+| 2026-11-30 | **Landing mais clara no celular**, a pedido do usuário (achou a ordem incoerente). Em "Sobre a clínica" o texto vem antes do antes e depois, e a legenda fica logo embaixo do comparador: "Arraste o divisor para ver as duas imagens. Caso real publicado com autorização da paciente. O resultado varia de pessoa para pessoa." Uma linha fina separa Sobre de Procedimentos e outra separa Procedimentos de Contato. No desktop o comparador continua à esquerda, agora com a legenda embaixo. |
+| 2026-11-30 | **Procedimentos com cara de clicáveis e página própria**, a pedido do usuário (quem testou o site não percebeu que dava para tocar). Tocar uma vez abre o card, como antes; tocar de novo no mesmo procedimento abre `/procedimentos/<slug>`, com "O que é", "Como é feito", um espaço de resultados e o botão "Agendar Consulta". O card também ganha um link para a página. Os resultados só mostram fotos de pacientes com autorização escrita; sem elas, a página avisa que as imagens ainda não foram publicadas. |
+| 2026-11-30 | **Menu de tela cheia só com o emblema**, sem o nome "Brilhant Clinic", igual ao cabeçalho. Pedido do usuário. |
+| 2026-12-01 | **Página do procedimento enxuta**, a pedido do usuário: os textos longos cansavam o paciente. A página fica com a categoria e o nome no alto, um resumo curto logo abaixo e a imagem ao lado. Saem "O que é", o passo a passo de "Como é feito", o espaço de resultados, a nota "Cada caso é único…" e o botão "Agendar Consulta". A imagem do procedimento será trocada no futuro; foto real de paciente só com autorização escrita. Substitui parte da decisão anterior. No mesmo dia, o usuário pediu um passo a passo bem resumido embaixo do resumo: 4 quadros numerados, ligados por setas (1 → 2 → 3 → 4), cada um com um título curto e uma frase. |
 
 ## Decisões pendentes da clínica
 
@@ -101,7 +108,9 @@ preenchida com suposição.
 
 1. ~~Campos obrigatórios do cadastro e se o endereço é necessário.~~ Decidido em 2026-11-17
    (ver a tabela de decisões tomadas).
-3. Se só a proprietária acessa o painel ou se haverá perfis para a equipe.
+3. ~~Se só a proprietária acessa o painel ou se haverá perfis para a equipe.~~ Decidido em
+   2026-11-24: proprietária e recepção (ver a tabela de decisões tomadas e
+   [painel-administrativo.md](painel-administrativo.md)).
 4. Preços e durações oficiais de cada procedimento. Em 2026-11-18: preços ainda em aberto; durações provisórias de 1 hora. Em 2026-11-19: Facetas e Botox, 1 hora (informado pela profissional); os outros, 1 hora por enquanto; o clareamento deve levar cerca de 3 horas, a confirmar com a Brunna (até lá, 1 hora na agenda e "a confirmar" na tela). Preços: em 2026-11-24 o usuário decidiu que não há valor inventado na tela; sem `priceCents` no banco, o agendamento mostra "a confirmar com a clínica", até a clínica informar.
 5. ~~Quais profissionais realizam cada serviço e em quais horários.~~ Decidido em 2026-11-18 (ver a tabela de decisões tomadas).
 6. Provedor oficial do WhatsApp e quais mensagens serão enviadas.
