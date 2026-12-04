@@ -1,5 +1,6 @@
-// Modelo da fase 2 (cadastro e login). O modelo completo planejado esta em
-// docs/banco-de-dados.md. Datas sao gravadas em UTC (DATETIME(3)).
+// Modelo das fases 2 (cadastro e login), 3 (agendamento) e 4 (painel administrativo). O modelo
+// completo esta em docs/banco-de-dados.md. Datas e horas sao gravadas em UTC (DATETIME(3)); a
+// unica excecao e finance_entries.occurred_on, uma data local da clinica (DATE, sem fuso).
 
 generator client {
   provider = "prisma-client-js"
@@ -9,8 +10,8 @@ datasource db {
   provider = "mysql"
 }
 
-// Paciente com credenciais. Nao ha campo de perfil administrativo: a decisao 3
-// (quem acessa o painel) esta pendente e sera uma migration aditiva.
+// Paciente com credenciais. Nao ha campo de perfil administrativo aqui: a equipe tem conta propria
+// (staff_users, fase 4), independente desta tabela.
 model User {
   id              String    @id @default(uuid()) @db.Char(36)
   name            String    @db.VarChar(100)
@@ -71,30 +72,54 @@ model PasswordResetCode {
 // Estado do limite de tentativas, por identificador: HMAC-SHA256 (chave AUTH_HMAC_KEY)
 // do e-mail normalizado, em hex, exista a conta ou nao. Tambem guarda o limite de pedidos de
 // recuperacao de senha, com outra chave derivada (os identificadores nunca coincidem).
+// Fase 4: o painel usa a mesma tabela, com chaves derivadas proprias.
 model LoginAttempt {
-  identifierHash  String    @id @map("identifier_hash") @db.Char(64)
-  failures        Int       @default(0)
-  windowStartedAt DateTime  @map("window_started_at") @db.DateTime(3)
-  lockedUntil     DateTime? @map("locked_until") @db.DateTime(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  identifierHash  String     @id @map("identifier_hash") @db.Char(64)
+  failures        Int        @default(0)
+  windowStartedAt DateTime   @map("window_started_at") @db.DateTime(3)
+  lockedUntil     DateTime?  @map("locked_until") @db.DateTime(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  // Tipo do contador, so para a retencao na limpeza (fase 4). As linhas antigas recebem LOGIN.
+  scope           LoginScope @default(LOGIN)
 
   @@index([updatedAt])
   @@map("login_attempts")
 }
 
-// ---- Fase 3: agendamento (ver docs/banco-de-dados.md, secao 5) ----
+// Fase 4. LOGIN e RESET_REQUEST sao os contadores do site; os STAFF_* sao os do painel.
+// STAFF_CODE_FAILURES (10 falhas do segundo fator em 24 h, bloqueio de 24 h) tem retencao maior.
+enum LoginScope {
+  LOGIN
+  RESET_REQUEST
+  STAFF_LOGIN
+  STAFF_REAUTH
+  STAFF_CODE_FAILURES
+}
+
+// ---- Fase 3: agendamento (ver docs/banco-de-dados.md, secao 4A) ----
 
 enum ServiceCategory {
   DENTISTRY
   FACIAL_HARMONIZATION
 }
 
-// REQUESTED e CONFIRMED ocupam o horario; CANCELLED e COMPLETED nao.
+// REQUESTED, PENDING_APPROVAL e CONFIRMED ocupam o horario; CANCELLED, COMPLETED, NO_SHOW e
+// DECLINED nao. Os tres ultimos valores (fase 4) ficam no fim do enum: acrescentar ao fim e uma
+// alteracao aditiva. Maquina de estados em docs/banco-de-dados.md, secao 4C.
 enum AppointmentStatus {
   REQUESTED
   CONFIRMED
   CANCELLED
   COMPLETED
+  PENDING_APPROVAL
+  NO_SHOW
+  DECLINED
+}
+
+// Origem da consulta: pedido do paciente no site ou registro feito pela equipe (fase 4).
+enum AppointmentSource {
+  SITE
+  OFFSITE
 }
 
 enum CancelledBy {
@@ -167,41 +192,281 @@ model WorkingHours {
 
 // Bloqueio de agenda (dia inteiro ou periodo). O motivo e interno: nunca vai ao paciente.
 model ScheduleBlock {
-  id             String   @id @default(uuid()) @db.Char(36)
-  professionalId String   @map("professional_id") @db.Char(36)
-  startsAt       DateTime @map("starts_at") @db.DateTime(3)
-  endsAt         DateTime @map("ends_at") @db.DateTime(3)
-  reason         String?  @db.VarChar(200)
-  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id               String   @id @default(uuid()) @db.Char(36)
+  professionalId   String   @map("professional_id") @db.Char(36)
+  startsAt         DateTime @map("starts_at") @db.DateTime(3)
+  endsAt           DateTime @map("ends_at") @db.DateTime(3)
+  reason           String?  @db.VarChar(200)
+  createdAt        DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  // Quem criou (fase 4); nulo nos bloqueios anteriores ao painel.
+  createdByStaffId String?  @map("created_by_staff_id") @db.Char(36)
 
-  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  createdByStaff StaffUser?   @relation("ScheduleBlockCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
 
   @@index([professionalId, startsAt])
   @@map("schedule_blocks")
 }
 
 // Sem campo livre do paciente (LGPD). Datas em UTC.
+// Fase 4: patient_id passa a aceitar nulo, para a consulta registrada por fora, de paciente sem
+// conta (guest_name + guest_phone). "Exatamente um dos dois" vale na criacao e e conferido no
+// service e por teste; o banco NAO tem CHECK, para nao impedir a anonimizacao futura (apagar
+// nome e telefone e gravar anonymized_at).
 model Appointment {
-  id             String            @id @default(uuid()) @db.Char(36)
-  patientId      String            @map("patient_id") @db.Char(36)
-  professionalId String            @map("professional_id") @db.Char(36)
-  serviceId      String            @map("service_id") @db.Char(36)
-  startsAt       DateTime          @map("starts_at") @db.DateTime(3)
-  endsAt         DateTime          @map("ends_at") @db.DateTime(3)
-  status         AppointmentStatus @default(REQUESTED)
-  cancelledAt    DateTime?         @map("cancelled_at") @db.DateTime(3)
-  cancelledBy    CancelledBy?      @map("cancelled_by")
-  createdAt      DateTime          @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+  id               String            @id @default(uuid()) @db.Char(36)
+  patientId        String?           @map("patient_id") @db.Char(36)
+  professionalId   String            @map("professional_id") @db.Char(36)
+  serviceId        String            @map("service_id") @db.Char(36)
+  startsAt         DateTime          @map("starts_at") @db.DateTime(3)
+  endsAt           DateTime          @map("ends_at") @db.DateTime(3)
+  status           AppointmentStatus @default(REQUESTED)
+  cancelledAt      DateTime?         @map("cancelled_at") @db.DateTime(3)
+  cancelledBy      CancelledBy?      @map("cancelled_by")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+  guestName        String?           @map("guest_name") @db.VarChar(100)
+  guestPhone       String?           @map("guest_phone") @db.VarChar(16) // E.164, como users.phone
+  anonymizedAt     DateTime?         @map("anonymized_at") @db.DateTime(3)
+  source           AppointmentSource @default(SITE)
+  createdByStaffId String?           @map("created_by_staff_id") @db.Char(36)
 
-  patient      User         @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
-  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  patient        User?              @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional   Professional       @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service        Service            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser?         @relation("AppointmentCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  financeEntry   FinanceEntry?
+  rating         AppointmentRating?
 
   // Conflito por profissional/periodo e disponibilidade.
   @@index([professionalId, startsAt])
   // Minha agenda, historico e limite de agendamentos ativos por paciente.
   @@index([patientId, startsAt])
   @@index([serviceId])
+  // Fase 4: pendencias, contagens por estado e indicadores do mes.
+  @@index([status, startsAt])
+  // Fase 4: registros pendentes de cada pessoa da recepcao (limite de 20).
+  @@index([createdByStaffId, status])
   @@map("appointments")
+}
+
+// ---- Fase 4: painel administrativo (ver docs/banco-de-dados.md, secao 4C) ----
+
+enum StaffRole {
+  OWNER
+  RECEPTION
+}
+
+enum FinanceKind {
+  INCOME
+  EXPENSE
+}
+
+enum StockEventKind {
+  RAN_OUT
+  RESTOCKED
+}
+
+// Conta da equipe, independente de users (o mesmo e-mail pode existir nas duas tabelas).
+// role nunca vem do corpo de uma requisicao. is_owner e verdadeiro so na proprietaria e NULO nas
+// demais (nunca gravar false): o indice unico aceita varios nulos e um unico true.
+model StaffUser {
+  id                         String    @id @default(uuid()) @db.Char(36)
+  name                       String    @db.VarChar(100)
+  email                      String    @unique @db.VarChar(254) // minusculas, sem espacos
+  role                       StaffRole
+  isOwner                    Boolean?  @unique @map("is_owner")
+  // Entradas recusadas desde o ultimo login aceito; zera no login aceito.
+  failedLoginsSinceLastLogin Int       @default(0) @map("failed_logins_since_last_login")
+  // Nulo ate o primeiro acesso.
+  passwordHash               String?   @map("password_hash") @db.Char(60) // bcrypt
+  totpSecretEnc              String?   @map("totp_secret_enc") @db.VarChar(255) // v1.<iv>.<cifra>.<tag>
+  totpEnabledAt              DateTime? @map("totp_enabled_at") @db.DateTime(3)
+  totpLastStep               Int?      @map("totp_last_step")
+  lastLoginAt                DateTime? @map("last_login_at") @db.DateTime(3)
+  disabledAt                 DateTime? @map("disabled_at") @db.DateTime(3)
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  sessions            StaffSession[]
+  setupToken          StaffSetupToken?    @relation("StaffSetupOwner")
+  setupTokensCreated  StaffSetupToken[]   @relation("StaffSetupCreatedBy")
+  recoveryCodes       StaffRecoveryCode[]
+  photo               StaffPhoto?
+  appointmentsCreated Appointment[]       @relation("AppointmentCreatedBy")
+  blocksCreated       ScheduleBlock[]     @relation("ScheduleBlockCreatedBy")
+  financeEntries      FinanceEntry[]
+  stockItems          StockItem[]
+  stockEvents         StockEvent[]
+  auditLogs           AuditLog[]
+
+  @@map("staff_users")
+}
+
+// Sessao da equipe: como sessions, sem remember. Token so como SHA-256 em hex.
+// 4 h absolutas e 30 min sem uso; no maximo 3 por pessoa.
+model StaffSession {
+  id          String   @id @default(uuid()) @db.Char(36)
+  staffUserId String   @map("staff_user_id") @db.Char(36)
+  tokenHash   String   @unique @map("token_hash") @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
+  expiresAt   DateTime @map("expires_at") @db.DateTime(3)
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  // Sessoes da pessoa, da mais antiga para a mais nova (limite de 3), e revogacao em massa.
+  @@index([staffUserId, createdAt])
+  // Limpeza das vencidas.
+  @@index([expiresAt])
+  @@map("staff_sessions")
+}
+
+// Convite de primeiro acesso: um ativo por pessoa (a PK e a propria conta). Vale 12 h e e de uso
+// unico. Guarda so o SHA-256 do token. created_by_staff_id nulo = criado pelo script.
+model StaffSetupToken {
+  staffUserId          String   @id @map("staff_user_id") @db.Char(36)
+  tokenHash            String   @unique @map("token_hash") @db.Char(64)
+  pendingTotpSecretEnc String?  @map("pending_totp_secret_enc") @db.VarChar(255)
+  expiresAt            DateTime @map("expires_at") @db.DateTime(3)
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  createdByStaffId     String?  @map("created_by_staff_id") @db.Char(36)
+
+  staffUser StaffUser  @relation("StaffSetupOwner", fields: [staffUserId], references: [id], onDelete: Cascade)
+  createdBy StaffUser? @relation("StaffSetupCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+
+  // Limpeza dos convites vencidos.
+  @@index([expiresAt])
+  @@map("staff_setup_tokens")
+}
+
+// 10 codigos de recuperacao por pessoa: so HMAC-SHA256 em hex. Uso unico (used_at).
+model StaffRecoveryCode {
+  id          String    @id @default(uuid()) @db.Char(36)
+  staffUserId String    @map("staff_user_id") @db.Char(36)
+  codeHash    String    @map("code_hash") @db.Char(64)
+  usedAt      DateTime? @map("used_at") @db.DateTime(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  // Achar o codigo digitado da pessoa; o prefixo staff_user_id tambem serve a chave estrangeira.
+  @@unique([staffUserId, codeHash])
+  @@map("staff_recovery_codes")
+}
+
+// Foto de perfil da equipe (2026-11-30): no maximo uma por pessoa (a PK e a propria conta). Fica
+// numa tabela a parte para que nenhuma consulta de staff_users carregue o binario sem querer; so a
+// rota da foto le esta tabela. O navegador entrega 256x256 em WebP ou JPEG sem metadados (10 a
+// 40 KB) e o backend recusa acima de 100 KB, por isso MEDIUMBLOB (o BLOB comum para em 64 KB).
+// mime_type e uma lista fechada no codigo (image/webp, image/jpeg), nao ENUM do banco: aceitar
+// outro formato nao exige migration. updated_at e a versao da URL para o cache do navegador.
+// Apagada pelo backend quando a pessoa remove a foto e quando a conta e desativada.
+model StaffPhoto {
+  staffId   String   @id @map("staff_id") @db.Char(36)
+  data      Bytes    @db.MediumBlob
+  mimeType  String   @map("mime_type") @db.VarChar(20)
+  byteSize  Int      @map("byte_size")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  staff StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_photos")
+}
+
+// Registro financeiro interno da proprietaria (nao e cobranca). occurred_on e uma data LOCAL da
+// clinica (DATE, AAAA-MM-DD, sem fuso). Apagar e exclusao de verdade, registrada na auditoria.
+model FinanceEntry {
+  id               String      @id @default(uuid()) @db.Char(36)
+  kind             FinanceKind
+  amountCents      Int         @map("amount_cents") // sempre positivo; o tipo da o sinal
+  occurredOn       DateTime    @map("occurred_on") @db.Date
+  category         String?     @db.VarChar(40)
+  description      String?     @db.VarChar(140)
+  // No maximo um ganho por consulta (unico). Os nulos nao colidem.
+  appointmentId    String?     @unique @map("appointment_id") @db.Char(36)
+  // Gasto com divulgacao (base do CAC). So faz sentido em EXPENSE; conferido no service.
+  marketing        Boolean     @default(false)
+  createdByStaffId String      @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+
+  appointment    Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+
+  // Lancamentos, somas do mes e gastos de divulgacao.
+  @@index([occurredOn])
+  @@map("finance_entries")
+}
+
+// Nota do paciente (0 a 10), uma por consulta (a PK). Sem texto livre. Nao e anonima no banco:
+// o paciente e o da consulta. O intervalo 0 a 10 e conferido no service (sem CHECK, ver docs).
+model AppointmentRating {
+  appointmentId String   @id @map("appointment_id") @db.Char(36)
+  score         Int      @db.UnsignedTinyInt
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  // NPS do mes.
+  @@index([createdAt])
+  @@map("appointment_ratings")
+}
+
+// Item de estoque minimo: so o nome e o giro (acabou / reposto). Sem quantidade, lote ou valor.
+// Nome unico (a collation unicode_ci ignora maiusculas e acentos).
+model StockItem {
+  id               String   @id @default(uuid()) @db.Char(36)
+  name             String   @unique @db.VarChar(80)
+  active           Boolean  @default(true)
+  createdByStaffId String   @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdByStaff StaffUser    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  events         StockEvent[]
+
+  @@map("stock_items")
+}
+
+model StockEvent {
+  id               String         @id @default(uuid()) @db.Char(36)
+  stockItemId      String         @map("stock_item_id") @db.Char(36)
+  kind             StockEventKind
+  // Hora do servidor (UTC).
+  occurredAt       DateTime       @default(now()) @map("occurred_at") @db.DateTime(3)
+  createdByStaffId String         @map("created_by_staff_id") @db.Char(36)
+
+  stockItem      StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+
+  // Situacao e ultimo registro do item; tambem serve a chave estrangeira.
+  @@index([stockItemId, occurredAt])
+  // Giro do mes.
+  @@index([kind, occurredAt])
+  @@map("stock_events")
+}
+
+// Auditoria da equipe: so INSERT e SELECT para o usuario da aplicacao (em producao); a retencao
+// apaga por um script com usuario proprio. Sem rota de edicao nem de exclusao.
+// details: JSON validado no backend por um esquema Zod .strict() por acao; nunca nome, telefone,
+// e-mail, motivo, descricao, senha, codigo ou token. ip: so nos eventos de entrada da equipe.
+// actor_staff_id nulo = script ou tentativa sem autor identificado.
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Char(36)
+  actorStaffId String?  @map("actor_staff_id") @db.Char(36)
+  action       String   @db.VarChar(48)
+  entityType   String   @map("entity_type") @db.VarChar(32)
+  entityId     String?  @map("entity_id") @db.Char(36)
+  details      String?  @db.VarChar(500)
+  ip           String?  @db.VarChar(45)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  actor StaffUser? @relation(fields: [actorStaffId], references: [id], onDelete: Restrict)
+
+  // Auditoria por periodo (paginada por cursor) e retencao.
+  @@index([createdAt])
+  // Auditoria de uma consulta ou entidade.
+  @@index([entityType, entityId])
+  @@map("audit_logs")
 }

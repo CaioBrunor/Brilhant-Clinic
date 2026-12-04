@@ -16,6 +16,11 @@ export function makeApp(options = {}) {
       bookingUser: HIGH,
       passwordResetRequest: HIGH,
       passwordResetConfirm: HIGH,
+      adminApi: HIGH,
+      adminLogin: HIGH,
+      adminSetup: HIGH,
+      adminWrite: HIGH,
+      offsiteCreate: HIGH,
       ...options.limits,
     },
     // Sem remetente (null) por padrao: nenhum teste toca em SMTP real.
@@ -25,8 +30,14 @@ export function makeApp(options = {}) {
   });
 }
 
-// Apaga tudo, na ordem das chaves estrangeiras (agenda e sessoes antes de users).
+// Apaga tudo, na ordem das chaves estrangeiras (agenda e sessoes antes de users; tudo que aponta
+// para staff_users antes dele).
 export async function resetDb() {
+  await prisma.auditLog.deleteMany();
+  await prisma.appointmentRating.deleteMany();
+  await prisma.financeEntry.deleteMany();
+  await prisma.stockEvent.deleteMany();
+  await prisma.stockItem.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.scheduleBlock.deleteMany();
   await prisma.workingHours.deleteMany();
@@ -37,6 +48,11 @@ export async function resetDb() {
   await prisma.passwordResetCode.deleteMany();
   await prisma.loginAttempt.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.staffSession.deleteMany();
+  await prisma.staffSetupToken.deleteMany();
+  await prisma.staffRecoveryCode.deleteMany();
+  await prisma.staffPhoto.deleteMany();
+  await prisma.staffUser.deleteMany();
 }
 
 export const validUser = {

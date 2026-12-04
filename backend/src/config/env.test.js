@@ -1,13 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "./env.js";
 
 const KEY = Buffer.alloc(32, 7).toString("base64url");
-const dev = { NODE_ENV: "development", AUTH_HMAC_KEY: KEY };
+const ADMIN_KEY = Buffer.alloc(32, 9).toString("base64url");
+const dev = { NODE_ENV: "development", AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY };
 const prod = {
   NODE_ENV: "production",
   AUTH_HMAC_KEY: KEY,
+  ADMIN_TOTP_KEY: ADMIN_KEY,
   BCRYPT_COST: "12",
   APP_ORIGIN: "https://clinica.example",
+  ADMIN_ORIGIN: "https://painel.clinica.example",
   TRUST_PROXY_HOPS: "1",
 };
 
@@ -24,11 +28,13 @@ describe("parseEnv", () => {
   });
 
   it("exige NODE_ENV explicito, sem valor padrao", () => {
-    expect(() => parseEnv({ AUTH_HMAC_KEY: KEY })).toThrow(/NODE_ENV/);
+    expect(() => parseEnv({ AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY })).toThrow(/NODE_ENV/);
   });
 
   it("exige AUTH_HMAC_KEY", () => {
-    expect(() => parseEnv({ NODE_ENV: "development" })).toThrow(/AUTH_HMAC_KEY/);
+    expect(() => parseEnv({ NODE_ENV: "development", ADMIN_TOTP_KEY: ADMIN_KEY })).toThrow(
+      /AUTH_HMAC_KEY/,
+    );
   });
 
   it("rejeita chave com menos de 32 bytes, sem imprimir o valor", () => {
@@ -194,6 +200,80 @@ describe("parseEnv", () => {
       expect(message).not.toContain("senha-smtp-secreta");
       expect(message).not.toContain("usuario-smtp");
       expect(message).not.toContain("smtp.example.test");
+    });
+  });
+  describe("painel administrativo (ADMIN_ORIGIN e ADMIN_TOTP_KEY)", () => {
+    function errorMessage(source) {
+      try {
+        parseEnv(source);
+      } catch (error) {
+        return error.message;
+      }
+      return "";
+    }
+
+    it("fora de producao, ADMIN_ORIGIN tem padrao http://localhost:5174 e a origem e normalizada", () => {
+      expect(parseEnv(dev).ADMIN_ORIGIN).toBe("http://localhost:5174");
+      expect(parseEnv({ ...dev, ADMIN_ORIGIN: "https://painel.exemplo.dev/entrar" }).ADMIN_ORIGIN).toBe(
+        "https://painel.exemplo.dev",
+      );
+    });
+
+    it("ADMIN_ORIGIN igual a APP_ORIGIN e recusado em todos os ambientes", () => {
+      expect(() => parseEnv({ ...dev, ADMIN_ORIGIN: "http://localhost:5173" })).toThrow(/ADMIN_ORIGIN/);
+      expect(() => parseEnv({ ...dev, APP_ORIGIN: "http://localhost:5174" })).toThrow(/ADMIN_ORIGIN/);
+      expect(() =>
+        parseEnv({ ...dev, APP_ORIGIN: "https://x.example/a", ADMIN_ORIGIN: "https://x.example/b" }),
+      ).toThrow(/ADMIN_ORIGIN/);
+      expect(() => parseEnv({ ...prod, ADMIN_ORIGIN: "https://clinica.example" })).toThrow(/ADMIN_ORIGIN/);
+      expect(() => parseEnv({ ...prod, ADMIN_ORIGIN: "https://clinica.example/painel" })).toThrow(
+        /ADMIN_ORIGIN/,
+      );
+    });
+
+    it("em producao, ADMIN_ORIGIN e obrigatoria e precisa usar https://", () => {
+      const { ADMIN_ORIGIN: _omitted, ...withoutOrigin } = prod;
+      expect(() => parseEnv(withoutOrigin)).toThrow(/ADMIN_ORIGIN/);
+      expect(() => parseEnv({ ...prod, ADMIN_ORIGIN: "http://painel.clinica.example" })).toThrow(
+        /ADMIN_ORIGIN/,
+      );
+      expect(parseEnv(prod).ADMIN_ORIGIN).toBe("https://painel.clinica.example");
+    });
+
+    it("ADMIN_TOTP_KEY e obrigatoria em todos os ambientes", () => {
+      const { ADMIN_TOTP_KEY: _dev, ...devWithout } = dev;
+      const { ADMIN_TOTP_KEY: _prod, ...prodWithout } = prod;
+      expect(() => parseEnv(devWithout)).toThrow(/ADMIN_TOTP_KEY/);
+      expect(() => parseEnv(prodWithout)).toThrow(/ADMIN_TOTP_KEY/);
+    });
+
+    it.each([
+      ["31 bytes", Buffer.alloc(31, 9).toString("base64url")],
+      ["33 bytes", Buffer.alloc(33, 9).toString("base64url")],
+      ["com preenchimento", `${ADMIN_KEY}=`],
+      ["base64 comum (com + ou /)", `${ADMIN_KEY.slice(0, 42)}+`],
+      ["texto qualquer", "troque-esta-chave"],
+    ])("recusa ADMIN_TOTP_KEY com formato errado (%s), sem imprimir o valor", (_label, value) => {
+      const message = errorMessage({ ...dev, ADMIN_TOTP_KEY: value });
+      expect(message).toMatch(/ADMIN_TOTP_KEY/);
+      expect(message).not.toContain(value);
+    });
+
+    it("recusa ADMIN_TOTP_KEY igual a AUTH_HMAC_KEY", () => {
+      const message = errorMessage({ ...dev, ADMIN_TOTP_KEY: KEY });
+      expect(message).toMatch(/ADMIN_TOTP_KEY/);
+      expect(message).not.toContain(KEY);
+    });
+
+    it("recusa o placeholder do .env.example", () => {
+      const example = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
+      const placeholder = example.match(/^ADMIN_TOTP_KEY="([^"]+)"/m)?.[1];
+      expect(placeholder).toBeTruthy();
+      expect(() => parseEnv({ ...dev, ADMIN_TOTP_KEY: placeholder })).toThrow(/ADMIN_TOTP_KEY/);
+    });
+
+    it("aceita 32 bytes em base64url diferentes da AUTH_HMAC_KEY", () => {
+      expect(parseEnv(dev).ADMIN_TOTP_KEY).toBe(ADMIN_KEY);
     });
   });
 });

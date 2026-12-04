@@ -1,12 +1,19 @@
 import { z } from "zod";
 
 const DEFAULT_APP_ORIGIN = "http://localhost:5173";
+const DEFAULT_ADMIN_ORIGIN = "http://localhost:5174";
 const MIN_PRODUCTION_BCRYPT_COST = 12;
 const DEFAULT_SMTP_PORT = 587;
 const IMPLICIT_TLS_SMTP_PORT = 465;
 // Tudo ou nada: se qualquer variavel de e-mail estiver definida, estas precisam estar.
 const REQUIRED_WITH_SMTP = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"];
 const SMTP_VARIABLES = [...REQUIRED_WITH_SMTP, "SMTP_PORT", "SMTP_SECURE"];
+
+// Chave de 32 bytes (AES-256) em base64url canonico, sem preenchimento: 43 caracteres.
+const isAdminKeyFormat = (value) => {
+  const bytes = Buffer.from(value, "base64url");
+  return bytes.length === 32 && bytes.toString("base64url") === value;
+};
 
 // "SMTP_HOST=" (vazia) conta como nao definida.
 const optional = (schema) =>
@@ -26,6 +33,17 @@ const envSchema = z
       .url()
       .transform((value) => new URL(value).origin)
       .optional(),
+    // Origem do painel da equipe (app separado do site). Usada na checagem de Origin do painel, no
+    // link de primeiro acesso e para decidir o Secure do cookie. Sempre diferente de APP_ORIGIN.
+    ADMIN_ORIGIN: z
+      .url()
+      .transform((value) => new URL(value).origin)
+      .optional(),
+    // Chave que cifra os segredos TOTP da equipe (AES-256-GCM): base64url de exatamente 32 bytes,
+    // diferente da AUTH_HMAC_KEY.
+    ADMIN_TOTP_KEY: z.string().refine(isAdminKeyFormat, {
+      message: "deve ser base64url de exatamente 32 bytes (43 caracteres)",
+    }),
     // Segredo do HMAC dos identificadores de login: base64url de 32 bytes ou mais.
     AUTH_HMAC_KEY: z
       .string()
@@ -63,6 +81,18 @@ const envSchema = z
       }
     }
 
+    const appOrigin = value.APP_ORIGIN ?? DEFAULT_APP_ORIGIN;
+    const adminOrigin = value.ADMIN_ORIGIN ?? DEFAULT_ADMIN_ORIGIN;
+    if (adminOrigin === appOrigin) {
+      require("ADMIN_ORIGIN", "deve ser diferente de APP_ORIGIN (o painel nao divide a origem do site)");
+    }
+    if (
+      isAdminKeyFormat(value.ADMIN_TOTP_KEY) &&
+      Buffer.from(value.ADMIN_TOTP_KEY, "base64url").equals(Buffer.from(value.AUTH_HMAC_KEY, "base64url"))
+    ) {
+      require("ADMIN_TOTP_KEY", "deve ser diferente de AUTH_HMAC_KEY");
+    }
+
     if (value.NODE_ENV !== "production") return;
 
     if (value.BCRYPT_COST < MIN_PRODUCTION_BCRYPT_COST) {
@@ -73,6 +103,11 @@ const envSchema = z
     } else if (!value.APP_ORIGIN.startsWith("https://")) {
       require("APP_ORIGIN", "em producao deve usar https://");
     }
+    if (value.ADMIN_ORIGIN === undefined) {
+      require("ADMIN_ORIGIN", "obrigatoria em producao");
+    } else if (!value.ADMIN_ORIGIN.startsWith("https://")) {
+      require("ADMIN_ORIGIN", "em producao deve usar https://");
+    }
     if (value.TRUST_PROXY_HOPS === undefined) {
       require("TRUST_PROXY_HOPS", "obrigatoria em producao (0 = sem proxy)");
     }
@@ -82,6 +117,7 @@ const envSchema = z
     return {
       ...value,
       APP_ORIGIN: value.APP_ORIGIN ?? DEFAULT_APP_ORIGIN,
+      ADMIN_ORIGIN: value.ADMIN_ORIGIN ?? DEFAULT_ADMIN_ORIGIN,
       SMTP_PORT: smtpPort,
       SMTP_SECURE: value.SMTP_SECURE ?? smtpPort === IMPLICIT_TLS_SMTP_PORT,
     };

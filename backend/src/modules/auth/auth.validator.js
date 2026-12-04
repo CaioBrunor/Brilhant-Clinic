@@ -21,7 +21,7 @@ const phoneField = z
   .transform((value) => normalizePhoneBR(value));
 
 // Regras da senha nova: cadastro e recuperacao de senha usam exatamente as mesmas.
-const newPasswordField = z
+export const newPasswordField = z
   .string()
   .refine((value) => Array.from(value).length >= PASSWORD_MIN_CHARS, {
     message: `A senha deve ter pelo menos ${PASSWORD_MIN_CHARS} caracteres.`,

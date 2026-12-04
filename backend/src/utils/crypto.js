@@ -57,3 +57,24 @@ export function safeEqualHex(a, b) {
   const right = Buffer.from(b, "hex");
   return left.length === right.length && timingSafeEqual(left, right);
 }
+
+// ---- Painel da equipe (fase 4) ----
+// Chaves derivadas da AUTH_HMAC_KEY, uma por finalidade: os identificadores e os hashes abaixo
+// nunca coincidem entre si nem com os do site, mesmo para o mesmo texto de entrada.
+const deriveKey = (label) => createHmac("sha256", env.AUTH_HMAC_KEY).update(label).digest();
+const staffLoginKey = deriveKey("brilhant-clinic:staff-login:v1");
+const staffCodeFailuresKey = deriveKey("brilhant-clinic:staff-code-failures:v1");
+const staffReauthKey = deriveKey("brilhant-clinic:staff-reauth:v1");
+const staffRecoveryCodeKey = deriveKey("brilhant-clinic:staff-recovery-code:v1");
+
+const hmacHex = (key, text) => createHmac("sha256", key).update(text).digest("hex");
+
+// Limite de login do painel, por e-mail normalizado (exista a conta ou nao).
+export const hashStaffLoginIdentifier = (normalizedEmail) => hmacHex(staffLoginKey, normalizedEmail);
+// Falhas do segundo fator (com a senha certa), por pessoa.
+export const hashStaffCodeFailuresIdentifier = (staffId) => hmacHex(staffCodeFailuresKey, staffId);
+// Falhas de reautenticacao, por pessoa.
+export const hashStaffReauthIdentifier = (staffId) => hmacHex(staffReauthKey, staffId);
+// Codigo de recuperacao (ja normalizado), amarrado a pessoa. 50 bits de entropia: por isso o HMAC.
+export const hashStaffRecoveryCode = (staffId, normalizedCode) =>
+  hmacHex(staffRecoveryCodeKey, `${staffId}:${normalizedCode}`);

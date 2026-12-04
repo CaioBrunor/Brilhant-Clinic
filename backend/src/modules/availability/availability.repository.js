@@ -1,7 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-
-// Estados que ocupam o horario.
-export const ACTIVE_STATUSES = ["REQUESTED", "CONFIRMED"];
+import { SLOT_HOLDING_STATUSES } from "../appointments/appointmentStatus.js";
 
 export function findActiveService(serviceId) {
   return prisma.service.findFirst({
@@ -32,9 +30,13 @@ export function findProfessionalIds(serviceId) {
 }
 
 // Tudo o que define a agenda das profissionais num intervalo [from, to) (instantes UTC):
-// horario semanal, bloqueios e agendamentos ativos que tocam o intervalo. `db` permite usar
-// o cliente de uma transacao. Consultas atendidas por (professional_id, starts_at).
-export async function loadSchedule({ professionalIds, from, to }, db = prisma) {
+// horario semanal, bloqueios e agendamentos que seguram o horario (`statuses`, por padrao os de
+// SLOT_HOLDING_STATUSES) e tocam o intervalo. `db` permite usar o cliente de uma transacao.
+// Consultas atendidas por (professional_id, starts_at).
+export async function loadSchedule(
+  { professionalIds, from, to, statuses = SLOT_HOLDING_STATUSES },
+  db = prisma,
+) {
   const overlap = {
     professionalId: { in: professionalIds },
     startsAt: { lt: to },
@@ -50,7 +52,7 @@ export async function loadSchedule({ professionalIds, from, to }, db = prisma) {
       select: { professionalId: true, startsAt: true, endsAt: true },
     }),
     db.appointment.findMany({
-      where: { ...overlap, status: { in: ACTIVE_STATUSES } },
+      where: { ...overlap, status: { in: statuses } },
       select: { professionalId: true, startsAt: true, endsAt: true },
     }),
   ]);

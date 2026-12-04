@@ -6,6 +6,8 @@ import {
   clinicTimeOf,
   daysBetween,
   isValidDateString,
+  monthBounds,
+  previousMonthOf,
   weekdayOf,
 } from "./clinicTime.js";
 
@@ -36,5 +38,11 @@ describe("clinicTime (America/Fortaleza)", () => {
     expect(daysBetween("2030-03-01", "2030-03-11")).toBe(10);
     expect(weekdayOf("2030-03-03")).toBe(0); // domingo
     expect(weekdayOf("2030-03-04")).toBe(1); // segunda
+  });
+  it("limites do mes local e mes anterior, inclusive na virada do ano", () => {
+    expect(monthBounds("2030-03")).toEqual({ first: "2030-03-01", next: "2030-04-01" });
+    expect(monthBounds("2030-12")).toEqual({ first: "2030-12-01", next: "2031-01-01" });
+    expect(previousMonthOf("2030-03")).toBe("2030-02");
+    expect(previousMonthOf("2030-01")).toBe("2029-12");
   });
 });

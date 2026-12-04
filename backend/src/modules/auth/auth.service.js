@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
-import { randomBytes } from "node:crypto";
 import { env } from "../../config/env.js";
+import { getDummyHash } from "../../utils/dummyHash.js";
 import { AppError } from "../../utils/errors.js";
 import {
   generateSessionToken,
@@ -9,7 +9,6 @@ import {
   isWellFormedSessionToken,
 } from "../../utils/crypto.js";
 import {
-  LOGIN_ATTEMPT_RETENTION_MS,
   LOGIN_LIMIT,
   MAX_SESSIONS_PER_USER,
   MESSAGES,
@@ -21,10 +20,6 @@ import {
 } from "./auth.policy.js";
 import * as repository from "./auth.repository.js";
 import { isWellFormedEmail } from "./auth.validator.js";
-
-// Hash ficticio gerado na inicializacao, com o mesmo custo dos hashes reais. Serve para
-// que o login de um e-mail inexistente gaste o mesmo tempo de bcrypt que o de um existente.
-const dummyHash = bcrypt.hash(randomBytes(16).toString("hex"), env.BCRYPT_COST);
 
 function isUniqueViolation(error) {
   return error?.code === "P2002";
@@ -79,7 +74,7 @@ export async function login({ email, password, remember = false, previousToken }
   // Senha fora dos limites do bcrypt nunca foi aceita no cadastro: e incorreta. O compare
   // roda mesmo assim, para nao mudar o tempo de resposta.
   const candidate = exceedsPasswordLimits(password) ? "" : password;
-  const matches = await bcrypt.compare(candidate, user?.passwordHash ?? (await dummyHash));
+  const matches = await bcrypt.compare(candidate, user?.passwordHash ?? (await getDummyHash()));
 
   if (!user || !matches || candidate !== password) {
     throw new AppError(401, "INVALID_CREDENTIALS", MESSAGES.invalidCredentials);
@@ -143,7 +138,8 @@ export async function authenticate(token) {
 }
 
 // Rotina de limpeza: sessoes vencidas (absoluta ou, nas sem "lembre de mim", por
-// inatividade), contadores de tentativas sem atividade e codigos de recuperacao vencidos.
+// inatividade), contadores de tentativas sem efeito (a retencao e por escopo, e bloqueio ativo
+// nunca e apagado) e codigos de recuperacao vencidos.
 // Chamada ao iniciar o servidor e a cada hora.
 export async function cleanupExpired(now = new Date()) {
   const [sessions, loginAttempts, resetCodes] = await Promise.all([
@@ -151,7 +147,7 @@ export async function cleanupExpired(now = new Date()) {
       now,
       idleCutoff: new Date(now.getTime() - SESSION_IDLE_MS),
     }),
-    repository.deleteStaleLoginAttempts(new Date(now.getTime() - LOGIN_ATTEMPT_RETENTION_MS)),
+    repository.deleteStaleLoginAttempts(now),
     repository.deleteExpiredResetCodes(now),
   ]);
   return { sessions, loginAttempts, resetCodes };

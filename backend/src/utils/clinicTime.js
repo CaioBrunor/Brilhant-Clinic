@@ -80,3 +80,17 @@ export function weekdayOf(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
+
+// Mes local "AAAA-MM": o primeiro dia do mes e o primeiro dia do mes seguinte, em datas locais
+// "AAAA-MM-DD" (intervalo [first, next)).
+export function monthBounds(month) {
+  const [year, number] = month.split("-").map(Number);
+  const next = number === 12 ? `${year + 1}-01-01` : `${year}-${pad(number + 1)}-01`;
+  return { first: `${month}-01`, next };
+}
+
+// O mes anterior ("2030-01" para "2030-02"; "2029-12" para "2030-01").
+export function previousMonthOf(month) {
+  const [year, number] = month.split("-").map(Number);
+  return number === 1 ? `${year - 1}-12` : `${year}-${pad(number - 1)}`;
+}

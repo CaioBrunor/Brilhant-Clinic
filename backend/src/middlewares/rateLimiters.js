@@ -17,6 +17,14 @@ export const DEFAULT_LIMITS = {
   // por e-mail fica no banco (auth.policy.js: RESET_REQUEST_LIMIT).
   passwordResetRequest: { windowMs: 60 * MINUTE, limit: 10 },
   passwordResetConfirm: { windowMs: 15 * MINUTE, limit: 20 },
+  // Painel da equipe (fase 4). adminApi: geral, por IP. adminLogin: so falhas, por IP. adminSetup:
+  // primeiro acesso, por IP. adminWrite: toda rota que altera estado, por pessoa da equipe.
+  adminApi: { windowMs: 15 * MINUTE, limit: 300 },
+  adminLogin: { windowMs: 15 * MINUTE, limit: 10 },
+  adminSetup: { windowMs: 15 * MINUTE, limit: 10 },
+  adminWrite: { windowMs: 60 * MINUTE, limit: 120 },
+  // Consulta registrada por fora: so a recepcao, 10 registros por hora por pessoa (D23).
+  offsiteCreate: { windowMs: 60 * MINUTE, limit: 10 },
 };
 
 const MESSAGE = "Muitas tentativas. Tente novamente mais tarde.";
@@ -57,6 +65,11 @@ export function createRateLimiters(overrides = {}) {
       ...DEFAULT_LIMITS.passwordResetConfirm,
       ...overrides.passwordResetConfirm,
     },
+    adminApi: { ...DEFAULT_LIMITS.adminApi, ...overrides.adminApi },
+    adminLogin: { ...DEFAULT_LIMITS.adminLogin, ...overrides.adminLogin },
+    adminSetup: { ...DEFAULT_LIMITS.adminSetup, ...overrides.adminSetup },
+    adminWrite: { ...DEFAULT_LIMITS.adminWrite, ...overrides.adminWrite },
+    offsiteCreate: { ...DEFAULT_LIMITS.offsiteCreate, ...overrides.offsiteCreate },
   };
   return {
     api: build(limits.api),
@@ -68,5 +81,18 @@ export function createRateLimiters(overrides = {}) {
     bookingUser: build(limits.bookingUser, { keyGenerator: (req) => req.auth.user.id }),
     passwordResetRequest: build(limits.passwordResetRequest),
     passwordResetConfirm: build(limits.passwordResetConfirm),
+    adminApi: build(limits.adminApi),
+    // Conta so as falhas (401/429): login aceito e descontado.
+    adminLogin: build(limits.adminLogin, { skipSuccessfulRequests: true }),
+    adminSetup: build(limits.adminSetup),
+    // Depois do requireStaff: a chave e o id da pessoa da equipe.
+    adminWrite: build(limits.adminWrite, { keyGenerator: (req) => req.staff.id }),
+    // Conta so os registros que deram certo (a recusa por conflito nao gasta a cota) e so vale para
+    // a recepcao; a proprietaria nao tem esse limite.
+    offsiteCreate: build(limits.offsiteCreate, {
+      keyGenerator: (req) => req.staff.id,
+      skip: (req) => req.staff.role !== "RECEPTION",
+      skipFailedRequests: true,
+    }),
   };
 }

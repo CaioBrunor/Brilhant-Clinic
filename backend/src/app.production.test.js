@@ -8,25 +8,26 @@ const saved = { ...process.env };
 
 describe("modo producao", () => {
   let app;
-  let prisma;
+  let resetDb;
 
   beforeAll(async () => {
     Object.assign(process.env, {
       NODE_ENV: "production",
       BCRYPT_COST: "12",
       APP_ORIGIN: ORIGIN,
+      ADMIN_ORIGIN: "https://painel.clinica.example",
       TRUST_PROXY_HOPS: "0",
     });
-    ({ prisma } = await import("./database/prisma.js"));
+    // Limpeza completa, na ordem das chaves estrangeiras (um arquivo anterior pode ter deixado
+    // consultas, bloqueios, contas da equipe...). Importado depois de definir o ambiente.
+    ({ resetDb } = await import("../test/helpers.js"));
     const { createApp } = await import("./app.js");
     const { silentLogger } = await import("./utils/logger.js");
     app = createApp({ logger: silentLogger, limits: { api: { limit: 1000 }, login: { limit: 1000 }, register: { limit: 1000 } } });
   });
 
   afterAll(async () => {
-    await prisma.session.deleteMany();
-    await prisma.loginAttempt.deleteMany();
-    await prisma.user.deleteMany();
+    await resetDb();
     process.env = saved;
   });
 
@@ -37,8 +38,7 @@ describe("modo producao", () => {
       phone: "83988081231",
       password: "uma-senha-longa-123",
     };
-    await prisma.session.deleteMany();
-    await prisma.user.deleteMany();
+    await resetDb();
 
     const register = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(body);
     expect(register.status).toBe(202);

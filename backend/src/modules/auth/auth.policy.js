@@ -25,6 +25,10 @@ export const isBlocked = (attempt, limit) => attempt.failures > limit.maxFailure
 // Contadores sem atividade ha mais que isto nao tem mais efeito (nenhuma janela nem bloqueio
 // passa de 1 h) e sao apagados pela rotina de limpeza.
 export const LOGIN_ATTEMPT_RETENTION_MS = 1 * HOUR;
+// Excecao: o contador de falhas do segundo fator da equipe (escopo STAFF_CODE_FAILURES) conta 24 h
+// e bloqueia por 24 h; guarda-se 25 h para a rotina de hora em hora nunca apagar a janela nem o
+// bloqueio em andamento. Linha com locked_until no futuro nunca e apagada (qualquer escopo).
+export const CODE_FAILURES_RETENTION_MS = 25 * HOUR;
 
 export const PASSWORD_MIN_CHARS = 10;
 export const PASSWORD_MAX_BYTES = 72; // limite do bcrypt

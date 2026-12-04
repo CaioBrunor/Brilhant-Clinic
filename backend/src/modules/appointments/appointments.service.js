@@ -6,10 +6,11 @@ import {
 import { addDays, clinicDateOf, clinicLocalToUtc } from "../../utils/clinicTime.js";
 import { AppError } from "../../utils/errors.js";
 import { computeSlots } from "../availability/availability.calculator.js";
+import { PATIENT_ACTIVE_STATUSES } from "./appointmentStatus.js";
 import * as repository from "./appointments.repository.js";
 import { encodeCursor } from "./appointments.validator.js";
 
-const ACTIVE = new Set(["REQUESTED", "CONFIRMED"]);
+const ACTIVE = new Set(PATIENT_ACTIVE_STATUSES);
 
 const MESSAGES = {
   notFound: "Agendamento não encontrado.",

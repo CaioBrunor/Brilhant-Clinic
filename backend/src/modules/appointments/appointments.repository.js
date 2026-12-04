@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
-import { ACTIVE_STATUSES, loadSchedule } from "../availability/availability.repository.js";
+import { loadSchedule } from "../availability/availability.repository.js";
+import { PATIENT_ACTIVE_STATUSES } from "./appointmentStatus.js";
 
 const appointmentSelect = {
   id: true,
@@ -46,7 +47,7 @@ export function runBooking({ patientId, professionalId }, work) {
         loadSchedule: (range) => loadSchedule({ professionalIds: [professionalId], ...range }, tx),
         countActiveFuture: (now) =>
           tx.appointment.count({
-            where: { patientId, status: { in: ACTIVE_STATUSES }, startsAt: { gte: now } },
+            where: { patientId, status: { in: PATIENT_ACTIVE_STATUSES }, startsAt: { gte: now } },
           }),
         create: (data) =>
           tx.appointment.create({ data: { patientId, professionalId, ...data }, select: appointmentSelect }),
@@ -65,7 +66,7 @@ export function findOwned(id, patientId) {
 // ter mudado o estado entre a leitura e a gravacao). Devolve quantas linhas mudaram.
 export async function cancelActive({ id, patientId, now }) {
   const result = await prisma.appointment.updateMany({
-    where: { id, patientId, status: { in: ACTIVE_STATUSES } },
+    where: { id, patientId, status: { in: PATIENT_ACTIVE_STATUSES } },
     data: { status: "CANCELLED", cancelledAt: now, cancelledBy: "PATIENT" },
   });
   return result.count;
@@ -74,7 +75,7 @@ export async function cancelActive({ id, patientId, now }) {
 // Proximas: ativas e ainda por acontecer, da mais proxima para a mais distante.
 export function listUpcoming({ patientId, now }) {
   return prisma.appointment.findMany({
-    where: { patientId, status: { in: ACTIVE_STATUSES }, startsAt: { gte: now } },
+    where: { patientId, status: { in: PATIENT_ACTIVE_STATUSES }, startsAt: { gte: now } },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     select: appointmentSelect,
   });
@@ -84,7 +85,7 @@ export function listUpcoming({ patientId, now }) {
 // cursor (startsAt, id): estavel mesmo com linhas novas, e usa (patient_id, starts_at).
 export function listHistory({ patientId, now, cursor, limit }) {
   const isHistory = {
-    OR: [{ startsAt: { lt: now } }, { status: { notIn: ACTIVE_STATUSES } }],
+    OR: [{ startsAt: { lt: now } }, { status: { notIn: PATIENT_ACTIVE_STATUSES } }],
   };
   const afterCursor = cursor
     ? {

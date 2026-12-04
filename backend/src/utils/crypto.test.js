@@ -53,3 +53,36 @@ describe("safeEqualHex", () => {
     expect(safeEqualHex("", a)).toBe(false);
   });
 });
+
+describe("identificadores e hashes do painel da equipe", () => {
+  it("cada finalidade usa chave propria: nunca coincidem entre si nem com os do site", async () => {
+    const {
+      hashStaffCodeFailuresIdentifier,
+      hashStaffLoginIdentifier,
+      hashStaffReauthIdentifier,
+      hashStaffRecoveryCode,
+    } = await import("./crypto.js");
+    const text = "11111111-1111-4111-8111-111111111111";
+
+    const all = [
+      hashStaffLoginIdentifier(text),
+      hashStaffCodeFailuresIdentifier(text),
+      hashStaffReauthIdentifier(text),
+      hashStaffRecoveryCode(text, ""),
+      hashLoginIdentifier(text),
+      hashResetRequestIdentifier(text),
+    ];
+    for (const value of all) expect(value).toMatch(/^[0-9a-f]{64}$/);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("o hash do codigo de recuperacao depende da pessoa e do codigo, e e estavel", async () => {
+    const { hashStaffRecoveryCode } = await import("./crypto.js");
+    const hash = hashStaffRecoveryCode("pessoa-1", "ABCDEFGHJK");
+
+    expect(hashStaffRecoveryCode("pessoa-1", "ABCDEFGHJK")).toBe(hash);
+    expect(hashStaffRecoveryCode("pessoa-2", "ABCDEFGHJK")).not.toBe(hash);
+    expect(hashStaffRecoveryCode("pessoa-1", "ABCDEFGHJL")).not.toBe(hash);
+    expect(hash).not.toContain("ABCDEFGHJK");
+  });
+});

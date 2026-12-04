@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./database/prisma.js";
 import { cleanupExpired } from "./modules/auth/auth.service.js";
+import { getDummyHash } from "./utils/dummyHash.js";
 import { createLogger } from "./utils/logger.js";
 
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
@@ -11,13 +12,15 @@ const logger = createLogger();
 async function runCleanup() {
   try {
     const result = await cleanupExpired();
-    logger.info("cleanup", result);
+    logger.info("cleanup", { ...result, ...(await app.locals.staffService.cleanupExpiredStaff()) });
   } catch (error) {
     logger.error("cleanup_failed", { errorName: error?.name, errorCode: error?.code });
   }
 }
 
 const app = createApp({ logger });
+// Antes de aceitar conexoes: o primeiro login de um e-mail inexistente nao paga a geracao do hash.
+await getDummyHash();
 const server = app.listen(env.PORT, () => {
   // So um sim/nao: nunca o host, o usuario nem a senha do SMTP.
   logger.info("listening", {

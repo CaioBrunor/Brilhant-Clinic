@@ -26,7 +26,7 @@ export function isInsideWindow(date, now) {
   return date >= first && date <= last;
 }
 
-const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && aEnd > bStart;
+export const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && aEnd > bStart;
 
 // Horarios de um dia para UMA profissional. Cada periodo de atendimento gera inicios de
 // SLOT_STEP_MINUTES em SLOT_STEP_MINUTES; o procedimento precisa terminar dentro do periodo

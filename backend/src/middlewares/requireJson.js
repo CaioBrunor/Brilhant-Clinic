@@ -13,3 +13,11 @@ export function requireJson(req, res, next) {
   }
   next();
 }
+
+// Painel: o envio da foto de perfil (PUT /api/admin/auth/photo, relativo ao ponto de montagem) e o
+// UNICO corpo que nao e JSON (binario cru, image/webp ou image/jpeg). A propria rota confere o
+// tipo e recusa o resto com 415; qualquer outro caminho continua exigindo JSON.
+export function requireJsonExceptPhotoUpload(req, res, next) {
+  if (req.method === "PUT" && req.path === "/auth/photo") return next();
+  requireJson(req, res, next);
+}

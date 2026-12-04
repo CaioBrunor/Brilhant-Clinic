@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import { LOGIN_LIMIT } from "./auth.policy.js";
+import { CODE_FAILURES_RETENTION_MS, LOGIN_ATTEMPT_RETENTION_MS, LOGIN_LIMIT } from "./auth.policy.js";
 
 const publicUser = { id: true, name: true, email: true, phone: true };
 
@@ -37,7 +37,7 @@ export function findPublicUserByEmail(email) {
   return prisma.user.findUnique({ where: { email }, select: publicUser });
 }
 
-// ---- Tentativas (login e pedidos de recuperacao de senha) ----
+// ---- Tentativas (login, pedidos de recuperacao de senha e contadores do painel) ----
 
 // Conta UMA tentativa de forma atomica e devolve o estado resultante. A contagem acontece
 // ANTES de conferir a senha: assim, tentativas paralelas disputam o mesmo contador e so as
@@ -47,14 +47,17 @@ export function findPublicUserByEmail(email) {
 // a direita e enxergam os valores ja atualizados; por isso a ordem abaixo importa
 // (failures -> locked_until -> window_started_at). A transacao mantem o lock da linha ate o
 // SELECT, para ler exatamente o valor que esta tentativa produziu.
-export function registerAttempt(identifierHash, now, limit = LOGIN_LIMIT) {
+//
+// `scope` so serve a retencao na limpeza (login_attempts.scope); o contador e identificado
+// apenas por `identifierHash`.
+export function registerAttempt(identifierHash, now, limit = LOGIN_LIMIT, scope = "LOGIN") {
   const windowCutoff = new Date(now.getTime() - limit.windowMs);
   const lockUntil = new Date(now.getTime() + limit.lockMs);
 
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`
-      INSERT INTO login_attempts (identifier_hash, failures, window_started_at, locked_until, updated_at)
-      VALUES (${identifierHash}, 1, ${now}, NULL, ${now})
+      INSERT INTO login_attempts (identifier_hash, scope, failures, window_started_at, locked_until, updated_at)
+      VALUES (${identifierHash}, ${scope}, 1, ${now}, NULL, ${now})
       ON DUPLICATE KEY UPDATE
         failures = IF(window_started_at <= ${windowCutoff} AND (locked_until IS NULL OR locked_until <= ${now}),
                       1, failures + 1),
@@ -68,6 +71,14 @@ export function registerAttempt(identifierHash, now, limit = LOGIN_LIMIT) {
       where: { identifierHash },
       select: { failures: true, lockedUntil: true },
     });
+  });
+}
+
+// Estado atual de um contador, sem alterar nada (ou null se nao ha linha).
+export function findAttempt(identifierHash) {
+  return prisma.loginAttempt.findUnique({
+    where: { identifierHash },
+    select: { failures: true, lockedUntil: true },
   });
 }
 
@@ -236,7 +247,28 @@ export async function deleteExpiredResetCodes(now) {
   return result.count;
 }
 
-export async function deleteStaleLoginAttempts(cutoff) {
-  const result = await prisma.loginAttempt.deleteMany({ where: { updatedAt: { lt: cutoff } } });
+// Apaga contadores sem efeito. NUNCA apaga linha com locked_until no futuro (o bloqueio de 24 h
+// da equipe seria perdido); fora isso, a retencao e por escopo: 1 h depois da ultima atividade, e
+// 25 h para STAFF_CODE_FAILURES.
+export async function deleteStaleLoginAttempts(now) {
+  const result = await prisma.loginAttempt.deleteMany({
+    where: {
+      AND: [
+        { OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+        {
+          OR: [
+            {
+              scope: { not: "STAFF_CODE_FAILURES" },
+              updatedAt: { lt: new Date(now.getTime() - LOGIN_ATTEMPT_RETENTION_MS) },
+            },
+            {
+              scope: "STAFF_CODE_FAILURES",
+              updatedAt: { lt: new Date(now.getTime() - CODE_FAILURES_RETENTION_MS) },
+            },
+          ],
+        },
+      ],
+    },
+  });
   return result.count;
 }

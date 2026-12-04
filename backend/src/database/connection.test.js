@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildConnectionConfig } from "./connection.js";
+import { SQL_MODE, buildConnectionConfig } from "./connection.js";
 
 const URL_ = "mysql://usuario:p%40ss@db.example:3307/banco";
 
@@ -18,6 +18,13 @@ describe("buildConnectionConfig", () => {
       timezone: "Z",
     });
     expect(config.ssl).toBeUndefined();
+  });
+
+  it("liga o fuso UTC e o modo estrito de SQL em cada conexao", () => {
+    const { initSql } = buildConnectionConfig({ DATABASE_URL: URL_ });
+    expect(initSql).toContain("time_zone = '+00:00'");
+    expect(initSql).toContain(`sql_mode = '${SQL_MODE}'`);
+    expect(SQL_MODE).toContain("STRICT_TRANS_TABLES");
   });
 
   it("DATABASE_SSL=true liga TLS com verificacao do certificado", () => {

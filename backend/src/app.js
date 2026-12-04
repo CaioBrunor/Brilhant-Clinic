@@ -7,9 +7,10 @@ import { noStore } from "./middlewares/noStore.js";
 import { createRateLimiters } from "./middlewares/rateLimiters.js";
 import { requestId } from "./middlewares/requestId.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
-import { requireJson } from "./middlewares/requireJson.js";
-import { verifyOrigin } from "./middlewares/verifyOrigin.js";
+import { requireJson, requireJsonExceptPhotoUpload } from "./middlewares/requireJson.js";
+import { verifyAdminOrigin, verifyOrigin } from "./middlewares/verifyOrigin.js";
 import { createMailer } from "./modules/notifications/mailer.js";
+import { createAdminRouter } from "./routes/admin.js";
 import { createApiRouter } from "./routes/index.js";
 import { createBackgroundTasks } from "./utils/background.js";
 import { createLogger, silentLogger } from "./utils/logger.js";
@@ -19,13 +20,16 @@ import { createLogger, silentLogger } from "./utils/logger.js";
 // relogio da agenda (os testes injetam um fixo); `mailer` e o remetente de e-mail (padrao: o
 // SMTP do ambiente, ou null se nao houver; os testes injetam um falso, nunca um SMTP real).
 // `app.locals.background` expoe as tarefas pos-resposta para o encerramento e os testes
-// esperarem.
+// esperarem; `app.locals.staffService` expoe a limpeza horaria da equipe ao servidor.
 export function createApp({ limits, logger, now = () => new Date(), mailer = createMailer() } = {}) {
   const log = logger ?? (env.NODE_ENV === "test" ? silentLogger : createLogger());
   const limiters = createRateLimiters(limits);
   const background = createBackgroundTasks(log);
 
   const app = express();
+  // Antes do primeiro app.use: /api/Admin, /API/ADMIN etc. nao casam com /api/admin (o painel so
+  // atende o caminho exato; o site nao alcanca o painel por variacao de maiusculas).
+  app.set("case sensitive routing", true);
   app.disable("x-powered-by");
   app.locals.background = background;
   // Em producao: numero exato de proxies na frente da API, nunca "true".
@@ -46,6 +50,20 @@ export function createApp({ limits, logger, now = () => new Date(), mailer = cre
     }),
   );
   app.use(noStore);
+
+  // Painel da equipe: cadeia propria, ANTES da do site. Origin estrito e obrigatorio, e o roteador
+  // termina no proprio 404 (nunca cai nas rotas do paciente). Sem CORS.
+  const admin = createAdminRouter(limiters, { now, background });
+  app.locals.staffService = admin.staffService;
+  app.use(
+    "/api/admin",
+    limiters.adminApi,
+    verifyAdminOrigin,
+    requireJsonExceptPhotoUpload,
+    express.json({ limit: "10kb", strict: true }),
+    cookieParser(),
+    admin.router,
+  );
 
   // Ordem importa: limite geral -> origem (CSRF) -> content-type -> corpo -> cookies.
   app.use(

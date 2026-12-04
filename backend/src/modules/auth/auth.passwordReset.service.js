@@ -61,6 +61,7 @@ export function createPasswordResetService({ mailer, background }) {
       hashResetRequestIdentifier(email),
       now,
       RESET_REQUEST_LIMIT,
+      "RESET_REQUEST",
     );
     if (isBlocked(attempt, RESET_REQUEST_LIMIT)) {
       throw new AppError(429, "TOO_MANY_ATTEMPTS", MESSAGES.tooManyAttempts, {

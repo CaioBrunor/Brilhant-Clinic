@@ -30,3 +30,8 @@ process.env.BCRYPT_COST = "4";
 process.env.APP_ORIGIN = "http://localhost:5173";
 // Chave fixa e descartavel dos testes; nao e a chave do .env.
 process.env.AUTH_HMAC_KEY = "dGVzdC1rZXktZG8tYnJpbGhhbnQtY2xpbmljLXNvLXBhcmEtdGVzdGVz";
+process.env.ADMIN_ORIGIN = "http://localhost:5174";
+// Chave fixa e descartavel dos testes do painel (32 bytes, diferente da AUTH_HMAC_KEY).
+process.env.ADMIN_TOTP_KEY = "se0BOB_h-FS4b7r1rHohjWf4rb6wFLg4jl6rhn41t2s";
+// Os scripts de retencao da auditoria nunca podem apontar para o banco de desenvolvimento.
+process.env.AUDIT_RETENTION_DATABASE_URL = testUrl;
