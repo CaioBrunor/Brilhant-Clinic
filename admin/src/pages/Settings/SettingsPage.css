@@ -1,0 +1,49 @@
+@layer pages {
+  .settings-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  /*
+   * A partir de 78 rem (1248 px) as duas seções ficam lado a lado: Procedimentos (linhas) à esquerda e o
+   * horário (cartões de até 40 rem) à direita, na ordem do HTML. Abaixo disso, uma coluna (16.4).
+   */
+  @media (min-width: 78rem) {
+    .settings-page {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 40rem);
+      align-items: start;
+    }
+
+    .settings-page > :not(.settings-page__section) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .settings-page__section {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .settings-page__intro {
+    max-width: 65ch;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .settings-page__skeletons {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .settings-page__skeleton {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .settings-page__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+}

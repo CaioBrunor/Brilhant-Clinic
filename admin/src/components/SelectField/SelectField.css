@@ -1,0 +1,55 @@
+@layer components {
+  .select-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .select-field__label {
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .select-field__hint {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .select-field__control {
+    position: relative;
+    display: grid;
+  }
+
+  /* Nativo (abre o seletor do celular), sem a seta do sistema: a seta é o ícone ao lado. */
+  .select-field__select {
+    width: 100%;
+    padding-inline-end: calc(var(--size-touch) - var(--space-1));
+    appearance: none;
+  }
+
+  .select-field__chevron {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-3);
+    width: var(--size-icon);
+    height: 100%;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .select-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .select-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.0625rem;
+  }
+}

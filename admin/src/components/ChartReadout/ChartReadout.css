@@ -1,0 +1,144 @@
+@layer components {
+  /* Altura fixa pela própria estrutura (sempre três linhas): trocar de dia não faz a página pular. */
+  .chart-readout {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+
+  .chart-readout__heading {
+    max-width: none;
+    font-size: var(--gw-text-sm);
+    color: var(--text-muted);
+  }
+
+  .chart-readout__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  .chart-readout__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .chart-readout__name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--gw-text-sm);
+    color: var(--text-muted);
+  }
+
+  .chart-readout__key {
+    flex: none;
+    overflow: visible;
+  }
+
+  .chart-readout__value {
+    margin: 0;
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    text-align: end;
+  }
+
+  /*
+   * A partir de 640 px de largura interna, o `.gw-chart-summary` da referência: três colunas, o
+   * rótulo (com a chave de forma) em cima e o valor grande embaixo (`--gw-text-stat`: 21 px; 19 px até
+   * 1050 px, 22 px até 700 px). Altura fixa, como acima.
+   */
+  @container (min-width: 40rem) {
+    .chart-readout__list {
+      grid-template-columns: repeat(3, max-content);
+      gap: 34px;
+    }
+
+    .chart-readout__row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .chart-readout__value {
+      font-size: var(--gw-text-stat);
+      font-weight: var(--weight-medium);
+      letter-spacing: -0.03em;
+      text-align: start;
+    }
+  }
+
+  @media (max-width: 65.625rem) {
+    @container (min-width: 40rem) {
+      .chart-readout__list {
+        gap: var(--gw-gap-xl);
+      }
+    }
+  }
+
+  /*
+   * Marcas das séries, usadas na chave da legenda e nos gráficos: a cor segue a série, nunca a posição.
+   * Em cores forçadas a cor some: a linha vira texto do sistema e a coluna ganha textura (Receita cheia,
+   * Gastos em hachura de 45°, Lucro em 135°, desenhadas por `.chart-column__texture`).
+   */
+  .chart-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .chart-line--revenue {
+    stroke: var(--chart-revenue);
+  }
+
+  .chart-line--expense {
+    stroke: var(--chart-expense);
+  }
+
+  /* O acento tem 2,6 px (a linha do acento da referência). */
+  .chart-line--profit {
+    stroke: var(--chart-profit);
+    stroke-width: 2.6;
+  }
+
+  .chart-column--revenue {
+    fill: var(--chart-revenue);
+  }
+
+  .chart-column--expense {
+    fill: var(--chart-expense);
+  }
+
+  .chart-column--profit {
+    fill: var(--chart-profit);
+  }
+
+  .chart-column__texture {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .chart-line {
+      stroke: CanvasText;
+    }
+
+    .chart-column {
+      fill: Canvas;
+      stroke: CanvasText;
+      stroke-width: 1;
+    }
+
+    .chart-column--revenue {
+      fill: CanvasText;
+    }
+
+    .chart-column__texture {
+      display: inline;
+    }
+  }
+}

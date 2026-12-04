@@ -1,0 +1,10 @@
+@layer components {
+  .invite-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .invite-form .button--primary {
+    justify-self: start;
+  }
+}

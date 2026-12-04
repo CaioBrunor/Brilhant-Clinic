@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Painel Brilhant Clinic</title>
+    <!-- Painel só da equipe: fora dos buscadores (o robots.txt também fecha tudo). -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#D6C092" />
+    <!--
+      Tema (claro ou escuro) aplicado antes de qualquer CSS e do React, para a tela não piscar na cor
+      errada. Síncrono e sem `type="module"` de propósito; arquivo próprio porque a CSP de produção
+      não aceita script inline. O Vite avisa que não pode empacotá-lo e o deixa como está.
+    -->
+    <script src="/tema.js"></script>
+    <!-- Ordem das camadas de CSS: primeira folha de estilo da página (ver public/camadas.css). -->
+    <link rel="stylesheet" href="/camadas.css" />
+    <!-- Instalável pelo manifesto, sem service worker: nada fica em cache no aparelho. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  </head>
+  <body data-surface="glass">
+    <div id="root"></div>
+    <noscript>Este painel precisa de JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+@layer components {
+  .page-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: 48px 16px;
+    text-align: center;
+  }
+
+  .page-state__icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--accent);
+  }
+
+  .page-state__text {
+    color: var(--text-muted);
+  }
+
+  .page-state .button {
+    margin-top: var(--space-2);
+  }
+}

@@ -1,0 +1,35 @@
+@layer pages {
+  .audit-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .audit-page__skeletons {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .audit-page__skeleton {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .audit-page__error,
+  .audit-page__more,
+  .audit-page__empty {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .audit-page__empty {
+    padding-block: var(--space-4);
+    color: var(--text-muted);
+  }
+
+  .audit-page__empty-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

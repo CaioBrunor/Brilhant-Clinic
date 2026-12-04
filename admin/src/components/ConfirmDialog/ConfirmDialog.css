@@ -1,0 +1,21 @@
+@layer components {
+  .confirm-dialog__text {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+    line-height: 1.5;
+  }
+
+  /* Celular: botões empilhados e de largura total; a partir de sm, lado a lado, à direita. */
+  .confirm-dialog__actions {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  @media (min-width: 30rem) {
+    .confirm-dialog__actions {
+      grid-auto-flow: column;
+      justify-content: end;
+    }
+  }
+}

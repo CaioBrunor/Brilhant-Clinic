@@ -1,0 +1,122 @@
+@layer components {
+  /*
+   * Dock em pílula (a partir de 701 px) e barra segmentada do celular (até 700 px): o `.gw-dock` e
+   * o `.gw-mobile-nav` da referência (docs/design-painel-administrativo.md, 0.9). O vidro, a
+   * posição `sticky` e o desfoque do dock estão em glass.css e layout.css.
+   */
+  .dock {
+    padding: 5px;
+    border-radius: var(--gw-radius-dock);
+    white-space: nowrap;
+  }
+
+  .dock--segmented {
+    width: 100%;
+    padding: 4px;
+    border-radius: var(--gw-radius-lg);
+  }
+
+  .dock__list {
+    display: flex;
+    align-items: center;
+    gap: var(--gw-gap-xs);
+    margin: 0;
+  }
+
+  .dock--segmented .dock__list {
+    justify-content: space-between;
+  }
+
+  .dock--segmented li {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dock__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: var(--size-touch);
+    padding: 0 17px;
+    border-radius: 24px;
+    color: var(--gw-dock-ink);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      background-color 0.22s var(--gw-ease),
+      color 0.22s var(--gw-ease);
+  }
+
+  .dock__icon {
+    flex: none;
+    width: var(--gw-icon-md);
+    height: var(--gw-icon-md);
+  }
+
+  @media (hover: hover) {
+    .dock__item:not([aria-current='page'], [data-current='true']):hover {
+      background-color: var(--gw-dock-hover);
+    }
+  }
+
+  /* Dentro do item, o anel de foco não vaza para o vizinho. */
+  .dock__item:focus-visible {
+    outline-offset: var(--gw-focus-inset);
+  }
+
+  /* Atual: fundo, peso e o anel de 1,5 px (nunca só a cor); "Mais" também, quando a página atual está nele. */
+  .dock__item[aria-current='page'],
+  .dock__item[data-current='true'] {
+    background-color: var(--gw-dock-active);
+    box-shadow:
+      var(--gw-ring-current),
+      0 3px 7px var(--gw-dock-shadow);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Barra do celular: itens menores, em colunas iguais. */
+  .dock--segmented .dock__item {
+    gap: 5px;
+    padding: 0 6px;
+    border-radius: var(--gw-radius-md);
+  }
+
+  /*
+   * Abaixo de 480 px as 5 colunas não têm largura para ícone e rótulo lado a lado (a 320 px cada
+   * coluna tem cerca de 52 px): o ícone vai sobre o rótulo, de 11 px, e o contador sobe para o canto.
+   */
+  @media not all and (min-width: 30rem) {
+    .dock--segmented .dock__item {
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      font-size: var(--gw-text-micro);
+      line-height: 1.1;
+    }
+
+    .dock--segmented .dock__icon {
+      width: var(--gw-icon-lg);
+      height: var(--gw-icon-lg);
+    }
+
+    .dock--segmented .pending-badge {
+      position: absolute;
+      inset-block-start: 1px;
+      inset-inline-start: calc(50% + 3px);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .dock__item[aria-current='page'],
+    .dock__item[data-current='true'] {
+      outline: 2px solid Highlight;
+      font-weight: var(--weight-bold);
+    }
+  }
+}

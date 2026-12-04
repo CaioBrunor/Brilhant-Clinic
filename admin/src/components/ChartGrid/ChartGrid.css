@@ -1,0 +1,45 @@
+@layer components {
+  /* Grade tracejada, como a da referência (`3 5`, tinta a 11%). */
+  .chart-grid__line {
+    stroke: var(--chart-grid);
+    stroke-dasharray: 3 5;
+    stroke-width: 1;
+  }
+
+  /* Texto de eixo: 11 px (o piso do painel), tabular, na cor de texto secundário. Mesma fonte de `AXIS_FONT`. */
+  .chart-grid__label,
+  .chart-axis__label {
+    fill: var(--text-muted);
+    font-family: var(--gw-font);
+    font-size: var(--gw-text-micro);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-baseline {
+    stroke: var(--chart-baseline);
+    stroke-width: 1;
+  }
+
+  @media (prefers-contrast: more) {
+    .chart-grid__line {
+      stroke: var(--gw-line-strong);
+      stroke-dasharray: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .chart-grid__line {
+      stroke: GrayText;
+      stroke-dasharray: none;
+    }
+
+    .chart-baseline {
+      stroke: CanvasText;
+    }
+
+    .chart-grid__label,
+    .chart-axis__label {
+      fill: CanvasText;
+    }
+  }
+}

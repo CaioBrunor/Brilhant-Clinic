@@ -1,0 +1,73 @@
+@layer components {
+  /*
+   * Faixa de conexão (docs/design-painel-administrativo.md, 0.10, A). Sem conexão: faixa
+   * arredondada no topo, que gruda na rolagem e empurra o layout. Restabelecida: vira o toast da
+   * referência, centrado e fixo embaixo, e some em 6 s.
+   */
+  .connection-notice-region {
+    position: sticky;
+    inset-block-start: 12px;
+    z-index: var(--layer-banner);
+    display: block;
+  }
+
+  .connection-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: none;
+    background-color: var(--gw-toast);
+    color: var(--gw-toast-ink);
+    font-weight: var(--weight-medium);
+  }
+
+  .connection-notice--offline {
+    margin-block-end: 12px;
+    padding: var(--space-3) var(--space-4);
+    border-radius: 14px;
+    font-size: var(--gw-text-md);
+  }
+
+  .connection-notice--restored {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 25px;
+    z-index: var(--layer-banner);
+    width: max-content;
+    max-width: calc(100% - 30px);
+    margin-inline: auto;
+    padding: 13px 20px;
+    border-radius: var(--gw-radius-lg);
+    box-shadow: 0 10px 30px var(--gw-toast-shadow);
+    font-size: var(--gw-text-sm);
+  }
+
+  /* O ícone da faixa é champagne sobre mocha no claro e mocha sobre champagne no escuro (6,5 : 1). */
+  .connection-notice__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--gw-toast-icon);
+  }
+
+  /* A partir de 701 px o dock fica embaixo: o toast sobe para não ficar atrás dele. */
+  @media not all and (max-width: 43.75rem) {
+    .connection-notice--restored {
+      inset-block-end: 5.75rem;
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    .connection-notice--restored {
+      font-size: var(--gw-text-micro);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .connection-notice {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}

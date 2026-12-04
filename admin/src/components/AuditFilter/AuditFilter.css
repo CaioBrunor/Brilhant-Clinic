@@ -1,0 +1,23 @@
+@layer components {
+  /* Celular: os campos e o botão empilhados. A partir de sm, numa linha, com o botão na base dos campos. */
+  .audit-filter {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .audit-filter .button {
+    justify-self: start;
+  }
+
+  @media (min-width: 40rem) {
+    .audit-filter {
+      grid-template-columns: repeat(2, minmax(0, 12rem)) auto;
+      align-items: start;
+    }
+
+    /* O botão alinha com a caixa dos campos (abaixo do rótulo). */
+    .audit-filter .button {
+      margin-block-start: 1.75rem;
+    }
+  }
+}

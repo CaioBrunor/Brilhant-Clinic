@@ -1,0 +1,163 @@
+@layer components {
+  .day-table {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .day-table__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .day-table__today {
+    padding: 3px 5px;
+    border-radius: 5px;
+    background-color: var(--gw-accent-surface);
+    color: var(--accent);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .day-table__count {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .day-table__table {
+    width: 100%;
+    /* Separadas: com `collapse` a o raio do painel não acompanharia a borda. */
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    overflow: hidden;
+    font-size: var(--gw-text-md);
+  }
+
+  .day-table__col-time {
+    width: 8.5rem;
+  }
+
+  .day-table__col-phone {
+    width: 9rem;
+  }
+
+  .day-table__col-status {
+    width: 11rem;
+  }
+
+  .day-table__table th {
+    padding: 11px var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    text-align: start;
+  }
+
+  .day-table__table td {
+    padding: 11px var(--space-3);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  /* A primeira e a última coluna respiram como o resto do painel. */
+  .day-table__table :is(th, td):first-child {
+    padding-inline-start: var(--gw-panel-pad);
+  }
+
+  .day-table__table :is(th, td):last-child {
+    padding-inline-end: var(--gw-panel-pad);
+  }
+
+  .day-table__table tr + tr td {
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  /* A linha é o alvo do nome (elemento esticado); a barra âmbar de quem precisa de decisão está em glass.css. */
+  .day-table__row {
+    position: relative;
+    height: var(--row-min);
+  }
+
+  @media (hover: hover) {
+    .day-table__row:hover {
+      background-color: var(--gw-hover);
+    }
+  }
+
+  .day-table__row:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--gw-focus-inset);
+  }
+
+  .day-table__time,
+  .day-table__phone {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* O nome tem aparência de link e 44 px de altura; o ::after estica o clique pela linha toda. */
+  .day-table__patient {
+    min-height: var(--size-touch);
+    margin-inline-end: var(--space-2);
+    padding: 0;
+    color: var(--accent);
+    font-weight: var(--weight-semibold);
+    text-align: start;
+  }
+
+  .day-table__patient::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .day-table__patient:hover,
+  .day-table__patient:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .day-table__service-under {
+    display: block;
+    color: var(--text-muted);
+  }
+
+  /* O selo e o chip ficam acima do elemento esticado do nome, sem tirar o clique da linha. */
+  .day-table__row .origin-badge,
+  .day-table__row .status-chip {
+    position: relative;
+  }
+
+  /* De lg a xl: quatro colunas. O procedimento mora embaixo do nome. */
+  .day-table__service-column {
+    display: none;
+  }
+
+  @media (min-width: 80rem) {
+    .day-table__service-column {
+      display: table-cell;
+    }
+
+    col.day-table__service-column {
+      display: table-column;
+    }
+
+    .day-table__service-under {
+      display: none;
+    }
+
+    .day-table__col-time {
+      width: 9rem;
+    }
+
+    .day-table__col-phone {
+      width: 10rem;
+    }
+
+    .day-table__col-status {
+      width: 15.5rem;
+    }
+  }
+}

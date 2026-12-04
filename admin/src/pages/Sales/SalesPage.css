@@ -1,0 +1,153 @@
+@layer pages {
+  .sales-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  /* Título e seletor de mês: abaixo um do outro no celular, lado a lado no desktop. */
+  .sales-page__header {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 64rem) {
+    .sales-page__header {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+  }
+
+  /* Entre os blocos (aviso, totais, gráficos) vale o espaço grande; o foco por código não mostra anel. */
+  .sales-page__body {
+    display: grid;
+    gap: var(--gw-gap);
+    min-inline-size: 0;
+  }
+
+  .sales-page__through {
+    max-width: none;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .sales-page__missing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .sales-page__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  /* Totais: uma coluna no celular, três a partir de 48rem. */
+  .sales-page__totals {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  @media (min-width: 48rem) {
+    .sales-page__totals {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .sales-page__total {
+    display: grid;
+  }
+
+  /* O lucro é o número que ela mais quer ver: o painel dele leva um anel de 1,5 px (como o item atual do trilho). */
+  .sales-page__total--profit .indicator-card {
+    box-shadow:
+      var(--gw-ring-current),
+      0 8px 22px -20px var(--gw-panel-shadow);
+  }
+
+  /*
+   * Gráficos: uma coluna até 64rem; de 64rem a 80rem os dois primeiros ocupam a largura toda e os dois
+   * de barras ficam lado a lado; de 80rem em diante, 7fr e 5fr em cima, 1fr e 1fr embaixo.
+   */
+  .sales-page__charts {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .sales-page__charts > * {
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .sales-page__charts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sales-page__charts > :nth-child(-n + 2) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .sales-page__charts {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .sales-page__charts > :nth-child(1) {
+      grid-column: span 7;
+    }
+
+    .sales-page__charts > :nth-child(2) {
+      grid-column: span 5;
+    }
+
+    .sales-page__charts > :nth-child(n + 3) {
+      grid-column: span 6;
+    }
+  }
+
+  .sales-page__empty {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding-block: var(--space-4);
+    color: var(--text-muted);
+  }
+
+  .sales-page__empty-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  /* Esqueleto: o cartão tem a forma final (mesma altura), para nada pular quando o dado chega. */
+  .sales-page__skeleton {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--gw-panel-pad);
+  }
+
+  .sales-page__skeleton--chart {
+    min-inline-size: 0;
+  }
+
+  .sales-page__skeleton-title {
+    inline-size: 40%;
+  }
+
+  .sales-page__skeleton-number .skeleton {
+    block-size: 2.75rem;
+  }
+
+  .sales-page__skeleton-plot .skeleton {
+    block-size: 12.5rem;
+    border-radius: var(--gw-radius-lg);
+  }
+
+  @media (min-width: 30rem) {
+    .sales-page__skeleton-plot .skeleton {
+      block-size: 15rem;
+    }
+  }
+}

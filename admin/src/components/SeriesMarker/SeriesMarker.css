@@ -1,0 +1,27 @@
+@layer components {
+  .series-marker {
+    stroke: var(--chart-ring);
+    stroke-width: 2;
+    paint-order: stroke;
+    stroke-linejoin: round;
+  }
+
+  .series-marker--revenue {
+    fill: var(--chart-revenue);
+  }
+
+  .series-marker--expense {
+    fill: var(--chart-expense);
+  }
+
+  .series-marker--profit {
+    fill: var(--chart-profit);
+  }
+
+  @media (forced-colors: active) {
+    .series-marker {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+  }
+}

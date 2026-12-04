@@ -1,0 +1,84 @@
+@layer components {
+  /* Cartão "Foto de perfil" (docs/design-painel-administrativo.md, 15.2): a prévia de 96 px e os botões lado a lado, ou em coluna quando o cartão é estreito (flex-wrap, sem media query). */
+  .profile-photo {
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .profile-photo__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .profile-photo__side {
+    display: grid;
+    flex: 1 1 10rem;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .profile-photo__status {
+    max-width: none;
+    color: var(--gw-ink);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  /* Os botões se empilham: a coluna deles tem de 160 a 380 px. */
+  .profile-photo__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Anel de 2 px: contínuo na foto salva, tracejado na prévia (o estado não depende só da cor). */
+  .profile-photo__avatar {
+    box-shadow: 0 0 0 2px var(--gw-line-strong);
+  }
+
+  .profile-photo__avatar--preview {
+    outline: 2px dashed var(--gw-line-strong);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  .profile-photo__offline {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: none;
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+  }
+
+  .profile-photo__offline-icon {
+    flex: none;
+    width: var(--gw-icon-sm);
+    height: var(--gw-icon-sm);
+  }
+
+  .profile-photo__help {
+    max-width: none;
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .profile-photo .button:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .profile-photo__avatar {
+      box-shadow: none;
+      outline: 2px solid CanvasText;
+      outline-offset: 2px;
+    }
+
+    .profile-photo__avatar--preview {
+      outline-style: dashed;
+    }
+  }
+}

@@ -1,0 +1,24 @@
+@layer components {
+  /* O texto vai à direita, depois do "R$" que fica dentro da caixa. */
+  .text-field__input.money-field {
+    padding-inline-start: calc(var(--space-3) + 2rem);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* O TextField reserva espaço à direita para uma ação; aqui a "ação" é o prefixo, à esquerda. */
+  .text-field__input--with-action.money-field {
+    padding-inline-end: var(--space-3);
+  }
+
+  .money-field__prefix {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--space-3);
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--gw-text-base);
+    pointer-events: none;
+  }
+}

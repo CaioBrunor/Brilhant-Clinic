@@ -1,0 +1,53 @@
+@layer components {
+  /* Listras diagonais em cinza + ícone + texto: o padrão não é a única pista de "indisponível". */
+  .block-strip {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--gw-line);
+    border-radius: var(--gw-radius-icon);
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-gray) var(--hatch-strong), transparent) 0 8px,
+      color-mix(in srgb, var(--color-gray) var(--hatch-soft), transparent) 8px 16px
+    );
+    color: var(--text);
+    font-size: var(--gw-text-md);
+  }
+
+  .block-strip__icon {
+    flex: none;
+    width: var(--size-icon);
+    height: var(--size-icon);
+    margin-top: 0.0625rem;
+  }
+
+  .block-strip__text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .block-strip__lead {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .block-strip__label {
+    font-weight: var(--weight-semibold);
+  }
+
+  .block-strip__reason {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* Dentro da tabela o bloqueio é uma linha reta. */
+  td > .block-strip {
+    border: 0;
+    border-radius: 0;
+  }
+}

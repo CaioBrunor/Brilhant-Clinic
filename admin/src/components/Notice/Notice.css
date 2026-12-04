@@ -1,0 +1,67 @@
+@layer components {
+  /*
+   * Aviso em bloco (docs/design-painel-administrativo.md, 0.10, F): o `.gw-panel` de raio 15. O
+   * texto é sempre `--text`; o acento tinge só a borda, o fundo e o quadrado do ícone. Não some
+   * sozinho.
+   */
+  .notice {
+    --notice-accent: var(--accent);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gw-gap-lg);
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, var(--notice-accent) 55%, transparent);
+    border-radius: var(--gw-radius-row);
+    background-color: color-mix(in srgb, var(--notice-accent) 12%, var(--gw-panel));
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .notice--warning {
+    --notice-accent: var(--gw-accent);
+  }
+
+  /* Erro: tom de alerta e borda de 2 px (a paleta não tem vermelho; o ícone e o texto também dizem "erro"). */
+  .notice--error {
+    --notice-accent: var(--alert);
+
+    border: 2px solid var(--notice-accent);
+  }
+
+  /* Sucesso em mocha: o verde é só dos estados de horário da agenda. */
+  .notice--success {
+    --notice-accent: var(--gw-muted);
+  }
+
+  /* O ícone vai num quadrado de 34 px (raio 10), tingido com o acento: 18 px de ícone + 8 px de cada lado. */
+  .notice__icon {
+    flex: none;
+    box-sizing: content-box;
+    width: var(--gw-icon-lg);
+    height: var(--gw-icon-lg);
+    padding: 8px;
+    border-radius: var(--gw-radius-icon);
+    background-color: color-mix(in srgb, var(--notice-accent) 14%, transparent);
+    color: var(--notice-accent);
+  }
+
+  .notice__body {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-width: 0;
+    align-self: center;
+  }
+
+  .notice__title {
+    font-weight: var(--weight-semibold);
+  }
+
+  .notice > .button {
+    flex: none;
+    align-self: center;
+    margin-block: -6px;
+  }
+}

@@ -1,0 +1,39 @@
+@layer pages {
+  /* Coluna de painéis; as linhas de estoque ficam na grade de cartões (grid.css, 16.5). */
+  .stock-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .stock-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .stock-page__skeleton {
+    display: grid;
+    gap: var(--space-2);
+    min-height: 4.5rem;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .stock-page__error,
+  .stock-page__empty {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .stock-page__empty {
+    padding-block: var(--space-4);
+    color: var(--text-muted);
+  }
+
+  .stock-page__empty-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

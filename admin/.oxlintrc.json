@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "jsx-a11y", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    // role="list" é intencional: o Safari/VoiceOver deixa de anunciar listas
+    // quando elas perdem os marcadores (list-style: none).
+    "jsx-a11y/no-redundant-roles": ["error", { "ul": ["list"], "ol": ["list"] }],
+    "no-unused-vars": "error",
+    "no-console": "error"
+  },
+  "overrides": [
+    {
+      // Apoio dos testes: exporta funções e dados junto com helpers de renderização.
+      "files": ["src/test/**"],
+      "rules": { "react/only-export-components": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist"]
+}

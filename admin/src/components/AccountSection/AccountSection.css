@@ -1,0 +1,31 @@
+@layer components {
+  /* Cartão de uma seção de Minha conta. A largura é a da célula da grade (grid.css): o formulário ocupa o cartão. */
+  .account-section {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--gw-panel-pad);
+  }
+
+  .account-section > * {
+    max-width: 100%;
+  }
+
+  /* Os textos curtos do cartão não quebram a linha antes de o cartão acabar. */
+  .account-section p {
+    max-width: none;
+  }
+
+  .account-section form {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    width: 100%;
+  }
+
+  /* Campos e avisos ocupam o cartão; os botões ficam do tamanho do texto, à esquerda. O campo do código
+     segue com a caixa de 12 rem (CodeField.css). */
+  .account-section form > :is(.text-field, .notice) {
+    width: 100%;
+  }
+}

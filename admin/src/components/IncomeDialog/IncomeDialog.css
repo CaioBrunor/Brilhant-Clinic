@@ -1,0 +1,33 @@
+@layer components {
+  .income-dialog__form,
+  .income-dialog__loading,
+  .income-dialog__error {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .income-dialog__text {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  /* Celular: botões empilhados, largura total. A partir de sm, lado a lado, à direita. */
+  .income-dialog__actions {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  /* Três botões não cabem numa linha de 28 rem: quebram em duas, sem partir o texto de nenhum. */
+  @media (min-width: 30rem) {
+    .income-dialog__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .income-dialog__actions .button {
+      white-space: nowrap;
+    }
+  }
+}

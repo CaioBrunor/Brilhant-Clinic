@@ -1,0 +1,81 @@
+@layer components {
+  .authenticator-setup {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .authenticator-setup__methods {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* QR de 12 rem sobre marfim, com a margem de silêncio desenhada dentro da própria imagem: nunca invertido nem tingido. */
+  .authenticator-setup__qr {
+    display: grid;
+    width: 12rem;
+    gap: var(--space-2);
+    justify-items: center;
+  }
+
+  .authenticator-setup__qr img {
+    width: 12rem;
+    height: 12rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .authenticator-setup__qr figcaption {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    text-align: center;
+  }
+
+  .authenticator-setup__key {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .authenticator-setup__key-label {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .authenticator-setup__secret {
+    font-size: var(--gw-text-base);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .authenticator-setup__hint,
+  .authenticator-setup__feedback {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .authenticator-setup__feedback {
+    display: block;
+    min-height: 1.25em;
+  }
+
+  .authenticator-setup__link {
+    display: inline-block;
+    padding-block: var(--space-3);
+    color: var(--accent);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 48rem) {
+    .authenticator-setup__methods {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+}

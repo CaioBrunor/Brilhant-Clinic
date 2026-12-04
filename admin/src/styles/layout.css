@@ -1,0 +1,206 @@
+/*
+ * Casca das telas privadas (docs/design-painel-administrativo.md, 0.8): barra de topo, trilho de
+ * ícones (a partir de 1051 px), uma área principal grande de vidro e o dock (a partir de 701 px)
+ * ou a barra segmentada (até 700 px). O material de cada peça está em glass.css; aqui só a
+ * geometria. Os tamanhos vêm dos tokens `--gw-*` (tokens.css), que mudam por largura de tela.
+ */
+@layer layout {
+  .skip-link {
+    position: fixed;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: var(--layer-skip-link);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--gw-radius-md);
+    background-color: var(--gw-brand);
+    color: var(--gw-brand-ink);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  /*
+   * Fundo estático de luz âmbar e champagne (0.4): o vidro precisa de variação de luz atrás. Sem
+   * imagem, sem animação e sem `background-attachment: fixed` (instável e caro no iOS); em páginas
+   * altas as manchas esticam com a altura. `overflow-x: clip` (e não `hidden`): `hidden` quebraria o
+   * `position: sticky` do trilho e do dock.
+   */
+  .admin-layout {
+    min-height: 100svh;
+    padding: var(--gw-root-pad-top) max(var(--gw-root-pad-x), env(safe-area-inset-right))
+      var(--gw-root-pad-bottom) max(var(--gw-root-pad-x), env(safe-area-inset-left));
+    overflow-x: clip;
+    background-color: var(--gw-background);
+    background-image:
+      linear-gradient(var(--gw-shade), var(--gw-shade)),
+      radial-gradient(
+        38% 52% at 30% 24%,
+        var(--gw-spot-1),
+        transparent 70%
+      ),
+      radial-gradient(
+        34% 46% at 82% 10%,
+        var(--gw-spot-2),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 46% at 62% 86%,
+        var(--gw-spot-3),
+        transparent 70%
+      ),
+      radial-gradient(
+        34% 40% at 6% 100%,
+        var(--gw-spot-4),
+        transparent 70%
+      );
+    background-repeat: no-repeat;
+  }
+
+  .workspace {
+    width: min(var(--content-max), 100%);
+    margin-inline: auto;
+  }
+
+  .workspace__stage {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gw-gap);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gw-gap-xl);
+    height: var(--gw-topbar-h);
+    margin-block-end: var(--gw-topbar-gap);
+    padding-inline: var(--gw-topbar-pad);
+    border-radius: var(--gw-topbar-radius);
+  }
+
+  .topbar__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--gw-gap-md);
+  }
+
+  /* Trilho: o mapa completo, só em telas largas. Sobe com a rolagem; em tela baixa, rola por dentro. */
+  .rail {
+    position: sticky;
+    inset-block-start: 16px;
+    z-index: var(--layer-nav);
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--gw-gap-sm);
+    width: 54px;
+    max-height: calc(100svh - 32px);
+    margin-block-start: 50px;
+    padding: 8px 5px;
+    overflow-y: auto;
+    border-radius: var(--gw-radius-shell);
+    scrollbar-width: none;
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * Área principal: uma coluna de painéis. O dock é o último filho e gruda embaixo (`sticky`); a
+   * barra segmentada do celular é o primeiro. O espaço entre os filhos é o `gap`.
+   */
+  .admin-layout__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--gw-gap);
+    min-width: 0;
+    padding: var(--gw-main-pad-top) var(--gw-main-pad-x) var(--gw-main-pad-bottom);
+    border-radius: var(--gw-main-radius);
+  }
+
+  .admin-layout__main > * {
+    min-width: 0;
+  }
+
+  /* O cabeçalho da tela (a linha pequena e o título) deixa 28 px (20 px no celular) até o primeiro painel. */
+  .admin-layout__main > * > :is([class$='-page__header'], .page-heading) {
+    margin-block-end: calc(var(--gw-heading-gap) - var(--gw-gap));
+  }
+
+  .dock {
+    position: sticky;
+    inset-block-end: 19px;
+    z-index: var(--layer-nav);
+    align-self: center;
+    margin-block-start: 0;
+  }
+
+  .dock--segmented {
+    margin-block-end: calc(20px - var(--gw-gap));
+  }
+
+  /*
+   * Entrada (0.13): os filhos da página sobem 12 px, de opacidade 0,45 e desfoque de 3 px para o
+   * repouso, escalonados em 45 ms. CSS puro, uma vez por troca de rota (a página remonta); dados
+   * que chegam dentro de um filho que já existe não repetem a entrada. O dock e a barra do celular
+   * não animam. `backwards`: no fim não sobra `filter`.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes gw-reveal {
+      from {
+        transform: translateY(12px);
+        opacity: 0.45;
+        filter: blur(3px);
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+        filter: blur(0);
+      }
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > * {
+      animation: gw-reveal 0.48s var(--gw-ease) backwards;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(2) {
+      animation-delay: 45ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(3) {
+      animation-delay: 90ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(4) {
+      animation-delay: 135ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(5) {
+      animation-delay: 180ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(6) {
+      animation-delay: 225ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(7) {
+      animation-delay: 270ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(8) {
+      animation-delay: 315ms;
+    }
+
+    .admin-layout__main > :not(.dock, .dock--segmented) > :nth-child(n + 9) {
+      animation-delay: 360ms;
+    }
+  }
+}

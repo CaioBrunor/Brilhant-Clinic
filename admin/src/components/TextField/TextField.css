@@ -1,0 +1,48 @@
+@layer components {
+  /* Rótulo acima, dica, controle e erro (docs/design-painel-administrativo.md, 6.3). A caixa de vidro está em styles/fields.css. */
+  .text-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .text-field__label {
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .text-field__hint {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .text-field__control {
+    position: relative;
+    display: grid;
+  }
+
+  /* 17 px nos campos (fields.css): abaixo de 16 px o iOS dá zoom ao focar. */
+  .text-field__input {
+    width: 100%;
+  }
+
+  .text-field__input--with-action {
+    padding-inline-end: calc(var(--size-touch) + var(--space-2));
+  }
+
+  .text-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .text-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.0625rem;
+  }
+}

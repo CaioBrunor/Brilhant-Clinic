@@ -1,0 +1,77 @@
+@layer components {
+  .rail__group {
+    display: grid;
+    gap: var(--gw-gap-sm);
+    margin: 0;
+  }
+
+  /* Um filete de 24 px entre os dois grupos, sem rótulos. */
+  .rail__group + .rail__group {
+    padding-block-start: 6px;
+    position: relative;
+  }
+
+  .rail__group + .rail__group::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 10px;
+    height: 1px;
+    background-color: var(--gw-line);
+  }
+
+  .rail__link {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border-radius: 50%;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition:
+      background-color 0.22s var(--gw-ease),
+      color 0.22s var(--gw-ease);
+  }
+
+  .rail__icon {
+    width: var(--gw-icon-lg);
+    height: var(--gw-icon-lg);
+  }
+
+  /* O contador fica no canto superior direito do ícone. */
+  .rail__link .pending-badge {
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-end: -1px;
+  }
+
+  @media (hover: hover) {
+    .rail__link:not([aria-current='page']):hover {
+      background-color: var(--gw-hover);
+    }
+  }
+
+  /* Dentro do botão, o anel de foco não vaza para o vizinho. */
+  .rail__link:focus-visible {
+    outline-offset: var(--gw-focus-inset);
+  }
+
+  /*
+   * Página atual: fundo, sombra e um anel interno de 1,5 px (nunca só a cor): sem o anel o ativo
+   * difere do inativo em 1,1 : 1; com ele, 4,3 : 1.
+   */
+  .rail__link[aria-current='page'] {
+    background-color: var(--gw-rail-active);
+    box-shadow:
+      var(--gw-ring-current),
+      0 3px 8px var(--gw-soft-shadow);
+    color: var(--gw-ink);
+  }
+
+  @media (forced-colors: active) {
+    .rail__link[aria-current='page'] {
+      outline: 2px solid Highlight;
+    }
+  }
+}

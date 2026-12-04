@@ -1,0 +1,18 @@
+@layer components {
+  .page-heading {
+    min-width: 0;
+  }
+
+  /* A linha pequena do cabeçalho da referência (`.gw-greeting`). */
+  .page-heading__greeting {
+    margin-block-end: 5px;
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  @media (max-width: 43.75rem) {
+    .page-heading__greeting {
+      font-size: var(--gw-text-sm);
+    }
+  }
+}

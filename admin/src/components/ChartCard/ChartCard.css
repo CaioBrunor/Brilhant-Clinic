@@ -1,0 +1,28 @@
+@layer components {
+  .sales-chart {
+    container-type: inline-size;
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--gw-panel-pad);
+  }
+
+  .sales-chart__header {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .sales-chart__subtitle {
+    max-width: 65ch;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .sales-chart__empty {
+    max-width: none;
+    padding-block: var(--space-5);
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+}

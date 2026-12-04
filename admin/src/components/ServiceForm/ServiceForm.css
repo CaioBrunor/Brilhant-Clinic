@@ -1,0 +1,29 @@
+@layer components {
+  .service-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .service-form .button--primary {
+    justify-self: start;
+  }
+
+  .service-form__readonly {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .service-form__readonly dt {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .service-form__readonly dd {
+    margin: 0;
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+}

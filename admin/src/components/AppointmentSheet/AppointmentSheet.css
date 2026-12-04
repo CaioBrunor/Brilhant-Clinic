@@ -1,0 +1,54 @@
+@layer components {
+  .appointment-sheet__details {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-end: var(--space-5);
+  }
+
+  .appointment-sheet__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .appointment-sheet__when {
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .appointment-sheet__list {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .appointment-sheet__list dt {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .appointment-sheet__list dd {
+    font-size: var(--gw-text-md);
+    overflow-wrap: anywhere;
+  }
+
+  .appointment-sheet__hint {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .appointment-sheet__loading {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .appointment-sheet__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .appointment-sheet__notice {
+    margin-block-end: var(--space-4);
+  }
+}

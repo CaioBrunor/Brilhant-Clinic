@@ -1,0 +1,24 @@
+@layer components {
+  /* Código do app: algarismos tabulares, afastados e centrados, numa caixa de 12 rem. A máscara
+     mostra "123 456" (7 caracteres); com 0.3em entre letras o código cabe inteiro na caixa em
+     qualquer largura de tela, e o espaço do meio já separa os dois grupos. */
+  .text-field__input.code-field {
+    max-width: 12rem;
+    /* O espaçamento entre letras também vai depois do último algarismo: o recuo à esquerda
+       compensa, para o número ficar no centro da caixa. */
+    padding-inline-start: calc(var(--space-3) + 0.3em);
+    font-size: var(--gw-text-field);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.3em;
+    text-align: center;
+  }
+
+  .text-field__input.code-field--recovery {
+    max-width: none;
+    padding-inline-start: var(--space-3);
+    font-size: var(--gw-text-base);
+    letter-spacing: 0.04em;
+    text-align: start;
+    text-transform: uppercase;
+  }
+}

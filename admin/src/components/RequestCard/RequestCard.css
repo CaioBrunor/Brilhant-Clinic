@@ -1,0 +1,63 @@
+@layer components {
+  /* Mesmo molde da linha de consulta, com a barra âmbar (glass.css): todo cartão aqui espera uma decisão. */
+  .request-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .request-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .request-card__when {
+    font-size: var(--gw-text-md);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+  }
+
+  .request-card__name {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .request-card__service {
+    font-size: var(--gw-text-md);
+  }
+
+  .request-card__meta {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .request-card .appointment-actions {
+    margin-block-start: var(--space-2);
+  }
+
+  /* No celular as ações dividem a largura: Confirmar e Recusar, 1fr cada. O recuo menor deixa
+     "Marcar como realizada" em duas linhas, e não em três. */
+  .request-card .appointment-actions {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .request-card .appointment-actions .button {
+    padding-inline: var(--space-3);
+  }
+
+  @media (min-width: 30rem) {
+    .request-card .appointment-actions {
+      grid-auto-columns: max-content;
+      justify-content: start;
+    }
+
+    .request-card .appointment-actions .button {
+      padding-inline: var(--space-5);
+    }
+  }
+}

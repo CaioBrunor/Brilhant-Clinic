@@ -1,0 +1,57 @@
+@layer components {
+  .shell-skeleton__body {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .shell-skeleton__line,
+  .shell-skeleton__panel {
+    display: block;
+    background-color: var(--gw-skeleton);
+  }
+
+  .shell-skeleton__line {
+    height: 14px;
+    border-radius: var(--gw-radius-sm);
+  }
+
+  .shell-skeleton__line--small {
+    width: 9rem;
+    height: 12px;
+  }
+
+  .shell-skeleton__line--title {
+    width: min(16rem, 70%);
+    height: 28px;
+    margin-block-end: calc(var(--gw-heading-gap) - var(--gw-gap));
+  }
+
+  .shell-skeleton__panel {
+    height: 8.5rem;
+    border-radius: var(--gw-panel-radius);
+  }
+
+  .shell-skeleton__panel--short {
+    height: 5.5rem;
+  }
+
+  .auth-skeleton {
+    width: 100%;
+  }
+
+  /* Silhuetas do trilho e do dock: o tamanho dos reais, sem itens. */
+  .rail--ghost {
+    height: 17rem;
+  }
+
+  .dock--ghost {
+    width: 21rem;
+    max-width: 100%;
+    height: 54px;
+  }
+
+  .dock--segmented.dock--ghost {
+    width: 100%;
+    height: 52px;
+  }
+}

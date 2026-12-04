@@ -1,0 +1,131 @@
+/*
+ * A caixa dos campos: o `.gw-search` da referência (fundo marfim a 45%, raio 8, caret no acento),
+ * com a borda mais forte (docs/design-painel-administrativo.md, 0.10, C): a da referência
+ * (`--gw-line`, 1,4 : 1) reprovaria; a de mocha a 80% mede 3,4 a 3,8 : 1. No painel a caixa fica no
+ * próprio controle (`<input>`, `<select>`, `<textarea>`), e não no `div` de fora, para os quatro
+ * tipos de campo compartilharem uma receita sem mudar o JSX.
+ * Fica em `:where()` (especificidade zero): cada componente ajusta o que é só dele (padding da
+ * seta, altura do texto longo, largura do horário) sem depender da ordem dos arquivos.
+ */
+@layer components {
+  :where(.text-field__input, .select-field__select, .textarea-field__input, .time-field__select) {
+    min-height: var(--size-touch);
+    padding: 0 12px;
+    border: 1px solid var(--border-field);
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-search);
+    caret-color: var(--gw-accent);
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    line-height: 1.35;
+    transition:
+      border-color 0.22s var(--gw-ease),
+      background-color 0.22s var(--gw-ease);
+  }
+
+  /* 16 px com toque ou até 1050 px: abaixo disso o iOS dá zoom ao focar o campo. */
+  @media (pointer: coarse), (max-width: 65.625rem) {
+    :where(.text-field__input, .select-field__select, .textarea-field__input, .time-field__select) {
+      font-size: var(--gw-text-field);
+    }
+  }
+
+  :where(.text-field__input, .textarea-field__input)::placeholder {
+    color: var(--gw-placeholder);
+  }
+
+  @media (hover: hover) {
+    :where(
+      .text-field__input,
+      .select-field__select,
+      .textarea-field__input,
+      .time-field__select
+    ):hover:not(:disabled, [readonly]) {
+      border-color: var(--border-field-hover);
+    }
+  }
+
+  /* Foco: a borda e o anel de 2 px assumem o acento escuro, e o fundo clareia. */
+  :where(
+    .text-field__input,
+    .select-field__select,
+    .textarea-field__input,
+    .time-field__select
+  ):focus-visible {
+    border-color: var(--focus-ring);
+    background-color: var(--gw-field-focus);
+    outline-offset: var(--gw-focus-inset-field);
+  }
+
+  :where(.text-field__input, .textarea-field__input)[readonly] {
+    border-color: var(--border);
+    background-color: var(--gw-segment);
+    color: var(--text-muted);
+  }
+
+  :where(
+    .text-field__input,
+    .select-field__select,
+    .textarea-field__input,
+    .time-field__select
+  ):disabled {
+    border-style: dashed;
+    border-color: var(--border);
+    background-color: var(--gw-segment);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  /* Erro: borda de 2 px no tom de alerta; o ícone e o texto vêm do componente (nunca só a cor). */
+  :where(
+    .text-field__input,
+    .select-field__select,
+    .textarea-field__input,
+    .time-field__select
+  )[aria-invalid='true'] {
+    border: 2px solid var(--alert);
+  }
+
+  /* Opções do seletor nativo: marfim e tinta (a data nativa também sai escura). */
+  :where(.select-field__select, .time-field__select) {
+    color-scheme: inherit;
+  }
+
+  :where(.select-field__select, .time-field__select) option {
+    background-color: var(--gw-option);
+    color: var(--gw-ink);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :where(
+      .text-field__input,
+      .select-field__select,
+      .textarea-field__input,
+      .time-field__select
+    ) {
+      border-color: var(--border-strong);
+      background-color: var(--gw-fallback);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .text-field__input,
+      .select-field__select,
+      .textarea-field__input,
+      .time-field__select
+    ) {
+      border-color: ButtonText;
+      background: Field;
+    }
+
+    :where(
+      .text-field__input,
+      .select-field__select,
+      .textarea-field__input,
+      .time-field__select
+    ):focus-visible {
+      border-color: Highlight;
+    }
+  }
+}

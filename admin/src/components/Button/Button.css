@@ -1,0 +1,163 @@
+@layer components {
+  /*
+   * Botão do painel (docs/design-painel-administrativo.md, 0.10, B): a receita do `.gw-button` e do
+   * `.gw-reset` da referência, com alvo de 44 px. Sem arco girando, sem reflexo e sem brilho em
+   * repouso: o único movimento é o ícone de espera.
+   *
+   * - `primary`: a ação principal (uma por tela ou diálogo), mocha cheio.
+   * - `secondary` (padrão): contorno fino.
+   * - `alert`: ação destrutiva, contorno de 2 px no tom de alerta (a espessura e o verbo dizem
+   *   "destrutivo" sem depender da cor).
+   * - `ghost`: sem caixa, parece um link (rótulo sublinhado).
+   * - `icon`: círculo de 44 px só com o ícone (exige `aria-label`).
+   */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: var(--size-touch);
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--gw-radius-md);
+    background-color: transparent;
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition:
+      background-color 0.22s var(--gw-ease),
+      color 0.22s var(--gw-ease),
+      filter 0.22s var(--gw-ease);
+  }
+
+  .button__label {
+    display: inline-grid;
+  }
+
+  .button__icon {
+    flex: none;
+    width: var(--gw-icon-sm);
+    height: var(--gw-icon-sm);
+  }
+
+  /* ---------- Variantes ---------- */
+  .button--primary {
+    background-color: var(--gw-button);
+    color: var(--gw-button-ink);
+  }
+
+  .button--secondary {
+    border-color: var(--gw-outline);
+  }
+
+  .button--alert {
+    border-width: 2px;
+    border-color: var(--alert);
+    color: var(--alert);
+  }
+
+  .button--icon {
+    width: var(--size-touch);
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .button--icon .button__icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* Link: sem caixa, só o rótulo sublinhado; o alvo de 44 px vem da altura mínima. */
+  .button--ghost {
+    padding: 0 var(--space-3);
+    color: var(--accent);
+  }
+
+  .button--ghost .button__label {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /*
+   * Rótulo de espera: o botão ocupado troca o texto, e o texto original fica invisível, num
+   * pseudo-elemento sem altura, para a largura não mudar (`data-reserve`).
+   */
+  .button[aria-busy='true'] .button__label[data-reserve]::after {
+    content: attr(data-reserve);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  /* ---------- Estados ---------- */
+  @media (hover: hover) {
+    .button--primary:hover:not(:disabled) {
+      filter: brightness(1.13);
+    }
+
+    :is(.button--secondary, .button--alert, .button--icon):hover:not(:disabled) {
+      background-color: var(--gw-control-hover);
+    }
+
+    .button--ghost:hover:not(:disabled) {
+      color: var(--text);
+    }
+  }
+
+  .button--primary:active:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  :is(.button--secondary, .button--alert, .button--icon):active:not(:disabled) {
+    background-color: var(--gw-control-hover);
+  }
+
+  .button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* O botão ocupado mostra o ícone girando e o gerúndio: não parece "desligado". */
+  .button[aria-busy='true']:disabled {
+    cursor: progress;
+    opacity: 1;
+  }
+
+  /* Com "reduzir movimento" o ícone de espera fica parado. */
+  @media (prefers-reduced-motion: no-preference) {
+    .button__icon--spinning {
+      animation: button-loader-spin 700ms linear infinite;
+    }
+  }
+
+  @keyframes button-loader-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Mais contraste: contorno de 2 px em todos. */
+  @media (prefers-contrast: more) {
+    .button {
+      border-width: 2px;
+      border-color: var(--gw-ink);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+
+    .button--ghost {
+      border-color: transparent;
+      background: transparent;
+      color: LinkText;
+    }
+  }
+}

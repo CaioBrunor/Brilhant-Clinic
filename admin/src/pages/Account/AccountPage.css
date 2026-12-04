@@ -1,0 +1,51 @@
+@layer pages {
+  /* A página é a coluna de painéis de sempre; os cartões ficam numa grade de até duas colunas (grid.css, 16.3). */
+  .account-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .account-page > .notice {
+    width: 100%;
+  }
+
+  .account-page > .button {
+    justify-self: start;
+  }
+
+  /* Quatro cartões: duas colunas dão 2 + 2; três dariam 3 + 1 (um órfão). */
+  .account-page__cards {
+    --gw-card-cols: 2;
+  }
+
+  .account-page__details {
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .account-page__details dt {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .account-page__details dd {
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 30rem) {
+    .account-page__details {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Em tela larga os quatro dados cabem numa linha só. */
+  @media (min-width: 64rem) {
+    .account-page__details {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}

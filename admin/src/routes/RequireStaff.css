@@ -1,0 +1,16 @@
+@layer pages {
+  .require-staff {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: var(--page-pad);
+    background-color: var(--surface);
+  }
+
+  .require-staff__error {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    width: min(100%, 26rem);
+  }
+}

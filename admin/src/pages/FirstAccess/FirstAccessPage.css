@@ -1,0 +1,36 @@
+@layer pages {
+  .first-access__invalid-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--accent);
+  }
+
+  .first-access__loading {
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .first-access__rules-title {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .first-access__rules {
+    padding-inline-start: var(--space-5);
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .first-access__actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 30rem) {
+    .first-access__actions {
+      grid-template-columns: auto auto;
+      justify-content: start;
+    }
+  }
+}

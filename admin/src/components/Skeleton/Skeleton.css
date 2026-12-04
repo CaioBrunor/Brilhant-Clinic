@@ -1,0 +1,43 @@
+@layer components {
+  .skeleton {
+    display: block;
+    height: 1.25rem;
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-skeleton);
+    /* Invisível nos primeiros 150 ms, depois pulsa a 30 quadros por segundo. */
+    opacity: 0;
+    animation:
+      skeleton-show 0s linear 150ms forwards,
+      skeleton-pulse 1.4s steps(42) 150ms infinite alternate;
+  }
+
+  .skeleton--long {
+    width: 70%;
+  }
+
+  .skeleton--short {
+    width: 55%;
+  }
+
+  @keyframes skeleton-show {
+    to {
+      opacity: 0.6;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    from {
+      opacity: 0.6;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: skeleton-show 0s linear 150ms forwards;
+    }
+  }
+}

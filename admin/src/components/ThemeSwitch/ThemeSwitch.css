@@ -1,0 +1,396 @@
+@layer components {
+  /*
+   * Botão de tema (docs/design-painel-administrativo.md, 17.6): o `cinematic-theme-switcher` do usuário
+   * (trilho em pílula de 104 x 64, polegar de 44, mola, partículas, relevo neumórfico) na escala de 0,656,
+   * em CSS puro. As medidas vêm dos tokens `--gw-switch-*`; as cores, da rampa champagne e mocha no lugar
+   * da ardósia do original. O botão tem 44 px de altura (alvo de toque); o trilho desenhado fica no centro.
+   */
+  .theme-switch {
+    /* Rampa local: o meio do degradê claro, as duas sombras internas e o preto das sombras escuras. */
+    --ts-mid: color-mix(in srgb, var(--color-champagne) 62%, var(--color-mocha));
+    --ts-a: color-mix(in srgb, var(--color-mocha) 55%, var(--color-champagne));
+    --ts-b: var(--color-mocha);
+    --ts-void: var(--color-espresso-950);
+    --ts-lo: var(--color-mocha);
+    --ts-hi: color-mix(in srgb, var(--color-mocha) 78%, var(--color-champagne));
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--gw-switch-w);
+    height: var(--size-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .theme-switch:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Trilho ---------- */
+  .theme-switch__track {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--gw-switch-w);
+    height: var(--gw-switch-h);
+    border: 1px solid color-mix(in srgb, var(--ts-mid) 60%, transparent);
+    border-radius: var(--radius-pill);
+    background: radial-gradient(
+      ellipse at top left,
+      var(--color-ivory) 0%,
+      var(--color-champagne-100) 40%,
+      var(--ts-mid) 100%
+    );
+    box-shadow:
+      inset 3px 3px 8px color-mix(in srgb, var(--ts-a) 50%, transparent),
+      inset -3px -3px 8px var(--color-ivory),
+      inset 5px 5px 10px color-mix(in srgb, var(--ts-b) 30%, transparent),
+      inset -5px -5px 10px color-mix(in srgb, var(--color-ivory) 90%, transparent),
+      inset 0 1px 3px color-mix(in srgb, var(--ts-a) 40%, transparent),
+      inset 0 -1px 3px var(--color-ivory),
+      inset 0 0 13px color-mix(in srgb, var(--ts-mid) 30%, transparent),
+      0 1px 1px var(--color-ivory),
+      0 1px 3px color-mix(in srgb, var(--color-espresso-900) 10%, transparent),
+      0 5px 10px color-mix(in srgb, var(--color-espresso-900) 8%, transparent),
+      0 10px 21px color-mix(in srgb, var(--color-espresso-900) 6%, transparent),
+      0 16px 31px color-mix(in srgb, var(--color-espresso-900) 4%, transparent);
+    /* Os degradês não interpolam e trocam na hora, como no original. */
+    transition:
+      background-color 0.3s,
+      border-color 0.3s,
+      box-shadow 0.3s,
+      transform 0.1s;
+  }
+
+  html[data-theme='dark'] .theme-switch__track {
+    border-color: color-mix(in srgb, var(--color-mocha) 60%, transparent);
+    background: radial-gradient(
+      ellipse at top left,
+      var(--color-mocha-700) 0%,
+      var(--color-espresso-800) 40%,
+      var(--color-espresso-950) 100%
+    );
+    box-shadow:
+      inset 3px 3px 8px color-mix(in srgb, var(--ts-void) 90%, transparent),
+      inset -3px -3px 8px color-mix(in srgb, var(--ts-lo) 40%, transparent),
+      inset 5px 5px 10px color-mix(in srgb, var(--ts-void) 70%, transparent),
+      inset -5px -5px 10px color-mix(in srgb, var(--ts-hi) 20%, transparent),
+      inset 0 1px 3px var(--ts-void),
+      inset 0 -1px 3px color-mix(in srgb, var(--ts-lo) 40%, transparent),
+      inset 0 0 13px color-mix(in srgb, var(--ts-void) 60%, transparent),
+      0 1px 1px color-mix(in srgb, var(--color-champagne-100) 5%, transparent),
+      0 1px 3px color-mix(in srgb, var(--ts-void) 40%, transparent),
+      0 5px 10px color-mix(in srgb, var(--ts-void) 40%, transparent),
+      0 10px 21px color-mix(in srgb, var(--ts-void) 30%, transparent),
+      0 16px 31px color-mix(in srgb, var(--ts-void) 20%, transparent);
+  }
+
+  .theme-switch:active .theme-switch__track {
+    transform: scale(0.98);
+  }
+
+  /* Sulco interno, brilho e luz interna: três camadas só de relevo. */
+  .theme-switch__groove,
+  .theme-switch__sheen,
+  .theme-switch__glow {
+    position: absolute;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .theme-switch__groove {
+    inset: 2px;
+    box-shadow:
+      inset 0 1px 4px color-mix(in srgb, var(--ts-b) 40%, transparent),
+      inset 0 -1px 2px color-mix(in srgb, var(--color-ivory) 80%, transparent);
+  }
+
+  html[data-theme='dark'] .theme-switch__groove {
+    box-shadow:
+      inset 0 1px 4px color-mix(in srgb, var(--ts-void) 90%, transparent),
+      inset 0 -1px 2px color-mix(in srgb, var(--ts-lo) 30%, transparent);
+  }
+
+  .theme-switch__sheen {
+    inset: 0;
+    background:
+      radial-gradient(ellipse at top, color-mix(in srgb, var(--color-ivory) 80%, transparent) 0%, transparent 50%),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-ivory) 70%, transparent) 0%,
+        transparent 30%,
+        transparent 70%,
+        color-mix(in srgb, var(--ts-a) 15%, transparent) 100%
+      );
+    mix-blend-mode: overlay;
+  }
+
+  html[data-theme='dark'] .theme-switch__sheen {
+    background:
+      radial-gradient(ellipse at top, color-mix(in srgb, var(--ts-lo) 15%, transparent) 0%, transparent 50%),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ts-lo) 20%, transparent) 0%,
+        transparent 30%,
+        transparent 70%,
+        color-mix(in srgb, var(--ts-void) 30%, transparent) 100%
+      );
+  }
+
+  .theme-switch__glow {
+    inset: 0;
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--ts-a) 20%, transparent);
+  }
+
+  html[data-theme='dark'] .theme-switch__glow {
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--ts-void) 50%, transparent);
+  }
+
+  /* ---------- Ícones do trilho: o Sol à esquerda e a Lua à direita; o polegar cobre o do tema atual ---------- */
+  .theme-switch__icons {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: calc(var(--gw-switch-pad) + (var(--gw-switch-thumb) - var(--gw-switch-icon)) / 2);
+  }
+
+  .theme-switch__rail-icon {
+    width: var(--gw-switch-icon);
+    height: var(--gw-switch-icon);
+  }
+
+  .theme-switch__rail-icon--sun {
+    color: var(--gw-accent-ink);
+  }
+
+  .theme-switch__rail-icon--moon {
+    color: var(--ts-b);
+  }
+
+  html[data-theme='dark'] .theme-switch__rail-icon {
+    color: var(--color-champagne-100);
+  }
+
+  /* ---------- Polegar ---------- */
+  .theme-switch__thumb {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--gw-switch-pad);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--gw-switch-thumb);
+    height: var(--gw-switch-thumb);
+    margin-block: auto;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-ivory) 90%, transparent);
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--color-ivory) 0%, var(--color-ivory) 50%, var(--color-champagne-100) 100%);
+    box-shadow:
+      inset 1px 1px 3px color-mix(in srgb, var(--ts-mid) 30%, transparent),
+      inset -1px -1px 3px var(--color-ivory),
+      inset 0 1px 1px var(--color-ivory),
+      0 1px 1px var(--color-ivory),
+      0 5px 21px color-mix(in srgb, var(--color-espresso-900) 18%, transparent),
+      0 3px 8px color-mix(in srgb, var(--color-espresso-900) 12%, transparent),
+      0 1px 3px color-mix(in srgb, var(--color-espresso-900) 8%, transparent);
+    /* A mola do original (rigidez 300, amortecimento 20): passa 10% do curso e assenta em 0,34 s. */
+    transition:
+      transform 0.6s linear(0, 0.26, 0.686, 0.982, 1.099, 1.098, 1.054, 1.014, 0.993, 0.988, 0.992, 0.997, 1),
+      background-color 0.3s,
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  @supports not (transition-timing-function: linear(0, 1)) {
+    .theme-switch__thumb {
+      transition-property: transform, background-color, border-color, box-shadow;
+      transition-duration: 0.5s, 0.3s, 0.3s, 0.3s;
+      transition-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1), ease, ease, ease;
+    }
+  }
+
+  .theme-switch[aria-checked='true'] .theme-switch__thumb {
+    transform: translateX(var(--gw-switch-travel));
+  }
+
+  html[data-theme='dark'] .theme-switch__thumb {
+    border-color: color-mix(in srgb, var(--color-champagne) 30%, transparent);
+    background: linear-gradient(145deg, var(--ts-hi) 0%, var(--color-mocha) 50%, var(--color-mocha-700) 100%);
+    box-shadow:
+      inset 1px 1px 3px color-mix(in srgb, var(--ts-hi) 40%, transparent),
+      inset -1px -1px 3px color-mix(in srgb, var(--ts-void) 80%, transparent),
+      inset 0 1px 1px color-mix(in srgb, var(--color-champagne-100) 15%, transparent),
+      0 1px 1px color-mix(in srgb, var(--color-champagne-100) 10%, transparent),
+      0 5px 21px color-mix(in srgb, var(--ts-void) 60%, transparent),
+      0 3px 8px color-mix(in srgb, var(--ts-void) 50%, transparent),
+      0 1px 3px color-mix(in srgb, var(--ts-void) 40%, transparent);
+  }
+
+  .theme-switch__thumb-sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-ivory) 40%, transparent) 0%,
+      transparent 40%,
+      color-mix(in srgb, var(--ts-void) 10%, transparent) 100%
+    );
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  .theme-switch__thumb-icon {
+    position: relative;
+    width: var(--gw-switch-icon);
+    height: var(--gw-switch-icon);
+    color: var(--gw-accent);
+  }
+
+  html[data-theme='dark'] .theme-switch__thumb-icon {
+    color: var(--color-champagne);
+  }
+
+  /* ---------- Partículas: três círculos que crescem e somem dentro do polegar ---------- */
+  .theme-switch__burst {
+    --ts-spark: color-mix(in srgb, var(--color-amber) 70%, transparent);
+    --ts-grow: 8;
+
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  html[data-theme='dark'] .theme-switch__burst {
+    --ts-spark: color-mix(in srgb, var(--color-champagne) 50%, transparent);
+    --ts-grow: 6;
+  }
+
+  .theme-switch__spark {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--ts-spark) 0%, transparent 100%);
+    opacity: 0;
+    animation: ts-spark var(--ts-dur) ease-out var(--ts-delay) both;
+  }
+
+  .theme-switch__spark:nth-child(1) {
+    --ts-delay: 0s;
+    --ts-dur: 0.6s;
+  }
+
+  .theme-switch__spark:nth-child(2) {
+    --ts-delay: 0.1s;
+    --ts-dur: 0.7s;
+  }
+
+  .theme-switch__spark:nth-child(3) {
+    --ts-delay: 0.2s;
+    --ts-dur: 0.8s;
+  }
+
+  /* No escuro, as três levam 0,5 s. */
+  html[data-theme='dark'] .theme-switch__spark {
+    --ts-dur: 0.5s;
+  }
+
+  /* O grão: o ruído do original (feTurbulence, frequência 0,9, 4 oitavas) sobre cada partícula. */
+  .theme-switch__spark::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    opacity: 0.4;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @keyframes ts-spark {
+    0% {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    50% {
+      opacity: 1;
+    }
+
+    100% {
+      transform: scale(var(--ts-grow));
+      opacity: 0;
+    }
+  }
+
+  /* Movimento reduzido: sem mola, sem partículas, sem o encolher ao pressionar e sem transição de cor. */
+  @media (prefers-reduced-motion: reduce) {
+    .theme-switch__track,
+    .theme-switch__thumb {
+      transition: none;
+    }
+
+    .theme-switch:active .theme-switch__track {
+      transform: none;
+    }
+
+    .theme-switch__burst {
+      display: none;
+    }
+  }
+
+  /* Contraste forçado: o trilho em Canvas com borda, o polegar em CanvasText, sem relevo nem partículas. */
+  @media (forced-colors: active) {
+    .theme-switch__track {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+      forced-color-adjust: none;
+    }
+
+    html[data-theme='dark'] .theme-switch__track {
+      border-color: CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+
+    .theme-switch__groove,
+    .theme-switch__sheen,
+    .theme-switch__glow,
+    .theme-switch__thumb-sheen,
+    .theme-switch__burst {
+      display: none;
+    }
+
+    .theme-switch__thumb,
+    html[data-theme='dark'] .theme-switch__thumb {
+      border-color: CanvasText;
+      background: CanvasText;
+      box-shadow: none;
+    }
+
+    .theme-switch__rail-icon,
+    html[data-theme='dark'] .theme-switch__rail-icon {
+      color: CanvasText;
+    }
+
+    .theme-switch__thumb-icon,
+    html[data-theme='dark'] .theme-switch__thumb-icon {
+      color: Canvas;
+    }
+
+    .theme-switch:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+@layer components {
+  /* Rolar na vertical continua rolando a página; arrastar na horizontal escolhe o dia ou o mês. */
+  .chart-plot {
+    min-inline-size: 0;
+    border-radius: var(--gw-radius-lg);
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+}

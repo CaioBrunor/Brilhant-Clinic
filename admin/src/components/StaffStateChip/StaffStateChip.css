@@ -1,0 +1,43 @@
+@layer components {
+  /* Pílula de estado: o texto é sempre --text; a cor só vai na borda. */
+  .staff-state-chip {
+    /* Não são estados de horário: sem verde nem cinza (0.10, E). */
+    --chip-color: var(--border-strong);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gw-gap-sm);
+    min-height: 1.75rem;
+    padding: 2px 10px 2px 8px;
+    border: 1px solid var(--chip-color);
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-icon-surface);
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+  }
+
+  .staff-state-chip[data-state='PENDING_SETUP'] {
+    --chip-color: var(--status-pending);
+
+    border-style: dashed;
+  }
+
+  .staff-state-chip[data-state='DISABLED'] {
+    border-style: dashed;
+  }
+
+  @media (prefers-contrast: more) {
+    .staff-state-chip {
+      border-width: 2px;
+      border-color: var(--gw-ink);
+    }
+  }
+
+  .staff-state-chip__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+}

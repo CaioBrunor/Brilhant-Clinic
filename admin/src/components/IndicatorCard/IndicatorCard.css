@@ -1,0 +1,105 @@
+@layer components {
+  .indicator-card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--gw-panel-pad);
+  }
+
+  /* O rótulo do painel: a linha pequena acima do número. */
+  .indicator-card__title {
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--text-muted);
+  }
+
+  .indicator-card__value {
+    max-width: none;
+    /* A largura do cartão manda (`cqi`); o maior valor esperado, "R$ 999.999,99", cabe. */
+    font-size: var(--gw-text-display);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+    color: var(--heading);
+    white-space: nowrap;
+  }
+
+  .indicator-card__phrase {
+    max-width: 65ch;
+    font-size: var(--gw-text-sm);
+    color: var(--text-muted);
+  }
+
+  .indicator-card__detail {
+    max-width: 65ch;
+    font-size: var(--gw-text-md);
+    color: var(--text);
+  }
+
+  .indicator-card__note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: 65ch;
+    font-size: var(--gw-text-md);
+    color: var(--text);
+  }
+
+  .indicator-card__note-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15em;
+    color: var(--alert);
+  }
+
+  .indicator-card__list-block {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+  }
+
+  /* O botão "Mostrar todos" alinha o texto dele com o das linhas (o recuo do botão fica para fora). */
+  .indicator-card__list-block .button {
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+
+  .indicator-card__list {
+    display: grid;
+    gap: var(--space-1);
+    width: 100%;
+    margin: 0;
+    font-size: var(--gw-text-md);
+  }
+
+  .indicator-card__row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .indicator-card__row dt {
+    overflow-wrap: anywhere;
+  }
+
+  .indicator-card__row dd {
+    margin: 0;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* O filete e o mês anterior encostam no fim: as linhas "Em outubro" ficam alinhadas na grade. */
+  .indicator-card__previous {
+    max-width: none;
+    margin-top: auto;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--gw-line);
+    font-size: var(--gw-text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+}

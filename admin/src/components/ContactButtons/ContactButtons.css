@@ -1,0 +1,18 @@
+@layer components {
+  .contact-buttons {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .contact-buttons__phone {
+    font-size: var(--gw-text-base);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+  }
+
+  .contact-buttons__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}

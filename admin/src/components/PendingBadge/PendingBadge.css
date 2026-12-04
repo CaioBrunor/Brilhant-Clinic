@@ -1,0 +1,29 @@
+@layer components {
+  /*
+   * Contador de pendências (docs/design-painel-administrativo.md, 0.9): pílula de 18 px no acento
+   * com o texto de `--gw-on-accent` (marfim no claro, 5,5 : 1; espresso no escuro, 6,7 : 1) e um anel de 2 px da cor do vidro, que a separa do que está atrás.
+   * O número é o que conta; o fundo é só o acento.
+   */
+  .pending-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding-inline: 5px;
+    border-radius: var(--radius-pill);
+    background-color: var(--gw-accent);
+    box-shadow: 0 0 0 2px var(--gw-ring-gap);
+    color: var(--gw-on-accent);
+    font-size: var(--gw-text-micro);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
+  @media (forced-colors: active) {
+    .pending-badge {
+      border: 1px solid CanvasText;
+    }
+  }
+}

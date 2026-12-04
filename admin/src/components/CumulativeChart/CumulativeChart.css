@@ -1,0 +1,24 @@
+@layer components {
+  /*
+   * Só o lucro tem área: diz de que lado do zero ele está sem depender da cor. O preenchimento é o
+   * degradê do `<defs>` (cor do acento a 23% na linha, transparente no zero), que vai no atributo
+   * `fill`; o `stop-opacity` zero mantém a cor e só apaga o alfa (sem escurecer o meio do degradê).
+   */
+  .cumulative-chart__wash {
+    stroke: none;
+  }
+
+  .cumulative-chart__stop {
+    stop-color: var(--chart-profit-wash);
+  }
+
+  .cumulative-chart__stop--zero {
+    stop-opacity: 0;
+  }
+
+  @media (forced-colors: active) {
+    .cumulative-chart__wash {
+      fill: none;
+    }
+  }
+}

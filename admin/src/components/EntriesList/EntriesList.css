@@ -1,0 +1,127 @@
+@layer components {
+  .entries-list__table {
+    width: 100%;
+    /* Separadas: com `collapse` a o raio do painel não acompanharia a borda. */
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    overflow: hidden;
+    font-size: var(--gw-text-md);
+  }
+
+  .entries-list__col-date {
+    width: 6rem;
+  }
+
+  .entries-list__col-kind {
+    width: 8rem;
+  }
+
+  .entries-list__col-amount {
+    width: 9rem;
+  }
+
+  .entries-list__col-actions {
+    width: 17rem;
+  }
+
+  .entries-list__table th {
+    padding: 11px var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    text-align: start;
+  }
+
+  .entries-list__table td {
+    padding: 11px var(--space-3);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  /* A primeira e a última coluna respiram como o resto do painel. */
+  .entries-list__table :is(th, td):first-child {
+    padding-inline-start: var(--gw-panel-pad);
+  }
+
+  .entries-list__table :is(th, td):last-child {
+    padding-inline-end: var(--gw-panel-pad);
+  }
+
+  .entries-list__table tr + tr td {
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  /* O valor vai à direita, em algarismos tabulares, sem quebrar o "R$" do número. */
+  .entries-list__table th.entries-list__amount,
+  .entries-list__table td.entries-list__amount {
+    text-align: end;
+  }
+
+  .entries-list__amount {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .entries-list__date {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .entries-list__label {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .entries-list__meta {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .entries-list__tag {
+    display: inline-block;
+    margin-block-start: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .entries-list__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Celular: data e tipo em cima, descrição e valor no meio, ações embaixo. */
+  .entries-list__rows {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .entries-list__row {
+    display: grid;
+    gap: var(--space-2);
+    max-width: none;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .entries-list__top,
+  .entries-list__middle {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .entries-list__description {
+    min-width: 0;
+    max-width: none;
+    font-size: var(--gw-text-md);
+  }
+}

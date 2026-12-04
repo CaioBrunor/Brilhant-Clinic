@@ -1,0 +1,35 @@
+@layer components {
+  .invite-link {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .invite-link > * {
+    max-width: 100%;
+  }
+
+  .invite-link .text-field,
+  .invite-link .notice {
+    width: 100%;
+  }
+
+  .invite-link__person,
+  .invite-link__valid {
+    max-width: none;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .invite-link__copy {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+  }
+
+  .invite-link__feedback {
+    min-height: 1.25rem;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+}

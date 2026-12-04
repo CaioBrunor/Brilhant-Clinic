@@ -1,0 +1,7 @@
+@layer pages {
+  /* "Usar código de recuperação": ação terciária, alinhada ao texto do formulário. */
+  .login__switch {
+    justify-self: start;
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+}

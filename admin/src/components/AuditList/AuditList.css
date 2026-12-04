@@ -1,0 +1,81 @@
+@layer components {
+  .audit-list__table {
+    width: 100%;
+    /* Separadas: com `collapse` a o raio do painel não acompanharia a borda. */
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    overflow: hidden;
+    font-size: var(--gw-text-md);
+  }
+
+  .audit-list__col-when {
+    width: 12rem;
+  }
+
+  .audit-list__col-who {
+    width: 12rem;
+  }
+
+  .audit-list__table th {
+    padding: 11px var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    text-align: start;
+  }
+
+  .audit-list__table td {
+    padding: 11px var(--space-3);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  /* A primeira e a última coluna respiram como o resto do painel. */
+  .audit-list__table :is(th, td):first-child {
+    padding-inline-start: var(--gw-panel-pad);
+  }
+
+  .audit-list__table :is(th, td):last-child {
+    padding-inline-end: var(--gw-panel-pad);
+  }
+
+  .audit-list__table tr + tr td {
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .audit-list__when {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .audit-list__action {
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Celular: uma linha por ação. */
+  .audit-list__rows {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .audit-list__row {
+    display: grid;
+    gap: var(--space-1);
+    max-width: none;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .audit-list__row p {
+    max-width: none;
+  }
+
+  .audit-list__meta {
+    font-size: var(--gw-text-sm);
+    color: var(--text-muted);
+  }
+
+  .audit-list__detail {
+    font-size: var(--gw-text-md);
+  }
+}

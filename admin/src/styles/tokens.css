@@ -1,0 +1,507 @@
+/*
+ * Tokens do painel administrativo. O núcleo (marca, tipografia, espaçamento, raios, sombras,
+ * movimento) é copiado de frontend/src/styles/tokens.css com os mesmos valores:
+ * src/styles/tokens.test.js falha se algum divergir.
+ * Documentação: docs/design-painel-administrativo.md
+ */
+@layer tokens {
+  :root {
+    /* ---------- Marca (CLAUDE.md, seção 2) ---------- */
+    --color-mocha: #5b4632;
+    --color-amber: #c8792c;
+    --color-champagne: #f4d9a0;
+    --color-emerald: #2ecc71;
+    --color-gray: #808080;
+
+    /* ---------- Tons derivados usados no painel ---------- */
+    --color-espresso-950: #120c07;
+    --color-espresso-900: #1a120b;
+    --color-espresso-800: #241910;
+    --color-mocha-700: #3d2e20;
+    --color-champagne-100: #fcf1da;
+    --color-ivory: #fff7e8;
+    /* Botão em pílula (recheio, pontinhos, arco e brilho) */
+    --color-gold-light: #f3dfb0;
+    --color-gold: #d9a85e;
+
+    /* ---------- Tipografia ---------- */
+    --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, 'Playfair Display', Georgia, serif;
+    --font-body:
+      'Montserrat Variable', Montserrat, 'Avenir Next', 'Century Gothic', 'Segoe UI', system-ui,
+      sans-serif;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-md: 1.0625rem;
+    --text-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+    --text-xl: clamp(1.375rem, 1.2rem + 0.75vw, 1.75rem);
+    /* Título das telas (h1): 28 a 36 px, como as páginas da área do paciente. */
+    --text-page-title: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+    --leading-heading: 1.14;
+    --leading-snug: 1.35;
+    --leading-body: 1.62;
+    --tracking-display: -0.012em;
+    /* Só nos botões. */
+    --tracking-label: 0.2em;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    /* ---------- Espaçamento (base de 4 px) ---------- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+
+    /* ---------- Tamanhos ---------- */
+    --size-touch: 2.75rem;
+    --size-icon: 1.25rem;
+
+    /*
+     * Breakpoints. Variáveis CSS não funcionam dentro de @media, então as media queries
+     * repetem estes valores: sm 30rem · md 48rem · lg 64rem · xl 80rem.
+     */
+    --breakpoint-sm: 30rem;
+    --breakpoint-md: 48rem;
+    --breakpoint-lg: 64rem;
+    --breakpoint-xl: 80rem;
+
+    /* ---------- Raios ---------- */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.875rem;
+    --radius-lg: 1.375rem;
+    --radius-xl: 2rem;
+    --radius-pill: 999px;
+
+    /* ---------- Sombras (tingidas de café) ---------- */
+    --shadow-sm: 0 1px 2px rgb(18 12 7 / 0.28);
+    --shadow-lg: 0 34px 70px -28px rgb(18 12 7 / 0.7);
+
+    /* ---------- Vidro (glass.css do site: preto translúcido, borda branca fina, sombra grande) ---------- */
+    --glass-fill: rgb(0 0 0 / 0.2);
+    /* Barra de abas e barra do dia: cobrem o que rola por baixo. */
+    --glass-fill-strong: rgb(0 0 0 / 0.5);
+    /* Campo somente leitura ou desabilitado. */
+    --glass-fill-dim: rgb(0 0 0 / 0.1);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --glass-divider: rgb(255 255 255 / 0.2);
+    --glass-hover-soft: rgb(255 255 255 / 0.1);
+    --glass-blur: 24px;
+    --glass-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    --radius-glass: 1.5rem;
+    /* Seleção: segmento marcado (como a nota 0 a 10 do site). */
+    --gradient-day: linear-gradient(to bottom right, var(--color-amber), var(--color-champagne));
+
+    /* ---------- Movimento ---------- */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --duration-fast: 140ms;
+    --duration-base: 260ms;
+
+    /*
+     * ---------- Só do painel: estados (a borda do chip leva a cor; texto e ícone são --text) ----------
+     * Pele "vidro" (docs/design-painel-administrativo.md, 0.6 e 0.10, E): tons escurecidos para
+     * passar de 3 : 1 sobre o vidro claro. Verde só em "Confirmada"; cinza só em estados de agenda.
+     */
+    --status-pending: color-mix(in srgb, var(--color-amber) 68%, var(--color-espresso-900));
+    --status-confirmed: color-mix(in srgb, var(--color-emerald) 55%, var(--color-espresso-900));
+    --status-inactive: color-mix(in srgb, var(--color-gray) 70%, var(--color-espresso-900));
+    /* Faixa de bloqueio: listras em cinza (indisponível) */
+    --hatch-strong: 20%;
+    --hatch-soft: 8%;
+
+    /* ---------- Só do painel: gráficos de Vendas (0.11); o teste só aceita var() e color-mix ---------- */
+    --chart-revenue: var(--color-mocha);
+    --chart-expense: var(--color-espresso-900);
+    --chart-profit: color-mix(in srgb, var(--color-amber) 68%, var(--color-espresso-900));
+    --chart-profit-wash: color-mix(in srgb, var(--chart-profit) 23%, transparent);
+    --chart-grid: color-mix(in srgb, var(--color-espresso-900) 11%, transparent);
+    --chart-baseline: color-mix(in srgb, var(--color-mocha) 85%, transparent);
+    --chart-band: color-mix(in srgb, var(--color-mocha) 8%, transparent);
+    --chart-ring: var(--color-ivory);
+
+    /* Fundo escurecido atrás de diálogo e folha, sem desfoque. */
+    --scrim: color-mix(in srgb, var(--color-espresso-900) 42%, transparent);
+
+    /* ---------- Só do painel: layout ---------- */
+    --content-max: 80rem;
+    --page-pad: clamp(1rem, 0.5rem + 2vw, 2rem);
+    --sheet-width: 28rem;
+    --dialog-width: 28rem;
+    --row-min: 3.5rem;
+    --kpi-min: 18rem;
+
+    /*
+     * Camadas, com nomes próprios (`--layer-*`): o site já tem `--z-nav`, `--z-notice` e
+     * `--z-skip-link` com outros valores, e o teste de igualdade exige que um nome
+     * compartilhado tenha o mesmo valor nos dois arquivos. Diálogos e folhas usam <dialog>
+     * modal e já ficam no topo.
+     */
+    --layer-nav: 20;
+    --layer-banner: 40;
+    --layer-skip-link: 100;
+  }
+
+  /* Celular: desfoque menor, por custo na GPU (igual ao site). O teste lê só o primeiro bloco :root. */
+  @media (max-width: 47.9375rem) {
+    :root {
+      --glass-blur: 16px;
+    }
+  }
+
+  /*
+   * Superfícies: cada raiz declara `data-surface` e os componentes leem só os tokens
+   * semânticos abaixo, sem saber em que fundo estão. Os três nomes resolvem para o mesmo
+   * conjunto escuro (o do `[data-surface='dark']` do site); o que muda é o que cada um pinta
+   * atrás (layout.css e glass.css).
+   */
+  [data-surface='work'],
+  [data-surface='nav'],
+  [data-surface='brand'] {
+    --surface: var(--color-espresso-900);
+    --text: var(--color-ivory);
+    --text-muted: rgb(255 247 232 / 0.76);
+    --heading: var(--color-champagne);
+    --accent: var(--color-champagne);
+    /* Âmbar claro (sem vermelho na paleta): erro e ação destrutiva, sempre com ícone e texto. */
+    --alert: color-mix(in srgb, var(--color-amber) 60%, var(--color-ivory));
+    --border: rgb(244 217 160 / 0.2);
+    --border-strong: rgb(244 217 160 / 0.6);
+    /* O site usa marfim a 24% na borda do campo: 2,0 : 1, abaixo dos 3 : 1 exigidos. */
+    --border-field: color-mix(in srgb, var(--color-ivory) 50%, transparent);
+    --border-field-hover: color-mix(in srgb, var(--color-ivory) 72%, transparent);
+    --focus-ring: var(--color-champagne);
+    --button-ink: var(--color-espresso-900);
+
+    color-scheme: dark;
+  }
+
+  /*
+   * Pele "vidro" (docs/design-painel-administrativo.md, seção 0): uma só aparência, clara e
+   * quente. Os componentes leem estes tokens e os nomes semânticos do fim do bloco (`--surface`,
+   * `--text`...). O bloco `work/nav/brand` acima fica só porque `tokens.test.js` o compara com o
+   * site (dúvida D10).
+   */
+  [data-surface='glass'] {
+    /* Material: fixo, os padrões da referência (não há controle para mudar) */
+    --gw-blur: 22px;
+    --gw-dock-blur: 20px;
+    --gw-opacity: 0.3;
+    --gw-saturation: 1.2;
+    --gw-edge: 0.6;
+    --gw-tint: var(--color-champagne);
+    --gw-tint-amount: 12%;
+
+    /* Tinta e acento */
+    --gw-ink: var(--color-espresso-900);
+    --gw-muted: var(--color-mocha);
+    --gw-accent: color-mix(in srgb, var(--color-amber) 68%, var(--color-espresso-900));
+    --gw-accent-ink: color-mix(in srgb, var(--color-amber) 50%, var(--color-espresso-900));
+    --gw-line: color-mix(in srgb, var(--color-mocha) 24%, transparent);
+    --gw-line-strong: color-mix(in srgb, var(--color-mocha) 80%, transparent);
+
+    /* Fundo e superfícies */
+    --gw-background: color-mix(in srgb, var(--color-champagne) 78%, var(--color-mocha));
+    --gw-shade: color-mix(in srgb, var(--color-ivory) 10%, transparent);
+    /* Manchas de luz do fundo (layout.css e AuthShell.css); o tema escuro as enfraquece */
+    --gw-spot-1: color-mix(in srgb, var(--color-amber) 30%, transparent);
+    --gw-spot-2: color-mix(in srgb, var(--color-gold-light) 55%, transparent);
+    --gw-spot-3: color-mix(in srgb, var(--color-amber) 20%, transparent);
+    --gw-spot-4: color-mix(in srgb, var(--color-champagne-100) 45%, transparent);
+    --gw-surface: var(--color-ivory);
+    --gw-panel: var(--color-ivory);
+    --gw-fallback: var(--color-champagne-100);
+    --gw-highlight: var(--color-ivory);
+    /* Anel de 2 px que separa o contador e o avatar atual do vidro */
+    --gw-ring-gap: var(--gw-highlight);
+    --gw-strong-edge: color-mix(in srgb, var(--color-ivory) 60%, transparent);
+    --gw-popover: color-mix(in srgb, var(--color-ivory) 94%, transparent);
+
+    /* Marca */
+    --gw-brand: var(--color-mocha);
+    --gw-brand-ink: var(--color-ivory);
+    --gw-button: var(--color-mocha);
+    --gw-button-ink: var(--color-ivory);
+    --gw-on-accent: var(--gw-brand-ink);
+    --gw-toast: var(--color-mocha);
+    --gw-toast-ink: var(--color-ivory);
+    --gw-toast-icon: var(--color-champagne);
+    --gw-avatar: var(--color-champagne-100);
+
+    /* Peças */
+    --gw-rail-active: color-mix(in srgb, var(--color-ivory) 75%, transparent);
+    --gw-dock: color-mix(in srgb, var(--color-ivory) 70%, transparent);
+    --gw-dock-active: var(--color-ivory);
+    --gw-dock-ink: var(--color-espresso-900);
+    --gw-mobile-dock: color-mix(in srgb, var(--color-ivory) 55%, transparent);
+    --gw-segment: color-mix(in srgb, var(--color-mocha) 10%, transparent);
+    --gw-segment-active: color-mix(in srgb, var(--color-ivory) 88%, transparent);
+    --gw-icon-surface: color-mix(in srgb, var(--color-champagne) 45%, transparent);
+    --gw-accent-surface: color-mix(in srgb, var(--gw-accent) 15%, var(--color-ivory));
+    --gw-search: color-mix(in srgb, var(--color-ivory) 45%, transparent);
+    --gw-hover: color-mix(in srgb, var(--color-mocha) 9%, transparent);
+    --gw-dock-hover: color-mix(in srgb, var(--color-mocha) 10%, transparent);
+    --gw-control-hover: color-mix(in srgb, var(--color-mocha) 12%, transparent);
+    --gw-selection: color-mix(in srgb, var(--gw-accent) 35%, transparent);
+    --gw-outline: color-mix(in srgb, var(--color-mocha) 40%, transparent);
+    --gw-placeholder: color-mix(in srgb, var(--color-mocha) 85%, transparent);
+    --gw-field-focus: color-mix(in srgb, var(--color-ivory) 70%, transparent);
+    --gw-option: var(--color-ivory);
+    --gw-skeleton: color-mix(in srgb, var(--color-mocha) 10%, transparent);
+
+    /* Sombras (as proporções da referência, com o café no lugar do verde) */
+    --gw-shadow: color-mix(in srgb, var(--color-espresso-900) 18%, transparent);
+    --gw-panel-shadow: color-mix(in srgb, var(--color-espresso-900) 16%, transparent);
+    --gw-soft-shadow: color-mix(in srgb, var(--color-espresso-900) 7%, transparent);
+    --gw-segment-shadow: color-mix(in srgb, var(--color-espresso-900) 6%, transparent);
+    --gw-dock-shadow: color-mix(in srgb, var(--color-espresso-900) 7%, transparent);
+    --gw-popover-shadow: color-mix(in srgb, var(--color-espresso-900) 20%, transparent);
+    --gw-toast-shadow: color-mix(in srgb, var(--color-espresso-900) 13%, transparent);
+
+    /* Tipografia (0.7): fonte do sistema, como a referência */
+    --gw-font: 'Segoe UI', system-ui, Arial, sans-serif;
+    --gw-text-micro: 0.6875rem;
+    --gw-text-sm: 0.75rem;
+    --gw-text-md: 0.8125rem;
+    --gw-text-base: 0.875rem;
+    --gw-text-field: 1rem;
+    --gw-text-dialog: 1.0625rem;
+    /* Valor da leitura do gráfico: 21 px; 19 px até 1050 px e 22 px até 700 px (nos @media abaixo) */
+    --gw-text-stat: 1.3125rem;
+    --gw-text-title: clamp(1.4375rem, 2.3vw, 1.9375rem);
+    --gw-text-display: clamp(1.75rem, 9cqi, 2.6875rem);
+    --gw-tracking: -0.012em;
+    --gw-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+
+    /* Raios das peças (0.5 e 0.10); o do painel e o da área principal mudam por largura (abaixo) */
+    --gw-radius-xs: 6px;
+    --gw-radius-sm: 8px;
+    --gw-radius-md: 9px;
+    --gw-radius-icon: 10px;
+    --gw-radius-lg: 12px;
+    --gw-radius-row: 15px;
+    --gw-radius-dialog: 22px;
+    --gw-radius-shell: 27px;
+    --gw-radius-dock: 30px;
+    --gw-radius-bar: 4px;
+
+    /* Espaços entre peças (os maiores, de 16 px e 12 px, são o `--gw-gap` da geometria) */
+    --gw-gap-xs: 3px;
+    --gw-gap-sm: 6px;
+    --gw-gap-md: 10px;
+    --gw-gap-lg: 12px;
+    --gw-gap-xl: 20px;
+
+    /* Ícones, foco e anel do item atual */
+    --gw-icon-sm: 14px;
+    --gw-icon-md: 16px;
+    --gw-icon-lg: 18px;
+    --gw-focus-offset: 4px;
+    --gw-focus-inset: -2px;
+    --gw-focus-inset-field: -3px;
+    --gw-ring-current: inset 0 0 0 1.5px var(--gw-line-strong);
+
+    /* Geometria (0.8): valores de 1051 a 1550 px; os três @media abaixo ajustam */
+    --gw-root-pad-top: 38px;
+    --gw-root-pad-x: 28px;
+    --gw-root-pad-bottom: 24px;
+    --gw-topbar-h: 62px;
+    --gw-topbar-radius: 20px;
+    --gw-topbar-pad: 20px;
+    --gw-topbar-gap: 18px;
+    --gw-main-radius: 27px;
+    --gw-main-pad-top: 30px;
+    --gw-main-pad-x: 30px;
+    --gw-main-pad-bottom: 19px;
+    --gw-panel-radius: 17px;
+    --gw-panel-pad: 21px;
+    --gw-gap: 16px;
+    --gw-heading-gap: 28px;
+
+    /* Grade de cartões (grid.css): menor largura de um cartão e máximo de colunas; cada tela pode trocar */
+    --gw-card-min: 20rem;
+    --gw-card-cols: 3;
+
+    /* Avatar da equipe: barra de topo, Equipe e prévia da foto */
+    --gw-avatar-sm: 32px;
+    --gw-avatar-md: 40px;
+    --gw-avatar-lg: 96px;
+
+    /* Botão de tema (ThemeSwitch): a pílula de 104 x 64 do original, na escala de 0,656 */
+    --gw-switch-w: 68px;
+    --gw-switch-h: 42px;
+    --gw-switch-thumb: 30px;
+    --gw-switch-pad: 4px;
+    --gw-switch-travel: 28px;
+    --gw-switch-icon: 14px;
+
+    /* Nomes semânticos que os componentes já leem: a pele nova entra sem editar cada `var()` */
+    --surface: var(--gw-background);
+    --text: var(--gw-ink);
+    --text-muted: var(--gw-muted);
+    --heading: var(--gw-ink);
+    --accent: var(--gw-accent-ink);
+    --alert: color-mix(in srgb, var(--color-amber) 45%, var(--color-espresso-900));
+    --border: var(--gw-line);
+    --border-strong: var(--gw-line-strong);
+    --border-field: var(--gw-line-strong);
+    --border-field-hover: var(--color-mocha);
+    --focus-ring: var(--gw-accent-ink);
+    --button-ink: var(--gw-button-ink);
+
+    color-scheme: light;
+  }
+
+  @media (min-width: 96.875rem) {
+    [data-surface='glass'] {
+      --gw-root-pad-top: 65px;
+      --gw-main-pad-top: 36px;
+      --gw-panel-pad: 25px;
+    }
+  }
+
+  @media (max-width: 65.625rem) {
+    [data-surface='glass'] {
+      --gw-root-pad-top: 24px;
+      --gw-root-pad-x: 18px;
+      --gw-root-pad-bottom: 24px;
+      --gw-main-pad-top: 25px;
+      --gw-main-pad-x: 23px;
+      --gw-panel-pad: 18px;
+      --gw-text-stat: 1.1875rem;
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    [data-surface='glass'] {
+      --gw-text-title: 1.5625rem;
+      --gw-text-stat: 1.375rem;
+      --gw-blur: 16px;
+      --gw-dock-blur: 16px;
+      --gw-root-pad-top: 12px;
+      --gw-root-pad-x: 10px;
+      --gw-topbar-h: 56px;
+      --gw-topbar-radius: 17px;
+      --gw-topbar-pad: 12px;
+      --gw-topbar-gap: 12px;
+      --gw-main-radius: 20px;
+      --gw-main-pad-top: 23px;
+      --gw-main-pad-x: 15px;
+      --gw-main-pad-bottom: 23px;
+      --gw-panel-radius: 15px;
+      --gw-gap: 12px;
+      --gw-heading-gap: 20px;
+      --gw-switch-w: 56px;
+      --gw-switch-h: 34px;
+      --gw-switch-thumb: 24px;
+      --gw-switch-pad: 3px;
+      --gw-switch-travel: 24px;
+      --gw-switch-icon: 12px;
+    }
+  }
+
+  /*
+   * Tema escuro (docs/design-painel-administrativo.md, 17.3): a mesma casca com a paleta mocha.
+   * Só sobrescreve valores; o claro é o bloco `[data-surface='glass']` acima, sem mudança. O
+   * seletor começa em `html[data-theme='dark']` (e não em `:root`) para os testes de tokens, que
+   * leem o primeiro bloco `:root`, não o tomarem por um segundo.
+   */
+  html[data-theme='dark'] [data-surface='glass'] {
+    /* Material: as mesmas receitas; só a luz de borda e o tom ficam mais discretos */
+    --gw-edge: 0.26;
+    --gw-tint: var(--color-champagne);
+    --gw-tint-amount: 5%;
+
+    /* Tinta e acento */
+    --gw-ink: var(--color-ivory);
+    --gw-muted: color-mix(in srgb, var(--color-ivory) 76%, transparent);
+    --gw-accent: color-mix(in srgb, var(--color-amber) 80%, var(--color-champagne));
+    --gw-accent-ink: var(--color-champagne);
+    --gw-line: color-mix(in srgb, var(--color-champagne) 20%, transparent);
+    --gw-line-strong: color-mix(in srgb, var(--color-champagne) 60%, transparent);
+
+    /* Fundo e superfícies (vidro em mocha-700; painel em mocha) */
+    --gw-background: var(--color-espresso-900);
+    --gw-shade: transparent;
+    --gw-spot-1: color-mix(in srgb, var(--color-amber) 16%, transparent);
+    --gw-spot-2: color-mix(in srgb, var(--color-gold-light) 14%, transparent);
+    --gw-spot-3: color-mix(in srgb, var(--color-amber) 10%, transparent);
+    --gw-spot-4: color-mix(in srgb, var(--color-champagne-100) 5%, transparent);
+    --gw-surface: var(--color-mocha-700);
+    --gw-panel: var(--color-mocha);
+    --gw-fallback: var(--color-espresso-800);
+    --gw-highlight: var(--color-champagne);
+    --gw-ring-gap: var(--color-espresso-900);
+    --gw-strong-edge: color-mix(in srgb, var(--color-champagne) 28%, transparent);
+    --gw-popover: color-mix(in srgb, var(--color-espresso-800) 96%, transparent);
+
+    /* Marca */
+    --gw-brand: var(--color-mocha);
+    --gw-brand-ink: var(--color-ivory);
+    --gw-button: var(--color-champagne);
+    --gw-button-ink: var(--color-espresso-900);
+    --gw-on-accent: var(--color-espresso-900);
+    --gw-toast: var(--color-champagne);
+    --gw-toast-ink: var(--color-espresso-900);
+    --gw-toast-icon: var(--color-mocha);
+    --gw-avatar: var(--color-mocha);
+
+    /* Peças */
+    --gw-rail-active: color-mix(in srgb, var(--color-mocha) 85%, transparent);
+    --gw-dock: color-mix(in srgb, var(--color-espresso-900) 72%, transparent);
+    --gw-dock-active: var(--color-mocha);
+    --gw-dock-ink: var(--color-ivory);
+    --gw-mobile-dock: color-mix(in srgb, var(--color-espresso-900) 55%, transparent);
+    --gw-segment: color-mix(in srgb, var(--color-ivory) 8%, transparent);
+    --gw-segment-active: color-mix(in srgb, var(--color-mocha) 92%, transparent);
+    --gw-icon-surface: color-mix(in srgb, var(--color-champagne) 14%, transparent);
+    --gw-accent-surface: color-mix(in srgb, var(--gw-accent) 20%, var(--color-mocha-700));
+    --gw-search: color-mix(in srgb, var(--color-espresso-950) 35%, transparent);
+    --gw-hover: color-mix(in srgb, var(--color-ivory) 7%, transparent);
+    --gw-dock-hover: color-mix(in srgb, var(--color-ivory) 9%, transparent);
+    --gw-control-hover: color-mix(in srgb, var(--color-ivory) 12%, transparent);
+    --gw-selection: color-mix(in srgb, var(--gw-accent) 38%, transparent);
+    --gw-outline: color-mix(in srgb, var(--color-champagne) 45%, transparent);
+    --gw-placeholder: color-mix(in srgb, var(--color-ivory) 62%, transparent);
+    --gw-field-focus: color-mix(in srgb, var(--color-espresso-950) 55%, transparent);
+    --gw-option: var(--color-espresso-800);
+    --gw-skeleton: color-mix(in srgb, var(--color-ivory) 8%, transparent);
+
+    /* Sombras: espresso-950 mais denso, porque o fundo já é escuro */
+    --gw-shadow: color-mix(in srgb, var(--color-espresso-950) 55%, transparent);
+    --gw-panel-shadow: color-mix(in srgb, var(--color-espresso-950) 42%, transparent);
+    --gw-soft-shadow: color-mix(in srgb, var(--color-espresso-950) 28%, transparent);
+    --gw-segment-shadow: color-mix(in srgb, var(--color-espresso-950) 22%, transparent);
+    --gw-dock-shadow: color-mix(in srgb, var(--color-espresso-950) 30%, transparent);
+    --gw-popover-shadow: color-mix(in srgb, var(--color-espresso-950) 62%, transparent);
+    --gw-toast-shadow: color-mix(in srgb, var(--color-espresso-950) 50%, transparent);
+
+    /* Nomes semânticos com valor próprio (os que leem `--gw-*` já seguem sozinhos) */
+    --alert: color-mix(in srgb, var(--color-amber) 40%, var(--color-ivory));
+    --border-field-hover: color-mix(in srgb, var(--color-ivory) 80%, transparent);
+
+    color-scheme: dark;
+  }
+
+  /* Tema escuro, parte 2: gráficos de Vendas, estados e o fundo atrás de diálogo (17.3 e 17.4). */
+  html[data-theme='dark'] {
+    --chart-revenue: color-mix(in srgb, var(--color-champagne) 45%, var(--color-mocha));
+    --chart-expense: var(--color-ivory);
+    --chart-profit: color-mix(in srgb, var(--color-amber) 80%, var(--color-champagne));
+    --chart-profit-wash: color-mix(in srgb, var(--chart-profit) 28%, transparent);
+    --chart-grid: color-mix(in srgb, var(--color-ivory) 12%, transparent);
+    --chart-baseline: color-mix(in srgb, var(--color-ivory) 70%, transparent);
+    --chart-band: color-mix(in srgb, var(--color-ivory) 7%, transparent);
+    --chart-ring: var(--color-mocha-700);
+
+    --status-pending: color-mix(in srgb, var(--color-amber) 80%, var(--color-champagne));
+    --status-confirmed: var(--color-emerald);
+    --status-inactive: color-mix(in srgb, var(--color-gray) 70%, var(--color-ivory));
+
+    --scrim: color-mix(in srgb, var(--color-espresso-950) 62%, transparent);
+    color-scheme: dark;
+  }
+}

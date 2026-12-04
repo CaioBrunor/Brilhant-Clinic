@@ -1,0 +1,47 @@
+@layer pages {
+  .requests-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  .requests-page__group {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* A grade de cartões (grid.css, 16.6) com colunas de 24 rem no mínimo: uma coluna até cerca de 1000 px, duas depois. */
+  .requests-page__grid {
+    --gw-card-min: 24rem;
+  }
+
+  .requests-page__grid > li {
+    max-width: none;
+  }
+
+  .requests-page__empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .requests-page__empty-icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .requests-page__skeleton {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .requests-page__error,
+  .requests-page__more {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+}

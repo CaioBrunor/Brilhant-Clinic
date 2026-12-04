@@ -1,0 +1,190 @@
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  img,
+  svg,
+  picture,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+@layer base {
+  html {
+    /* Barras de rolagem e controles nativos seguem o tema (o escuro vem logo abaixo). */
+    color-scheme: light;
+    /* Mesma mistura de `--gw-background` (a rolagem elástica do iOS mostra esta cor); o token só existe dentro de `data-surface`. */
+    background-color: color-mix(in srgb, var(--color-champagne) 78%, var(--color-mocha));
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--color-amber) 18%, transparent);
+  }
+
+  /* No escuro, a cor da rolagem elástica é a do fundo (espresso). Fica nesta camada: `html` acima é da `base`, que vence a `tokens`. */
+  html[data-theme='dark'] {
+    color-scheme: dark;
+    background-color: var(--color-espresso-900);
+  }
+
+  a,
+  button,
+  input,
+  label {
+    /* Evita o atraso do toque duplo para zoom em links e controles. */
+    touch-action: manipulation;
+  }
+
+  body {
+    min-height: 100svh;
+    background-color: var(--surface);
+    color: var(--text);
+    /* Fonte do sistema, como a referência (0.7); algarismos tabulares em tudo. */
+    font-family: var(--gw-font);
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-regular);
+    line-height: 1.5;
+    letter-spacing: var(--gw-tracking);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  [data-surface] {
+    color: var(--text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--heading);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--gw-text-title);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.035em;
+    line-height: 1.18;
+  }
+
+  h2 {
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+  }
+
+  h3 {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+  }
+
+  @media (max-width: 43.75rem) {
+    h1 {
+      max-width: 290px;
+      line-height: 1.12;
+    }
+  }
+
+  /* Texto corrido não passa de 65 caracteres por linha. */
+  p {
+    max-width: 65ch;
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--gw-selection);
+  }
+
+  /* Elementos que recebem foco por código (títulos, avisos) não mostram o anel. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--gw-focus-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * Só existe durante a troca de tema (utils/theme.js, 450 ms): em repouso não custa nada. O botão de
+   * tema fica de fora: o `!important` desta regra tiraria o `transform` da mola do polegar.
+   */
+  html[data-theme-fading] :not(.theme-switch, .theme-switch *),
+  html[data-theme-fading] :not(.theme-switch, .theme-switch *)::before,
+  html[data-theme-fading] :not(.theme-switch, .theme-switch *)::after {
+    transition:
+      background-color 0.45s var(--gw-ease),
+      color 0.45s var(--gw-ease),
+      border-color 0.45s var(--gw-ease),
+      fill 0.45s var(--gw-ease),
+      stroke 0.45s var(--gw-ease),
+      box-shadow 0.45s var(--gw-ease) !important;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

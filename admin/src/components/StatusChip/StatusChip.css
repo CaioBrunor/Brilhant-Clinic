@@ -1,0 +1,64 @@
+@layer components {
+  /* Pílula de estado: o texto é sempre --text; a cor só vai na borda (docs/design-painel-administrativo.md, 0.10, E). */
+  .status-chip {
+    --chip-color: var(--status-pending);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gw-gap-sm);
+    min-height: 1.75rem;
+    padding: 2px 10px 2px 8px;
+    border: 1px solid var(--chip-color);
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-icon-surface);
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    max-width: 100%;
+  }
+
+  .status-chip__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .status-chip[data-status='PENDING_APPROVAL'],
+  .status-chip[data-status='DECLINED'] {
+    border-style: dashed;
+  }
+
+  .status-chip[data-status='CONFIRMED'] {
+    --chip-color: var(--status-confirmed);
+  }
+
+  .status-chip[data-status='COMPLETED'] {
+    --chip-color: var(--border-strong);
+  }
+
+  .status-chip[data-status='CANCELLED'],
+  .status-chip[data-status='DECLINED'] {
+    --chip-color: var(--status-inactive);
+  }
+
+  /* Falta: o único chip de borda grossa e fundo, o evento que a clínica quer notar sem alarme de cor. */
+  .status-chip[data-status='NO_SHOW'] {
+    border: 2px solid var(--accent);
+    background-color: var(--gw-accent-surface);
+  }
+
+  /* Abaixo de xl o chip pode ocupar duas linhas; a partir de xl, não quebra. */
+  @media (min-width: 80rem) {
+    .status-chip {
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .status-chip {
+      border-width: 2px;
+      border-color: var(--gw-ink);
+    }
+  }
+}

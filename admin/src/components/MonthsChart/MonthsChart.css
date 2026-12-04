@@ -1,0 +1,24 @@
+@layer components {
+  /* O mês escolhido e o ativo ganham uma faixa por trás do grupo: nenhuma coluna é apagada. */
+  .months-chart__band {
+    fill: var(--chart-band);
+  }
+
+  .chart-axis__label--current {
+    fill: var(--text);
+    font-weight: var(--weight-semibold);
+  }
+
+  @media (prefers-contrast: more) {
+    .months-chart__band {
+      fill: var(--gw-line);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .months-chart__band {
+      fill: GrayText;
+      opacity: 0.3;
+    }
+  }
+}

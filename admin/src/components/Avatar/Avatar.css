@@ -1,0 +1,74 @@
+@layer components {
+  /* Disco com a inicial por baixo; a foto, quando há, fica por cima e aparece ao carregar (15.6). */
+  .avatar {
+    --avatar-size: var(--gw-avatar-sm);
+
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    overflow: hidden;
+    border-radius: 50%;
+    background-color: var(--gw-avatar);
+    color: var(--gw-ink);
+    /* Inicial a 40% do diâmetro: 13 px em 32 px, 16 px em 40 px, 38 px em 96 px. */
+    font:
+      600 calc(var(--avatar-size) * 0.4) Georgia,
+      serif;
+    line-height: 1;
+  }
+
+  .avatar--md {
+    --avatar-size: var(--gw-avatar-md);
+  }
+
+  .avatar--lg {
+    --avatar-size: var(--gw-avatar-lg);
+  }
+
+  .avatar__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.2s var(--gw-ease);
+  }
+
+  .avatar__image--loaded {
+    opacity: 1;
+  }
+
+  /* Borda da pele por cima da foto: um box-shadow do disco ficaria por baixo da imagem. */
+  .avatar--photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--gw-line-strong);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar__image {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .avatar {
+      border: 1px solid CanvasText;
+    }
+
+    .avatar--photo::after {
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+
+    .avatar__image {
+      forced-color-adjust: none;
+    }
+  }
+}

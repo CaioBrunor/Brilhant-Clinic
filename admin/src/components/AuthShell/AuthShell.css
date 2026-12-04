@@ -1,0 +1,141 @@
+@layer components {
+  /*
+   * Fundo ESTÁTICO (as três primeiras manchas de luz do `.admin-layout`, 0.4): nada atrás do cartão
+   * se mexe. O cartão é a casca de vidro (glass.css), sem desfoque. A única animação é a entrada
+   * dos filhos do cartão, que roda uma vez.
+   */
+  .auth-shell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: var(--gw-root-pad-x);
+    background-color: var(--gw-background);
+    background-image:
+      linear-gradient(var(--gw-shade), var(--gw-shade)),
+      radial-gradient(
+        46% 52% at 22% 38%,
+        var(--gw-spot-1),
+        transparent 72%
+      ),
+      radial-gradient(
+        38% 46% at 82% 10%,
+        var(--gw-spot-2),
+        transparent 70%
+      ),
+      radial-gradient(
+        60% 50% at 62% 96%,
+        var(--gw-spot-3),
+        transparent 70%
+      );
+    background-repeat: no-repeat;
+  }
+
+  /* O botão de tema fica no canto superior direito do fundo, fora do cartão (17.8). */
+  .auth-shell__theme {
+    position: absolute;
+    inset-block-start: var(--gw-root-pad-x);
+    inset-inline-end: var(--gw-root-pad-x);
+  }
+
+  /* Cartão: raio 27, padding 30 (24 até 700 px); abaixo de 26 rem ocupa a largura menos a margem. */
+  .auth-shell__card {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    width: min(100%, 26rem);
+    padding: 30px;
+    border-radius: var(--gw-main-radius);
+  }
+
+  @media (max-width: 43.75rem) {
+    .auth-shell__card {
+      padding: 24px;
+    }
+  }
+
+  .auth-shell__card--wide {
+    width: min(100%, 30rem);
+  }
+
+  .auth-shell__card > .notice {
+    width: 100%;
+  }
+
+  .auth-shell__card > * {
+    max-width: 100%;
+  }
+
+  /* O quadrado da marca (56 px, raio 17) com o emblema dentro. */
+  .auth-shell__mark {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
+    background-color: var(--gw-brand);
+  }
+
+  .auth-shell__emblem {
+    width: auto;
+    height: 40px;
+    object-fit: contain;
+  }
+
+  /* "Painel Brilhant Clinic" cabe numa linha no cartão de 26 rem. */
+  .auth-shell__card h1 {
+    font-size: var(--gw-text-title);
+    max-width: none;
+  }
+
+  .auth-shell__form {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .auth-shell__form .button--primary {
+    width: 100%;
+  }
+
+  .auth-shell__footnote {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  /*
+   * Entrada: a mesma da casca (`gw-reveal`, em layout.css), uma vez, para quem não pediu menos
+   * movimento. Os filhos do cartão sobem em sequência de 45 ms. Avisos entram sem atraso: os que
+   * surgem depois de um envio (erro, sem conexão) não esperam a posição deles na cascata.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .auth-shell__card > * {
+      animation: gw-reveal 0.48s var(--gw-ease) backwards;
+      animation-delay: calc(var(--i, 0) * 45ms);
+    }
+
+    .auth-shell__card > :nth-child(2) {
+      --i: 1;
+    }
+
+    .auth-shell__card > :nth-child(3) {
+      --i: 2;
+    }
+
+    .auth-shell__card > :nth-child(4) {
+      --i: 3;
+    }
+
+    .auth-shell__card > :nth-child(5) {
+      --i: 4;
+    }
+
+    .auth-shell__card > :nth-child(n + 6) {
+      --i: 5;
+    }
+
+    .auth-shell__card > .notice:nth-child(n) {
+      --i: 0;
+    }
+  }
+}

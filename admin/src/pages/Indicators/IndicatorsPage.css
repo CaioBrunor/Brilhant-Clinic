@@ -1,0 +1,57 @@
+@layer pages {
+  .indicators-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  /* Título e seletor de mês: abaixo um do outro no celular, lado a lado no desktop. */
+  .indicators-page__header {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 64rem) {
+    .indicators-page__header {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+  }
+
+  .indicators-page__group {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* A grade de cartões (grid.css, 16.6): colunas de `--kpi-min` (18 rem) no mínimo, até quatro. */
+  .indicators-page__grid {
+    --gw-card-min: var(--kpi-min);
+    --gw-card-cols: 4;
+  }
+
+  .indicators-page__skeleton {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .indicators-page__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .indicators-page__note {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: none;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .indicators-page__note-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+}

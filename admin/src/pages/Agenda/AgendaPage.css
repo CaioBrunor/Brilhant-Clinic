@@ -1,0 +1,100 @@
+@layer pages {
+  .agenda-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  /* h1 e o seletor de período: empilhados no celular; a partir de lg, lado a lado. */
+  .agenda-page__header {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /*
+   * Celular: a barra do dia fica fixa no topo da lista, dentro das margens, numa barra de vidro
+   * desfocada sobre `--gw-mobile-dock` (cobre a lista que rola). Com o dock `sticky` é uma das duas
+   * únicas peças que desfocam (docs/design-painel-administrativo.md, 0.5).
+   */
+  .agenda-page__nav {
+    position: sticky;
+    inset-block-start: 8px;
+    z-index: var(--layer-nav);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--gw-radius-lg);
+    background-color: var(--gw-mobile-dock);
+    -webkit-backdrop-filter: blur(var(--gw-blur)) saturate(var(--gw-saturation));
+    backdrop-filter: blur(var(--gw-blur)) saturate(var(--gw-saturation));
+  }
+
+  .agenda-page__day {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .agenda-page__count {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .agenda-page__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .agenda-page__list > li {
+    max-width: none;
+  }
+
+  .agenda-page__empty {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding-block: var(--space-4);
+    color: var(--text-muted);
+  }
+
+  .agenda-page__empty-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .agenda-page__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .agenda-page__skeletons {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .agenda-page__skeleton {
+    display: grid;
+    gap: var(--space-2);
+    max-width: none;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .agenda-page__week {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  @media (min-width: 64rem) {
+    .agenda-page__header {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .agenda-page__nav {
+      position: static;
+      padding: 0;
+      background-color: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}

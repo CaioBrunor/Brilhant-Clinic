@@ -1,0 +1,24 @@
+@layer components {
+  .period-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .period-nav__label {
+    min-width: 11rem;
+    max-width: none;
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+    text-align: center;
+  }
+
+  @media not all and (min-width: 30rem) {
+    .period-nav__label {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}

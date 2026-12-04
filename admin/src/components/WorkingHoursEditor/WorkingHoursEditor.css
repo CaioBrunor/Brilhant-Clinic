@@ -1,0 +1,35 @@
+@layer components {
+  .working-hours-editor {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+
+  .working-hours-editor > * {
+    max-width: 100%;
+  }
+
+  /*
+   * Um cartão por dia, em uma coluna de até 40 rem: os dois horários têm selects de 7,5 rem (o
+   * "Minutos" não cabe em menos) e a lixeira, e dois cartões desses não cabem na área útil
+   * máxima do painel (80 rem).
+   */
+  .working-hours-editor__days {
+    display: grid;
+    grid-template-columns: minmax(0, 40rem);
+    gap: var(--space-3);
+    width: 100%;
+    margin: 0;
+  }
+
+  .working-hours-editor .notice {
+    width: 100%;
+  }
+
+  .working-hours-editor__outside {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    font-size: var(--gw-text-md);
+  }
+}

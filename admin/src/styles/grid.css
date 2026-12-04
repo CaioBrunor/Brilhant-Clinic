@@ -1,0 +1,37 @@
+/*
+ * Grade de cartões (docs/design-painel-administrativo.md, 16.1): quantas colunas couberem, de no
+ * mínimo `--gw-card-min` cada, até `--gw-card-cols`. Cada tela escreve só o que muda no `.css` dela
+ * (por exemplo `--gw-card-cols: 2`). A grade não reordena nada: a ordem visual é a do HTML.
+ */
+@layer layout {
+  .card-grid {
+    display: grid;
+    gap: var(--gw-gap);
+    align-items: start;
+    /* O max() faz o mínimo valer "pelo menos 1/N da largura", o que impede uma coluna a mais que o máximo;
+       o min(100%, ...) impede estouro quando a área útil tem menos que o mínimo. */
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        min(
+          100%,
+          max(var(--gw-card-min), calc((100% - (var(--gw-card-cols) - 1) * var(--gw-gap)) / var(--gw-card-cols)))
+        ),
+        1fr
+      )
+    );
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Cartões do mesmo tipo e de conteúdo parecido: a mesma altura em cada linha. */
+  .card-grid--even {
+    align-items: stretch;
+  }
+
+  /* Tabela, lista longa ou aviso dentro da grade: a linha inteira. */
+  .card-grid > .card-grid__wide {
+    grid-column: 1 / -1;
+  }
+}

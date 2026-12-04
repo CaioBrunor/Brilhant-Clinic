@@ -1,0 +1,76 @@
+@layer components {
+  .choice-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .choice-field__legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  /* Controle segmentado (`.gw-segment` da referência): trilha, 3 px de respiro e segmentos de 44 px. */
+  .choice-field__options {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: var(--gw-gap-xs);
+    padding: 3px;
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-segment);
+  }
+
+  .choice-field__option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    padding: 0 var(--space-3);
+    border-radius: var(--gw-radius-xs);
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    text-align: center;
+  }
+
+  /* O rádio nativo cobre o segmento (clicável e navegável por teclado), sem aparecer. */
+  .choice-field__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .choice-field__check {
+    display: none;
+    flex: none;
+    width: var(--gw-icon-sm);
+    height: var(--gw-icon-sm);
+  }
+
+  /* Marcado: fundo claro, sombra, peso e `Check` (nunca só a cor). */
+  .choice-field__option:has(:checked) {
+    background-color: var(--gw-segment-active);
+    box-shadow: 0 2px 4px var(--gw-segment-shadow);
+    font-weight: var(--weight-semibold);
+  }
+
+  .choice-field__option:has(:checked) .choice-field__check {
+    display: block;
+  }
+
+  /* O foco aparece no segmento, não no rádio escondido. */
+  .choice-field__option:has(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--gw-focus-inset);
+  }
+}

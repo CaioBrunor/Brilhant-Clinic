@@ -1,0 +1,68 @@
+@layer components {
+  .more-sheet__list {
+    display: grid;
+    margin: 0;
+  }
+
+  /* Linha de 52 px no padrão `.gw-transaction` da referência: quadrado de ícone, rótulo, seta e um filete entre as linhas. */
+  .more-sheet__link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 3.25rem;
+    padding: 0 var(--space-2);
+    border-block-end: 1px solid var(--gw-line);
+    border-radius: var(--gw-radius-icon);
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .more-sheet__link[aria-current='page'] {
+    font-weight: var(--weight-semibold);
+  }
+
+  .more-sheet__icon-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--gw-radius-icon);
+    background-color: var(--gw-icon-surface);
+  }
+
+  .more-sheet__icon {
+    width: var(--gw-icon-lg);
+    height: var(--gw-icon-lg);
+  }
+
+  .more-sheet__chevron {
+    flex: none;
+    width: var(--gw-icon-md);
+    height: var(--gw-icon-md);
+    color: var(--text-muted);
+  }
+
+  .more-sheet__label {
+    flex: 1;
+  }
+
+  .more-sheet__footer {
+    display: grid;
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  @media (hover: hover) {
+    .more-sheet__link:hover {
+      background-color: var(--gw-hover);
+    }
+  }
+
+  .more-sheet__link:focus-visible {
+    outline-offset: var(--gw-focus-inset);
+  }
+}

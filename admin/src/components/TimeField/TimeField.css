@@ -1,0 +1,54 @@
+@layer components {
+  .time-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .time-field__legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .time-field__selects {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .time-field__part {
+    display: block;
+  }
+
+  /* 7,5 rem: em 6,25 rem o "Minutos" saía cortado ao lado da seta nativa. */
+  .time-field__select {
+    width: 7.5rem;
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time-field__colon {
+    font-weight: var(--weight-semibold);
+  }
+
+  .time-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .time-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.0625rem;
+  }
+}

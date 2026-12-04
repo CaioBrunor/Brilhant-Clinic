@@ -1,0 +1,60 @@
+/*
+ * Textos do Estoque (docs/painel-administrativo.md, 6.4; docs/design-painel-administrativo.md,
+ * 6.13 e 7.9). Só nomes de materiais, "Acabou" e "Reposto": nenhum valor, quantidade ou validade.
+ */
+export const stockContent = {
+  pageTitle: 'Estoque',
+  include: 'Incluir item',
+  showInactive: 'Mostrar itens desativados',
+  empty: 'Nenhum item cadastrado. Comece pelo primeiro material que a clínica controla.',
+  loadFailed: 'Não foi possível carregar o estoque.',
+  retry: 'Tentar novamente',
+  loading: 'Carregando o estoque',
+  inactive: 'Desativado',
+  status: {
+    out: (day) => `Em falta desde ${day}`,
+    restocked: (day) => `Reposto em ${day}`,
+    none: 'Sem registro',
+  },
+  ranOut: 'Acabou',
+  restocked: 'Reposto',
+  alreadyOut: 'Já está em falta.',
+  edit: 'Editar',
+  undo: 'Desfazer último registro',
+  // O nome do item entra no rótulo falado, para os botões repetidos da lista serem distintos.
+  label: (action, name) => `${action}: ${name}`,
+  notices: {
+    ranOut: (name) => `Registrado: ${name} em falta.`,
+    restocked: (name) => `Registrado: ${name} reposto.`,
+    undone: (name) => `Registro desfeito: ${name}.`,
+    created: (name) => `Item incluído: ${name}.`,
+    updated: (name) => `Item atualizado: ${name}.`,
+  },
+  errors: {
+    alreadyOut: 'Este item já está em falta.',
+    inactive: 'Este item está desativado. Ative-o para registrar de novo.',
+    notLast: 'Este já não é o último registro do item. A lista foi atualizada.',
+    notFound: 'Este item não existe mais. A lista foi atualizada.',
+    forbidden: 'Você não tem acesso a esta ação.',
+  },
+  undoDialog: {
+    title: 'Desfazer o último registro?',
+    text: (name, status) => `Isso apaga o último registro de ${name} (${status}). Use só se tocou no botão por engano.`,
+    confirm: 'Desfazer registro',
+    busy: 'Desfazendo',
+  },
+  form: {
+    titleNew: 'Incluir item',
+    titleEdit: 'Editar item',
+    name: 'Nome do item',
+    nameHint: 'Só o nome do material. Sem valores e sem dados de pacientes.',
+    active: 'Item ativo',
+    activeHint: 'Desativado, o item some da lista e dos registros novos.',
+    submit: 'Salvar',
+    submitting: 'Salvando',
+    exists: 'Já existe um item com este nome.',
+    nameRequired: 'Digite o nome do item.',
+    nameTooLong: 'Use até 80 caracteres.',
+    validation: 'Confira o nome do item.',
+  },
+}

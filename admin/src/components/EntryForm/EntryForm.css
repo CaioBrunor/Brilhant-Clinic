@@ -1,0 +1,10 @@
+@layer components {
+  .entry-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .entry-form .button--primary {
+    justify-self: start;
+  }
+}

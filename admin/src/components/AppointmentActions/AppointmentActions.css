@@ -1,0 +1,15 @@
+@layer components {
+  /* Celular: um botão por linha, largura total. A partir de sm, lado a lado, à direita. */
+  .appointment-actions {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  @media (min-width: 30rem) {
+    .appointment-actions {
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      justify-content: end;
+    }
+  }
+}

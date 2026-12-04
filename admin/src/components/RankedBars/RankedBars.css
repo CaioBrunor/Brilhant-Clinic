@@ -1,0 +1,142 @@
+@layer components {
+  .ranked-bars {
+    --bar-color: var(--chart-revenue);
+
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .ranked-bars .button {
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+
+  .ranked-bars--expense {
+    --bar-color: var(--chart-expense);
+  }
+
+  .ranked-bars__list {
+    display: grid;
+    gap: var(--space-3);
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Cartão estreito: nome e valor em cima, a barra embaixo. */
+  .ranked-bars__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'track track';
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .ranked-bars__label {
+    grid-area: label;
+    min-inline-size: 0;
+  }
+
+  .ranked-bars__value {
+    grid-area: value;
+    max-width: none;
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .ranked-bars__track {
+    grid-area: track;
+    display: block;
+    block-size: 8px;
+    min-inline-size: 0;
+    border-radius: var(--gw-radius-bar);
+    background-color: var(--gw-line);
+  }
+
+  .ranked-bars__bar {
+    display: block;
+    box-sizing: border-box;
+    block-size: 8px;
+    /* Maior que zero nunca some: ao menos 4 px. */
+    inline-size: max(4px, calc(var(--share) * 100%));
+    border-radius: var(--gw-radius-bar);
+    background-color: var(--bar-color);
+  }
+
+  /* Barra vazada: "ganho por fora" não é um procedimento. O contorno e o filete dizem isso além da cor. */
+  .ranked-bars__bar--outlined {
+    border: 2px solid var(--bar-color);
+    background-color: color-mix(in srgb, var(--bar-color) 18%, transparent);
+  }
+
+  .ranked-bars__row--aside {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .ranked-bars__name {
+    max-width: none;
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .ranked-bars__count {
+    max-width: none;
+    font-size: var(--gw-text-sm);
+    color: var(--text-muted);
+  }
+
+  /* A etiqueta de divulgação: a mesma receita do selo "Por fora" da agenda. */
+  .ranked-bars__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--gw-radius-xs);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .ranked-bars__tag-icon {
+    flex: none;
+    width: var(--gw-icon-sm);
+    height: var(--gw-icon-sm);
+  }
+
+  /* Cartão largo: nome, barra e valor na mesma linha. */
+  @container (min-width: 30rem) {
+    .ranked-bars__row {
+      grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto;
+      grid-template-areas: 'label track value';
+      align-items: center;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ranked-bars__bar {
+      background-color: CanvasText;
+    }
+
+    .ranked-bars__bar--outlined {
+      border-color: CanvasText;
+      background-color: Canvas;
+    }
+
+    .ranked-bars__row--aside {
+      border-block-start-color: CanvasText;
+    }
+  }
+}

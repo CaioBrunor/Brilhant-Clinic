@@ -1,0 +1,47 @@
+@layer components {
+  .textarea-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .textarea-field__label {
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .textarea-field__hint {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .textarea-field__input {
+    width: 100%;
+    min-height: 5.5rem;
+    padding-block: var(--space-3);
+    resize: vertical;
+  }
+
+  .textarea-field__count {
+    justify-self: end;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .textarea-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .textarea-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.0625rem;
+  }
+}

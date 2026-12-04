@@ -1,0 +1,218 @@
+/*
+ * Vidro do painel (docs/design-painel-administrativo.md, 0.5): as receitas da referência
+ * (`.gw-glass`, `.gw-panel`, peça interna) aplicadas por lista de seletores, em vez de classes no
+ * JSX. São 20 componentes e a mudança é só visual: o CSS de cada um cuida do layout e a pele fica
+ * aqui. O desfoque só existe onde há conteúdo rolando por baixo (dock e barra do dia da Agenda):
+ * atrás do resto há só o fundo estático e suave do `.admin-layout`, e o desfoque custaria GPU sem
+ * mudar nada que se veja (0.5).
+ */
+@layer components {
+  /* 1. Vidro (casca): barra de topo, trilho, área principal, dock e o cartão do login. */
+  :is(.topbar, .rail, .admin-layout__main, .dock, .auth-shell__card) {
+    background-color: color-mix(in srgb, var(--gw-surface) calc(var(--gw-opacity) * 100%), transparent);
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent),
+      color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent)
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 100%), transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 34%), transparent),
+      0 20px 52px -25px var(--gw-shadow);
+  }
+
+  /* O dock rola por cima do conteúdo: é a única peça da casca que desfoca (20 px; 16 px no celular). */
+  .dock {
+    background-color: var(--gw-dock);
+    -webkit-backdrop-filter: blur(var(--gw-dock-blur)) saturate(var(--gw-saturation));
+    backdrop-filter: blur(var(--gw-dock-blur)) saturate(var(--gw-saturation));
+  }
+
+  /* Barra segmentada do celular: fica no fluxo, sobre o vidro da área principal; sem sombra. */
+  .dock--segmented {
+    background-color: var(--gw-mobile-dock);
+    box-shadow: none;
+  }
+
+  /* 2. Painel (bloco grande dentro da área principal): o `.gw-panel`, sem borda. */
+  :is(
+    .indicator-card,
+    .sales-chart,
+    .account-section,
+    .day-agenda-card,
+    .day-table__table,
+    .entries-list__table,
+    .audit-list__table,
+    .services-list__table
+  ) {
+    border-radius: var(--gw-panel-radius);
+    background-color: color-mix(
+      in srgb,
+      var(--gw-panel) calc((0.16 + var(--gw-opacity) * 0.5) * 100%),
+      transparent
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent),
+      0 8px 22px -20px var(--gw-panel-shadow);
+  }
+
+  /* 3. Linha (item de lista): a mesma cor do painel, só a luz de borda, sem sombra, raio 15. */
+  :is(
+    .appointment-row__button,
+    .request-card,
+    .stock-row,
+    .staff-card,
+    .day-hours-card,
+    .entries-list__row,
+    .audit-list__row,
+    .services-list__row,
+    .finance-page__missing-item,
+    .agenda-page__skeleton,
+    .requests-page__skeleton,
+    .indicators-page__skeleton,
+    .sales-page__skeleton,
+    .blocks-page__skeleton,
+    .stock-page__skeleton,
+    .team-page__skeleton,
+    .audit-page__skeleton,
+    .settings-page__skeleton
+  ) {
+    border-radius: var(--gw-radius-row);
+    background-color: color-mix(
+      in srgb,
+      var(--gw-panel) calc((0.16 + var(--gw-opacity) * 0.5) * 100%),
+      transparent
+    );
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent);
+  }
+
+  /* 4. Peça interna: o quadrado de ícone (`.gw-transaction-icon`). */
+  :is(.day-agenda-card__item, .blocks-page__conflict, .recovery-codes__code) {
+    border-radius: var(--gw-radius-icon);
+    background-color: var(--gw-icon-surface);
+  }
+
+  /*
+   * Marcador "precisa de ação": uma barra solta de 4 px que não toca os cantos (a borda de 4 px do
+   * lado de uma caixa arredondada formaria um crescente). O chip repete a informação em texto.
+   * A cor é o acento (`--gw-accent`, 3,5 : 1 sobre o vidro); o âmbar cru mede 2,0 : 1.
+   */
+  .request-card,
+  .finance-page__missing-item,
+  .stock-row[data-out='true'],
+  .appointment-row[data-attention='true'] .appointment-row__button,
+  .day-table__row[data-attention='true'] td:first-child {
+    position: relative;
+  }
+
+  .request-card::before,
+  .finance-page__missing-item::before,
+  .stock-row[data-out='true']::before,
+  .appointment-row[data-attention='true'] .appointment-row__button::before,
+  .day-table__row[data-attention='true'] td:first-child::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-4);
+    inset-inline-start: 0;
+    width: 4px;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    background-color: var(--gw-accent);
+  }
+
+  .day-table__row[data-attention='true'] td:first-child::before {
+    inset-block: var(--space-3);
+  }
+
+  /* Sem desfoque no navegador: o dock, a barra do dia, a folha e o diálogo ficam num fundo opaco. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dock,
+    .agenda-page__nav,
+    .sheet,
+    .modal-dialog {
+      background-color: var(--gw-fallback);
+    }
+  }
+
+  /*
+   * Menos transparência ou mais contraste (0.14): tudo opaco, com borda de 1 px e sem sombra, o
+   * texto de apoio vira tinta cheia e nada desfoca.
+   */
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :is(
+      .topbar,
+      .rail,
+      .admin-layout__main,
+      .dock,
+      .dock--segmented,
+      .auth-shell__card,
+      .indicator-card,
+      .sales-chart,
+      .account-section,
+      .day-agenda-card,
+      .day-table__table,
+      .entries-list__table,
+      .audit-list__table,
+      .services-list__table,
+      .appointment-row__button,
+      .request-card,
+      .stock-row,
+      .staff-card,
+      .day-hours-card,
+      .entries-list__row,
+      .audit-list__row,
+      .services-list__row,
+      .finance-page__missing-item,
+      .day-agenda-card__item,
+      .blocks-page__conflict,
+      .recovery-codes__code,
+      .agenda-page__nav
+    ) {
+      border: 1px solid var(--gw-line-strong);
+      background-color: var(--gw-fallback);
+      background-image: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    [data-surface='glass'] {
+      --gw-muted: var(--gw-ink);
+      --text-muted: var(--gw-ink);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :is(
+      .topbar,
+      .rail,
+      .admin-layout__main,
+      .dock,
+      .dock--segmented,
+      .auth-shell__card,
+      .indicator-card,
+      .sales-chart,
+      .account-section,
+      .day-agenda-card,
+      .day-table__table,
+      .entries-list__table,
+      .audit-list__table,
+      .services-list__table,
+      .appointment-row__button,
+      .request-card,
+      .stock-row,
+      .staff-card,
+      .day-hours-card,
+      .entries-list__row,
+      .audit-list__row,
+      .services-list__row,
+      .finance-page__missing-item,
+      .day-agenda-card__item,
+      .blocks-page__conflict,
+      .recovery-codes__code,
+      .agenda-page__nav
+    ) {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+/*
+ * Ordem das camadas: a última vence. Cada arquivo CSS do projeto declara suas regras dentro de
+ * uma destas camadas, então a ordem de importação não muda o resultado. A mesma lista está no
+ * index.html, antes de qualquer CSS: no build, o CSS de um componente pode carregar antes deste
+ * arquivo e a primeira menção a uma camada fixa a posição dela.
+ */
+@layer reset, tokens, base, layout, components, pages, utilities;
+
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './glass.css';
+@import './fields.css';
+@import './grid.css';

@@ -1,0 +1,29 @@
+@layer components {
+  .step-progress {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .step-progress__text {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .step-progress__bar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+  }
+
+  .step-progress__segment {
+    height: 5px;
+    border-radius: 5px;
+    background-color: var(--gw-line);
+  }
+
+  .step-progress__segment--done {
+    background-color: var(--gw-accent);
+  }
+}

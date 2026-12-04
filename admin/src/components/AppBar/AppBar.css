@@ -1,0 +1,51 @@
+@layer components {
+  /* "Sair": o lugar do "Adjust glass" da referência: ícone e rótulo sem caixa, que acende ao passar o mouse. */
+  .button.topbar__signout {
+    border-color: transparent;
+  }
+
+  /* Avatar: alvo de 44 px com o disco de 32 px dentro (components/Avatar); o anel mostra a página "Minha conta". */
+  .topbar__avatar {
+    display: grid;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border-radius: 50%;
+    text-decoration: none;
+  }
+
+  .topbar__avatar[aria-current='page'] .avatar {
+    box-shadow:
+      0 0 0 2px var(--gw-ring-gap),
+      0 0 0 4px var(--gw-line-strong);
+  }
+
+  @media (hover: hover) {
+    .topbar__avatar:hover {
+      background-color: var(--gw-hover);
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    .topbar__actions {
+      gap: var(--gw-gap-xs);
+    }
+  }
+
+  /* 320 a 360 px: "Sair" e o botão de tema precisam caber ao lado da marca (docs 17.7). */
+  @media (max-width: 22.5rem) {
+    .topbar {
+      gap: var(--gw-gap-md);
+    }
+
+    .button.topbar__signout {
+      padding-inline: 10px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .topbar__avatar[aria-current='page'] .avatar {
+      outline: 2px solid Highlight;
+    }
+  }
+}

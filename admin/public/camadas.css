@@ -1,0 +1,7 @@
+/*
+ * Ordem das camadas de CSS, antes de qualquer outra folha de estilo (o index.html a liga primeiro).
+ * No build, o CSS de um componente pode carregar antes do CSS principal, e a primeira menção a uma
+ * camada fixa a posição dela. Igual à de src/styles/index.css. Fica num arquivo, e não num <style>
+ * do HTML, porque a CSP de produção (`style-src 'self'`) bloquearia o estilo inline.
+ */
+@layer reset, tokens, base, layout, components, pages, utilities;

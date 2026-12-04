@@ -1,0 +1,46 @@
+@layer pages {
+  .new-appointment-page {
+    display: grid;
+    gap: var(--gw-gap);
+  }
+
+  /* Celular: o formulário e, abaixo, a agenda do dia. Desktop: lado a lado. */
+  .new-appointment-page__layout {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .new-appointment-page__form {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 32rem;
+  }
+
+  .new-appointment-page__form form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .new-appointment-page__loading,
+  .new-appointment-page__catalog-error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .new-appointment-page__purpose {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .new-appointment-page__form .button--primary {
+    justify-self: start;
+  }
+
+  @media (min-width: 64rem) {
+    .new-appointment-page__layout {
+      grid-template-columns: minmax(0, 32rem) minmax(0, 1fr);
+    }
+  }
+}

@@ -1,0 +1,22 @@
+@layer components {
+  .block-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* "De" e "Até" lado a lado quando cabem. */
+  .block-form__dates {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 30rem) {
+    .block-form__dates {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .block-form .button--primary {
+    justify-self: start;
+  }
+}
