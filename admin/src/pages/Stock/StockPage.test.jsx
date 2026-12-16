@@ -3,13 +3,16 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOW, renderRoute, stubDialog, unstubDialog } from '../../test/agenda.jsx'
 import { apiError, json, OWNER, RECEPTION, stubApi } from '../../test/api.js'
+import { outOfStock, stockItem, toCheck } from '../../test/stock.js'
 import { StockPage } from './StockPage.jsx'
 
+// Estoque com quantidade (docs/design-painel-administrativo.md, 7.9.2; docs/painel-administrativo.md, seção 18).
 const LIST = 'GET /api/admin/stock/items'
-const CREATE = 'POST /api/admin/stock/items'
-const UPDATE = 'PATCH /api/admin/stock/items/i1'
-const EVENT = 'POST /api/admin/stock/items/i1/events'
-const UNDO = 'DELETE /api/admin/stock/events/e1'
+const SERVICES = 'GET /api/admin/services'
+const RESTOCK = 'POST /api/admin/stock/items/i1/restocks'
+const CORRECT = 'POST /api/admin/stock/items/i1/corrections'
+const MOVEMENTS = 'GET /api/admin/stock/items/i1/movements'
+const CANARY = 987653
 
 beforeAll(stubDialog)
 afterAll(unstubDialog)
@@ -23,321 +26,608 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
-const out = (overrides = {}) => ({
-  id: 'i1',
-  name: 'Toxina botulínica',
-  active: true,
-  status: 'OUT',
-  lastEvent: { id: 'e1', kind: 'RAN_OUT', occurredAt: '2026-11-12T15:00:00.000Z' },
-  ...overrides,
-})
-const restocked = (overrides = {}) =>
-  out({
-    id: 'i2',
-    name: 'Luvas',
-    status: 'IN_STOCK',
-    lastEvent: { id: 'e2', kind: 'RESTOCKED', occurredAt: '2026-11-05T15:00:00.000Z' },
-    ...overrides,
+const acid = (overrides = {}) =>
+  stockItem({ id: 'i1', name: 'Ácido hialurônico', usage: [{ serviceId: 'sv1', serviceName: 'Preenchimento labial', perAppointment: 1 }], ...overrides })
+const botox = (overrides = {}) => outOfStock({ id: 'i2', name: 'Toxina botulínica', unit: 'ampola', unitPriceCents: 30000, ...overrides })
+const old = (overrides = {}) => toCheck({ id: 'i3', name: 'Seringas', unit: 'seringa', unitPriceCents: null, ...overrides })
+
+const services = () =>
+  json({
+    data: {
+      services: [
+        { id: 'sv1', name: 'Preenchimento labial', category: 'FACIAL_HARMONIZATION', durationMinutes: 60, active: true },
+        { id: 'sv2', name: 'Botox', category: 'FACIAL_HARMONIZATION', durationMinutes: 60, active: true },
+        { id: 'sv9', name: 'Procedimento antigo', category: 'DENTISTRY', durationMinutes: 60, active: false },
+      ],
+    },
   })
-const empty = (overrides = {}) => out({ id: 'i3', name: 'Seringas', status: 'NO_RECORD', lastEvent: null, ...overrides })
 
-function renderPage(routes = {}, staff = OWNER) {
-  const api = stubApi({ [LIST]: () => json({ data: { items: [out(), restocked(), empty()] } }), ...routes })
+function renderPage(items = [acid(), botox(), old()], { staff = OWNER, routes = {} } = {}) {
+  const api = stubApi({ [LIST]: () => json({ data: { items } }), [SERVICES]: services, ...routes })
   renderRoute(<StockPage />, { staff, path: '/estoque' })
 
   return api
 }
 
 const rowOf = (name) => screen.getByRole('heading', { level: 3, name }).closest('li')
+const ready = () => screen.findByRole('heading', { level: 3, name: 'Ácido hialurônico' })
+const quantityOf = (name) => rowOf(name).querySelector('.stock-row__quantity')?.textContent
+const bodyOf = (api, key) => JSON.parse(api.callsTo(key).at(-1)[1].body)
 
-describe('lista', () => {
-  it('mostra cada item com a situação em texto e a data', async () => {
+describe('a lista: quantidade, chips e ordem', () => {
+  it('a quantidade é a informação principal, com a unidade no plural certo', async () => {
+    renderPage([acid({ quantity: 1 }), botox(), old()])
+    await ready()
+
+    expect(quantityOf('Ácido hialurônico')).toBe('1 frasco')
+    expect(quantityOf('Toxina botulínica')).toBe('0 ampolas')
+    expect(quantityOf('Seringas')).toBeUndefined()
+    expect(within(rowOf('Seringas')).getByText('Quantidade a conferir')).toBeTruthy()
+  })
+
+  it('"Em falta" e "Conferir quantidade" são chips com texto e ícone', async () => {
     renderPage()
+    await ready()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Estoque' })).toBeTruthy()
-    expect(await screen.findByText('Em falta desde 12/11')).toBeTruthy()
-    expect(within(rowOf('Luvas')).getByText('Reposto em 05/11')).toBeTruthy()
-    expect(within(rowOf('Seringas')).getByText('Sem registro')).toBeTruthy()
+    expect(within(rowOf('Toxina botulínica')).getByText('Em falta')).toBeTruthy()
+    expect(within(rowOf('Seringas')).getByText('Conferir quantidade')).toBeTruthy()
+    expect(within(rowOf('Ácido hialurônico')).queryByText('Em falta')).toBeNull()
+    expect(within(rowOf('Ácido hialurônico')).queryByText('Conferir quantidade')).toBeNull()
   })
 
-  it('"Acabou" fica desabilitado com o item em falta, e o motivo está escrito', async () => {
+  it('a ordem é: conferir quantidade, em falta, e os demais; cada grupo por nome', async () => {
+    renderPage([acid(), botox(), old(), stockItem({ id: 'i4', name: 'Agulha' }), outOfStock({ id: 'i5', name: 'Bisturi' })])
+    await ready()
+
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Seringas',
+      'Bisturi',
+      'Toxina botulínica',
+      'Ácido hialurônico',
+      'Agulha',
+    ])
+  })
+
+  it('"Usado em": um procedimento com a quantidade por atendimento; nenhum, a frase de que a quantidade só muda ao repor', async () => {
     renderPage()
-    await screen.findByText('Em falta desde 12/11')
+    await ready()
 
-    const toxin = rowOf('Toxina botulínica')
-
-    expect(within(toxin).getByRole('button', { name: 'Acabou: Toxina botulínica' }).disabled).toBe(true)
-    expect(within(toxin).getByText('Já está em falta.')).toBeTruthy()
-    expect(within(toxin).getByRole('button', { name: 'Reposto: Toxina botulínica' }).disabled).toBe(false)
-    expect(within(rowOf('Luvas')).getByRole('button', { name: 'Acabou: Luvas' }).disabled).toBe(false)
+    expect(within(rowOf('Ácido hialurônico')).getByText('Usado em: Preenchimento labial (1 frasco por atendimento)')).toBeTruthy()
+    expect(
+      within(rowOf('Toxina botulínica')).getByText('Não está ligado a nenhum procedimento. A quantidade só muda quando você repõe ou corrige.'),
+    ).toBeTruthy()
   })
 
-  it('"Desfazer último registro" só aparece em quem tem registro', async () => {
+  it('"Usado em" com mais de dois mostra os dois primeiros e "…e mais N"', async () => {
+    const usage = ['A', 'B', 'C', 'D'].map((name, index) => ({ serviceId: `s${index}`, serviceName: name, perAppointment: 1 }))
+    renderPage([acid({ usage })])
+    await ready()
+
+    expect(within(rowOf('Ácido hialurônico')).getByText(/…e mais 2/)).toBeTruthy()
+  })
+
+  it('o produto a conferir não tem "Repor" nem "Corrigir": só "Informar quantidade"', async () => {
     renderPage()
-    await screen.findByText('Em falta desde 12/11')
+    await ready()
+    const row = within(rowOf('Seringas'))
 
-    expect(within(rowOf('Luvas')).getByRole('button', { name: 'Desfazer último registro: Luvas' })).toBeTruthy()
-    expect(within(rowOf('Seringas')).queryByRole('button', { name: /Desfazer/ })).toBeNull()
+    expect(row.getByRole('button', { name: 'Informar quantidade: Seringas' })).toBeTruthy()
+    expect(row.queryByRole('button', { name: /^Repor/ })).toBeNull()
+    expect(row.queryByRole('button', { name: /^Corrigir/ })).toBeNull()
+  })
+})
+
+describe('resumo e aviso do estoque antigo', () => {
+  it('a proprietária vê produtos, em falta e o valor do estoque, e quantos ficaram fora da soma', async () => {
+    renderPage()
+    await ready()
+    const summary = screen.getByRole('region', { name: 'Resumo do estoque' })
+
+    expect(within(summary).getByText('Produtos').nextElementSibling.textContent).toBe('3')
+    expect(within(summary).getByText('Em falta').closest('div').querySelector('dd').textContent).toBe('1')
+    // 49 frascos x R$ 120,00; a toxina (0) soma 0; as seringas (a conferir) ficam de fora.
+    expect(within(summary).getByText('Valor do estoque').nextElementSibling.textContent.replace(/\u00a0/g, ' ')).toBe('R$ 5.880,00')
+    expect(within(summary).getByText('1 produto sem valor ou sem quantidade conferida não entra na soma.')).toBeTruthy()
   })
 
-  it('sem item nenhum, convida a cadastrar o primeiro', async () => {
-    renderPage({ [LIST]: () => json({ data: { items: [] } }) })
+  it('a recepção vê só produtos e em falta: nada de valor', async () => {
+    renderPage([acid({ unitPriceCents: undefined }), botox({ unitPriceCents: undefined }), old()], { staff: RECEPTION })
+    await ready()
+    const summary = screen.getByRole('region', { name: 'Resumo do estoque' })
 
-    expect(await screen.findByText('Nenhum item cadastrado. Comece pelo primeiro material que a clínica controla.')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Incluir item' })).toHaveLength(2)
+    expect(within(summary).queryByText('Valor do estoque')).toBeNull()
+    expect(within(summary).queryByText(/não entra na soma|não entram na soma/)).toBeNull()
   })
 
-  it('só pede os desativados quando a caixa é marcada', async () => {
-    const api = renderPage()
-    await screen.findByText('Em falta desde 12/11')
+  it('o aviso conta os produtos que vieram do estoque antigo, no singular e no plural', async () => {
+    renderPage([acid(), old(), old({ id: 'i4', name: 'Gaze' })])
 
-    expect(api.callsTo(LIST)[0][0]).toBe('/api/admin/stock/items')
+    expect(await screen.findByText('2 produtos vieram do estoque antigo e estão sem quantidade. Toque em “Informar quantidade” em cada um.')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostrar itens desativados' }))
+    cleanup()
+    renderPage([acid(), old()])
 
+    expect(await screen.findByText('1 produto veio do estoque antigo e está sem quantidade. Toque em “Informar quantidade” nele.')).toBeTruthy()
+  })
+
+  it('sem nenhum produto a conferir, não há aviso', async () => {
+    renderPage([acid()])
+    await ready()
+
+    expect(screen.queryByText(/estoque antigo/)).toBeNull()
+  })
+})
+
+describe('valor: só para quem tem finance.view', () => {
+  it('a proprietária vê o valor unitário e o total, "Valor não informado" e, no produto a conferir, só o unitário', async () => {
+    renderPage([acid(), botox({ unitPriceCents: null }), old({ unitPriceCents: 800 })])
+    await ready()
+
+    expect(rowOf('Ácido hialurônico').querySelector('.stock-row__price').textContent.replace(/\u00a0/g, ' ')).toBe(
+      'Valor unitário R$ 120,00 · Total R$ 5.880,00',
+    )
+    expect(within(rowOf('Toxina botulínica')).getByText('Valor não informado')).toBeTruthy()
+    expect(rowOf('Seringas').querySelector('.stock-row__price').textContent.replace(/\u00a0/g, ' ')).toBe('Valor unitário R$ 8,00')
+  })
+
+  it('a recepção não tem a linha, nem o campo, nem o número: mesmo que a API mandasse a chave', async () => {
+    const api = renderPage(
+      // Uma resposta com o valor (que o servidor não deve mandar para a recepção): a tela não o mostra.
+      [acid({ unitPriceCents: CANARY }), botox(), old()],
+      { staff: RECEPTION },
+    )
+    await ready()
+
+    expect(document.body.textContent).not.toMatch(/R\$|Valor unitário|Valor não informado|Valor do estoque|987\.653|987653/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar produto' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Adicionar produto' })
+
+    expect(within(sheet).queryByLabelText('Valor de cada unidade')).toBeNull()
+    expect(sheet.textContent).not.toMatch(/Só a proprietária vê este valor|R\$/)
+
+    fireEvent.change(within(sheet).getByLabelText('Nome do produto'), { target: { value: 'Luvas' } })
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que tem agora'), { target: { value: '3' } })
+    api.fetchMock.mockClear()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Adicionar produto' }))
+
+    await waitFor(() => expect(api.callsTo('POST /api/admin/stock/items')).toHaveLength(1))
+    expect(bodyOf(api, 'POST /api/admin/stock/items')).not.toHaveProperty('unitPriceCents')
+  })
+
+  it('a recepção repõe sem o campo de novo valor, e a folha de editar também não o tem', async () => {
+    renderPage([acid({ unitPriceCents: undefined })], { staff: RECEPTION })
+    await ready()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Repor: Ácido hialurônico' }))
+    const restock = await screen.findByRole('dialog', { name: 'Repor: Ácido hialurônico' })
+    expect(within(restock).queryByLabelText(/valor/i)).toBeNull()
+    fireEvent.click(within(restock).getByRole('button', { name: 'Fechar' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar: Ácido hialurônico' }))
+    const edit = await screen.findByRole('dialog', { name: 'Editar produto' })
+
+    expect(within(edit).queryByLabelText('Valor de cada unidade')).toBeNull()
+  })
+})
+
+describe('Repor', () => {
+  async function openRestock(routes = {}, items) {
+    const api = renderPage(items, { routes })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Repor: Ácido hialurônico' }))
+
+    return { api, sheet: await screen.findByRole('dialog', { name: 'Repor: Ácido hialurônico' }) }
+  }
+
+  it('mostra quanto há agora, pede a quantidade que chegou e a prévia diz quantos vão ficar', async () => {
+    const { sheet } = await openRestock()
+
+    expect(within(sheet).getByText('Agora há 49 frascos.')).toBeTruthy()
+    expect(within(sheet).getByText('Só o que chegou agora. A quantidade é somada ao que já há.')).toBeTruthy()
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '50' } })
+
+    // A prévia só aparece depois da pausa de digitação (400 ms).
+    expect(await within(sheet).findByText('Vão ficar 99 frascos.')).toBeTruthy()
+  })
+
+  it('a proprietária também vê o novo valor, já com o atual; sem mudar o valor, ele não vai', async () => {
+    const { api, sheet } = await openRestock({
+      [RESTOCK]: () => json({ data: { item: acid({ quantity: 99 }) } }, { status: 201 }),
+    })
+
+    expect(within(sheet).getByLabelText('Novo valor de cada unidade (opcional)').value).toBe('120,00')
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '50' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar reposição' }))
+
+    await waitFor(() => expect(api.callsTo(RESTOCK)).toHaveLength(1))
+    expect(bodyOf(api, RESTOCK)).toEqual({ quantity: 50 })
+  })
+
+  it('com o valor mudado, manda o novo valor em centavos', async () => {
+    const { api, sheet } = await openRestock({ [RESTOCK]: () => json({ data: { item: acid({ quantity: 99 }) } }, { status: 201 }) })
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '50' } })
+    fireEvent.change(within(sheet).getByLabelText('Novo valor de cada unidade (opcional)'), { target: { value: '130' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar reposição' }))
+
+    await waitFor(() => expect(api.callsTo(RESTOCK)).toHaveLength(1))
+    expect(bodyOf(api, RESTOCK)).toEqual({ quantity: 50, unitPriceCents: 13000 })
+  })
+
+  it('o aviso usa a quantidade da RESPOSTA (não a prévia), fecha a folha e atualiza o cartão', async () => {
+    const { sheet } = await openRestock({
+      // Uma consulta consumiu 1 enquanto a folha estava aberta: a resposta diz 98, não os 99 da prévia.
+      [RESTOCK]: () => json({ data: { item: acid({ quantity: 98 }) } }, { status: 201 }),
+    })
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '50' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar reposição' }))
+
+    expect(await screen.findByText('Reposto: Ácido hialurônico, mais 50. Agora há 98 frascos.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(quantityOf('Ácido hialurônico')).toBe('98 frascos')
+  })
+
+  it.each([
+    ['', 'Digite a quantidade que chegou.'],
+    ['0', 'Digite 1 ou mais.'],
+    ['99999', 'O total não pode passar de 99.999.'],
+  ])('quantidade "%s": o erro aparece no campo e nada é enviado', async (typed, message) => {
+    const { api, sheet } = await openRestock()
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: typed } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar reposição' }))
+
+    expect(await within(sheet).findByText(message)).toBeTruthy()
+    expect(api.callsTo(RESTOCK)).toHaveLength(0)
+  })
+
+  it('a máscara deixa só números', async () => {
+    const { sheet } = await openRestock()
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '5a0b' } })
+
+    expect(within(sheet).getByLabelText('Quantidade que chegou').value).toBe('50')
+  })
+
+  it('produto removido por outra pessoa (409): a folha fecha e a página avisa', async () => {
+    const { api, sheet } = await openRestock({ [RESTOCK]: () => apiError(409, 'STOCK_ITEM_INACTIVE') })
+
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que chegou'), { target: { value: '5' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar reposição' }))
+
+    expect(await screen.findByText('Este produto foi removido. Restaure-o para registrar de novo.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(api.callsTo(LIST)).toHaveLength(2))
-    expect(api.callsTo(LIST)[1][0]).toBe('/api/admin/stock/items?includeInactive=true')
-  })
-
-  it('item desativado: mostra "Desativado" e só oferece Editar', async () => {
-    renderPage({ [LIST]: () => json({ data: { items: [empty({ active: false })] } }) })
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Mostrar itens desativados' }))
-
-    const row = await screen.findByRole('heading', { level: 3, name: 'Seringas' })
-
-    expect(within(row.closest('li')).getByText('Desativado')).toBeTruthy()
-    expect(within(row.closest('li')).queryByRole('button', { name: /Acabou|Reposto/ })).toBeNull()
-    expect(within(row.closest('li')).getByRole('button', { name: 'Editar: Seringas' })).toBeTruthy()
-  })
-
-  it('erro ao carregar: aviso e "Tentar novamente"', async () => {
-    let attempt = 0
-    renderPage({ [LIST]: () => (attempt++ === 0 ? apiError(500, 'INTERNAL_ERROR') : json({ data: { items: [out()] } })) })
-
-    expect(await screen.findByText('Não foi possível carregar o estoque.')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
-
-    expect(await screen.findByText('Em falta desde 12/11')).toBeTruthy()
   })
 })
 
-describe('registros', () => {
-  it('"Reposto": a linha muda na hora, sem recarregar a lista, e o aviso diz o que foi registrado', async () => {
-    const api = renderPage({
-      [EVENT]: () =>
-        json({ data: { item: out({ status: 'IN_STOCK', lastEvent: { id: 'e9', kind: 'RESTOCKED', occurredAt: '2026-11-24T15:00:00.000Z' } }) } }, { status: 201 }),
-    })
-    await screen.findByText('Em falta desde 12/11')
-    fireEvent.click(within(rowOf('Toxina botulínica')).getByRole('button', { name: 'Reposto: Toxina botulínica' }))
+describe('Corrigir quantidade', () => {
+  async function openCorrect(routes = {}) {
+    const api = renderPage(undefined, { routes })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir quantidade: Ácido hialurônico' }))
 
-    expect(await screen.findByText('Registrado: Toxina botulínica reposto.')).toBeTruthy()
-    expect(JSON.parse(api.callsTo(EVENT)[0][1].body)).toEqual({ kind: 'RESTOCKED' })
-    expect(within(rowOf('Toxina botulínica')).getByText('Reposto em 24/11')).toBeTruthy()
-    expect(api.callsTo(LIST)).toHaveLength(1)
+    return { api, sheet: await screen.findByRole('dialog', { name: 'Corrigir quantidade: Ácido hialurônico' }) }
+  }
+
+  const choose = (sheet, reason) => fireEvent.click(within(sheet).getByRole('radio', { name: reason }))
+
+  it('diz o que o sistema tem, já vem com a quantidade atual e pede o motivo da lista', async () => {
+    const { sheet } = await openCorrect()
+
+    expect(within(sheet).getByText('O sistema diz que há 49 frascos.')).toBeTruthy()
+    expect(within(sheet).getByLabelText('Quantidade certa agora').value).toBe('49')
+    expect(within(sheet).getAllByRole('radio').map((radio) => radio.closest('label').textContent)).toEqual([
+      'Contagem',
+      'Perda ou quebra',
+      'Descarte',
+      'Outro motivo',
+    ])
   })
 
-  it('"Acabou" num item em estoque grava e passa a mostrar "Em falta desde 24/11"', async () => {
-    renderPage({
-      [LIST]: () => json({ data: { items: [restocked({ id: 'i1' })] } }),
-      [EVENT]: () =>
-        json({ data: { item: restocked({ id: 'i1', status: 'OUT', lastEvent: { id: 'e5', kind: 'RAN_OUT', occurredAt: '2026-11-24T15:00:00.000Z' } }) } }, { status: 201 }),
-    })
+  it('a prévia diz de quanto para quanto, com "a menos" ou "a mais"', async () => {
+    const { sheet } = await openCorrect()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Acabou: Luvas' }))
+    fireEvent.change(within(sheet).getByLabelText('Quantidade certa agora'), { target: { value: '47' } })
+    expect(await within(sheet).findByText('Vai de 49 para 47 (2 a menos).')).toBeTruthy()
 
-    expect(await screen.findByText('Em falta desde 24/11')).toBeTruthy()
-    expect(screen.getByText('Registrado: Luvas em falta.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Acabou: Luvas' }).disabled).toBe(true)
+    fireEvent.change(within(sheet).getByLabelText('Quantidade certa agora'), { target: { value: '50' } })
+    expect(await within(sheet).findByText('Vai de 49 para 50 (1 a mais).')).toBeTruthy()
   })
 
-  it('409 "já está em falta": avisa e recarrega a lista', async () => {
-    const api = renderPage({
-      [LIST]: () => json({ data: { items: [restocked({ id: 'i1' })] } }),
-      [EVENT]: () => apiError(409, 'STOCK_ALREADY_OUT'),
-    })
+  it('manda a quantidade certa, a que a pessoa VIU e o motivo; avisa com a quantidade da resposta', async () => {
+    const { api, sheet } = await openCorrect({ [CORRECT]: () => json({ data: { item: acid({ quantity: 47 }) } }, { status: 201 }) })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Acabou: Luvas' }))
+    fireEvent.change(within(sheet).getByLabelText('Quantidade certa agora'), { target: { value: '47' } })
+    choose(sheet, 'Perda ou quebra')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Corrigir quantidade' }))
 
-    expect(await screen.findByText('Este item já está em falta.')).toBeTruthy()
-    await waitFor(() => expect(api.callsTo(LIST)).toHaveLength(2))
+    expect(await screen.findByText('Quantidade corrigida: Ácido hialurônico agora tem 47 frascos.')).toBeTruthy()
+    expect(bodyOf(api, CORRECT)).toEqual({ quantity: 47, expectedQuantity: 49, reason: 'LOSS' })
+    expect(quantityOf('Ácido hialurônico')).toBe('47 frascos')
   })
 
-  it('falha de rede no registro: aviso de erro e a linha continua como estava', async () => {
-    renderPage({
-      [LIST]: () => json({ data: { items: [restocked({ id: 'i1' })] } }),
-      [EVENT]: () => apiError(500, 'INTERNAL_ERROR'),
-    })
+  it('0 vale; igual à atual e sem motivo têm erro e nada é enviado', async () => {
+    const { api, sheet } = await openCorrect({ [CORRECT]: () => json({ data: { item: acid({ quantity: 0, status: 'OUT' }) } }, { status: 201 }) })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Acabou: Luvas' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Corrigir quantidade' }))
+    expect(await within(sheet).findByText('A quantidade é a mesma. Não há nada para corrigir.')).toBeTruthy()
+    expect(within(sheet).getByText('Escolha o motivo.')).toBeTruthy()
+    expect(api.callsTo(CORRECT)).toHaveLength(0)
 
-    expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.getByText('Reposto em 05/11')).toBeTruthy()
+    fireEvent.change(within(sheet).getByLabelText('Quantidade certa agora'), { target: { value: '0' } })
+    choose(sheet, 'Descarte')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Corrigir quantidade' }))
+
+    await waitFor(() => expect(api.callsTo(CORRECT)).toHaveLength(1))
+    expect(bodyOf(api, CORRECT)).toMatchObject({ quantity: 0, reason: 'DISCARD' })
   })
 
-  it('origem recusada (403 FORBIDDEN_ORIGIN): mensagem própria, nunca a de falta de permissão', async () => {
-    renderPage({
-      [LIST]: () => json({ data: { items: [restocked({ id: 'i1' })] } }),
-      [EVENT]: () => apiError(403, 'FORBIDDEN_ORIGIN', 'Origem da requisição não permitida.'),
-    })
+  it('a quantidade mudou enquanto a folha estava aberta (409): fecha, recarrega e avisa', async () => {
+    const { api, sheet } = await openCorrect({ [CORRECT]: () => apiError(409, 'STOCK_QUANTITY_CHANGED') })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Acabou: Luvas' }))
+    fireEvent.change(within(sheet).getByLabelText('Quantidade certa agora'), { target: { value: '47' } })
+    choose(sheet, 'Contagem')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Corrigir quantidade' }))
 
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('Não foi possível confirmar de onde veio o pedido. Recarregue a página e tente de novo.')
-    expect(alert.textContent).not.toMatch(/acesso/)
-  })
-
-  it('sem conexão, "Acabou", "Reposto", "Editar" e "Incluir item" ficam desabilitados', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    renderPage()
-    await screen.findByText('Em falta desde 12/11')
-
-    expect(screen.getByRole('button', { name: 'Reposto: Luvas' }).disabled).toBe(true)
-    expect(screen.getByRole('button', { name: 'Editar: Luvas' }).disabled).toBe(true)
-    expect(screen.getByRole('button', { name: 'Incluir item' }).disabled).toBe(true)
-    vi.restoreAllMocks()
-  })
-})
-
-describe('desfazer', () => {
-  it('pede confirmação, apaga o último registro e mostra o item como ficou', async () => {
-    const api = renderPage({
-      [UNDO]: () => json({ data: { item: out({ status: 'NO_RECORD', lastEvent: null }) } }),
-    })
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Desfazer último registro: Toxina botulínica' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'Desfazer o último registro?' })
-    expect(dialog.textContent).toContain('Toxina botulínica (Em falta desde 12/11)')
-    expect(api.callsTo(UNDO)).toHaveLength(0)
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Desfazer registro' }))
-
-    expect(await screen.findByText('Registro desfeito: Toxina botulínica.')).toBeTruthy()
-    expect(api.callsTo(UNDO)).toHaveLength(1)
-    expect(within(rowOf('Toxina botulínica')).getByText('Sem registro')).toBeTruthy()
-  })
-
-  it('409 "não é o último": fecha, avisa e recarrega', async () => {
-    const api = renderPage({ [UNDO]: () => apiError(409, 'NOT_LAST_EVENT') })
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Desfazer último registro: Toxina botulínica' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desfazer registro' }))
-
-    expect(await screen.findByText('Este já não é o último registro do item. A lista foi atualizada.')).toBeTruthy()
+    expect(await screen.findByText('A quantidade mudou enquanto você corrigia. A lista foi atualizada; confira e corrija de novo.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(api.callsTo(LIST)).toHaveLength(2))
   })
 })
 
-describe('incluir e editar', () => {
-  it('inclui um item pelo nome e ele entra na lista, em ordem', async () => {
-    const api = renderPage({
-      [CREATE]: () => json({ data: { item: empty({ id: 'i9', name: 'Anestésico' }) } }, { status: 201 }),
-    })
-    await screen.findByText('Em falta desde 12/11')
+describe('Informar quantidade (produto que veio do estoque antigo)', () => {
+  const INFORM = 'POST /api/admin/stock/items/i3/corrections'
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Incluir item' })[0])
-    const sheet = await screen.findByRole('dialog', { name: 'Incluir item' })
+  async function openInform(routes = {}) {
+    const api = renderPage(undefined, { routes })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Informar quantidade: Seringas' }))
 
-    expect(within(sheet).queryByRole('checkbox')).toBeNull()
+    return { api, sheet: await screen.findByRole('dialog', { name: 'Informar quantidade: Seringas' }) }
+  }
 
-    fireEvent.change(within(sheet).getByLabelText('Nome do item'), { target: { value: '  Anestésico ' } })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+  it('tem contexto próprio, o campo vazio e nenhum motivo', async () => {
+    const { sheet } = await openInform()
 
-    expect(await screen.findByText('Item incluído: Anestésico.')).toBeTruthy()
-    expect(JSON.parse(api.callsTo(CREATE)[0][1].body)).toEqual({ name: 'Anestésico' })
-    const names = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
-    expect(names).toEqual(['Anestésico', 'Luvas', 'Seringas', 'Toxina botulínica'])
+    expect(within(sheet).getByText('Este produto veio do estoque antigo, sem quantidade. Conte quanto há agora.')).toBeTruthy()
+    expect(within(sheet).getByLabelText('Quantas unidades há agora').value).toBe('')
+    expect(within(sheet).queryByRole('radio')).toBeNull()
+    expect(within(sheet).getByRole('button', { name: 'Salvar quantidade' })).toBeTruthy()
   })
 
-  it('nome vazio: o erro aparece no campo e nada é enviado', async () => {
-    const api = renderPage()
-    await screen.findByText('Em falta desde 12/11')
+  it('0 vale e liga a quantidade como conhecida: manda COUNT e a quantidade vista', async () => {
+    const { api, sheet } = await openInform({ [INFORM]: () => json({ data: { item: stockItem({ id: 'i3', name: 'Seringas', unit: 'seringa', quantity: 0, status: 'OUT' }) } }, { status: 201 }) })
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Incluir item' })[0])
-    const sheet = await screen.findByRole('dialog', { name: 'Incluir item' })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+    fireEvent.change(within(sheet).getByLabelText('Quantas unidades há agora'), { target: { value: '0' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar quantidade' }))
 
-    expect(await within(sheet).findByText('Digite o nome do item.')).toBeTruthy()
-    expect(api.callsTo(CREATE)).toHaveLength(0)
+    await waitFor(() => expect(api.callsTo(INFORM)).toHaveLength(1))
+    expect(bodyOf(api, INFORM)).toEqual({ quantity: 0, expectedQuantity: 0, reason: 'COUNT' })
+    expect(await screen.findByText('Quantidade informada: Seringas tem 0 seringas.')).toBeTruthy()
+    // Virou um produto normal: "Em falta", com Repor e Corrigir.
+    expect(within(rowOf('Seringas')).getByText('Em falta')).toBeTruthy()
+    expect(within(rowOf('Seringas')).getByRole('button', { name: 'Repor: Seringas' })).toBeTruthy()
   })
 
-  it('nome repetido (409): o erro aparece no campo e a folha continua aberta', async () => {
-    renderPage({ [CREATE]: () => apiError(409, 'STOCK_ITEM_EXISTS') })
-    await screen.findByText('Em falta desde 12/11')
+  it('campo vazio: "Digite a quantidade certa." e nada é enviado', async () => {
+    const { api, sheet } = await openInform()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Incluir item' })[0])
-    const sheet = await screen.findByRole('dialog', { name: 'Incluir item' })
-    fireEvent.change(within(sheet).getByLabelText('Nome do item'), { target: { value: 'Luvas' } })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar quantidade' }))
 
-    expect(await within(sheet).findByText('Já existe um item com este nome.')).toBeTruthy()
-    expect(screen.getByRole('dialog', { name: 'Incluir item' })).toBeTruthy()
-  })
-
-  it('edita o nome e desativa: manda só o que mudou', async () => {
-    const api = renderPage({
-      [UPDATE]: () => json({ data: { item: out({ active: false }) } }),
-    })
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar: Toxina botulínica' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Editar item' })
-
-    expect(within(sheet).getByLabelText('Nome do item').value).toBe('Toxina botulínica')
-    expect(within(sheet).getByRole('checkbox', { name: 'Item ativo' }).checked).toBe(true)
-
-    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Item ativo' }))
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
-
-    expect(await screen.findByText('Item atualizado: Toxina botulínica.')).toBeTruthy()
-    expect(JSON.parse(api.callsTo(UPDATE)[0][1].body)).toEqual({ active: false })
-    // O item desativado some da lista (a caixa dos desativados está desmarcada).
-    await waitFor(() => expect(screen.queryByRole('heading', { level: 3, name: 'Toxina botulínica' })).toBeNull())
-  })
-
-  it('salvar sem mudar nada só fecha a folha, sem chamar a API', async () => {
-    const api = renderPage()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar: Luvas' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Editar item' })).getByRole('button', { name: 'Salvar' }))
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(api.callsTo(UPDATE)).toHaveLength(0)
+    expect(await within(sheet).findByText('Digite a quantidade certa.')).toBeTruthy()
+    expect(api.callsTo(INFORM)).toHaveLength(0)
   })
 })
 
-describe('recepção', () => {
-  it('faz tudo do estoque, e nenhum valor aparece, mesmo que a resposta traga', async () => {
-    renderPage(
-      { [LIST]: () => json({ data: { items: [{ ...out(), priceCents: 987654, quantity: 5 }] } }) },
-      RECEPTION,
+describe('Histórico', () => {
+  const movement = (overrides = {}) => ({
+    id: 'm1',
+    kind: 'RESTOCK',
+    delta: 50,
+    balanceAfter: 99,
+    shortfall: null,
+    occurredAt: '2026-12-05T17:30:00.000Z',
+    serviceName: null,
+    reason: null,
+    ...overrides,
+  })
+
+  async function openHistory(movements) {
+    const api = renderPage(undefined, { routes: { [MOVEMENTS]: movements } })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico: Ácido hialurônico' }))
+
+    return { api, sheet: await screen.findByRole('dialog', { name: 'Histórico: Ácido hialurônico' }) }
+  }
+
+  it('lista os movimentos com o sinal em palavra e o saldo, o consumo com o procedimento e nunca o paciente', async () => {
+    const { sheet } = await openHistory(() =>
+      json({
+        data: {
+          movements: [
+            movement({ id: 'm5', kind: 'CONSUMPTION', delta: -1, balanceAfter: 0, shortfall: 2, serviceName: 'Preenchimento labial', occurredAt: '2026-12-13T14:00:00.000Z' }),
+            movement({ id: 'm4', kind: 'CONSUMPTION', delta: -1, balanceAfter: 98, serviceName: 'Preenchimento labial', occurredAt: '2026-12-12T13:00:00.000Z', patientName: 'Maria Silva' }),
+            movement({ id: 'm3', kind: 'CORRECTION', delta: -2, balanceAfter: 96, reason: 'COUNT', occurredAt: '2026-12-12T21:00:00.000Z' }),
+            movement(),
+            movement({ id: 'm0', kind: 'INITIAL', delta: 50, balanceAfter: 50, occurredAt: '2026-11-12T12:10:00.000Z' }),
+          ],
+        },
+      }),
     )
 
-    expect(await screen.findByText('Em falta desde 12/11')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reposto: Toxina botulínica' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Incluir item' })).toBeTruthy()
-    expect(document.body.textContent).not.toMatch(/R\$|987654|9\.876/)
+    const lines = (await within(sheet).findAllByRole('listitem')).map((item) => item.textContent)
+
+    expect(lines).toEqual([
+      '13/12, 11:00Consumo: menos 1; faltou 2 · Preenchimento labial · Ficaram 0',
+      '12/12, 10:00Consumo: menos 1 · Preenchimento labial · Ficaram 98',
+      '12/12, 18:00Correção: de 98 para 96 · Contagem',
+      '05/12, 14:30Reposição: mais 50 · Ficaram 99',
+      '12/11, 09:10Quantidade inicial: 50',
+    ])
+    expect(sheet.textContent).not.toMatch(/Maria|Silva/)
+  })
+
+  it('vazio: explica o que aparece aqui', async () => {
+    const { sheet } = await openHistory(() => json({ data: { movements: [] } }))
+
+    expect(await within(sheet).findByText('Ainda não há movimentos. Reposições, consumos dos procedimentos e correções aparecem aqui.')).toBeTruthy()
+  })
+
+  it('erro: aviso e "Tentar novamente"', async () => {
+    let fails = true
+    const { sheet } = await openHistory(() => (fails ? apiError(500, 'INTERNAL_ERROR') : json({ data: { movements: [movement()] } })))
+
+    expect(await within(sheet).findByText('Não foi possível carregar o histórico.')).toBeTruthy()
+    fails = false
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Tentar novamente' }))
+
+    expect(await within(sheet).findByRole('listitem')).toBeTruthy()
   })
 })
 
-describe('grade de cartões', () => {
-  it('as linhas ficam na grade, com a mesma altura em cada linha de cartões', async () => {
-    renderPage()
+describe('Usado nos procedimentos', () => {
+  async function openAdd(routes = {}) {
+    const api = renderPage(undefined, { routes })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar produto' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Adicionar produto' })
+    await within(sheet).findByRole('switch', { name: 'Preenchimento labial' })
 
-    expect(document.querySelector('.stock-page__skeletons').className).toBe('stock-page__skeletons card-grid card-grid--even')
-    await screen.findByText('Em falta desde 12/11')
+    return { api, sheet }
+  }
 
-    expect(document.querySelector('.stock-page__list').className).toBe('stock-page__list card-grid card-grid--even')
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  it('lista só os procedimentos ativos, um interruptor por procedimento', async () => {
+    const { sheet } = await openAdd()
+    const group = within(sheet).getByRole('group', { name: 'Usado nos procedimentos' })
+
+    expect(within(group).getAllByRole('switch').map((control) => control.closest('label').querySelector('.switch-field__label').textContent)).toEqual([
+      'Preenchimento labial',
+      'Botox',
+    ])
+    expect(within(group).queryByText('Procedimento antigo')).toBeNull()
   })
 
-  it('o estado vazio fica fora da grade, na largura toda', async () => {
-    renderPage({ [LIST]: () => json({ data: { items: [] } }) })
-    await screen.findByText(/Nenhum item cadastrado/)
+  it('ligar mostra o campo "Quantidade usada por atendimento: {procedimento}", de 1 a 999', async () => {
+    const { api, sheet } = await openAdd()
 
-    expect(document.querySelector('.card-grid')).toBeNull()
+    fireEvent.change(within(sheet).getByLabelText('Nome do produto'), { target: { value: 'Ácido' } })
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que tem agora'), { target: { value: '5' } })
+    expect(within(sheet).queryByLabelText('Quantidade usada por atendimento: Botox')).toBeNull()
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Botox' }))
+    const per = within(sheet).getByLabelText('Quantidade usada por atendimento: Botox')
+    expect(per.value).toBe('1')
+
+    fireEvent.change(per, { target: { value: '0' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Adicionar produto' }))
+
+    expect(await within(sheet).findByText('Use de 1 a 999.')).toBeTruthy()
+    expect(api.callsTo('POST /api/admin/stock/items')).toHaveLength(0)
+  })
+
+  it('desligar guarda o número até a folha fechar', async () => {
+    const { sheet } = await openAdd()
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Botox' }))
+    fireEvent.change(within(sheet).getByLabelText('Quantidade usada por atendimento: Botox'), { target: { value: '3' } })
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Botox' }))
+    expect(within(sheet).queryByLabelText('Quantidade usada por atendimento: Botox')).toBeNull()
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Botox' }))
+
+    expect(within(sheet).getByLabelText('Quantidade usada por atendimento: Botox').value).toBe('3')
+  })
+
+  it('na edição vem ligado o que o produto já usa, e só o que mudou vai (os usos como conjunto inteiro)', async () => {
+    const api = renderPage(undefined, { routes: { 'PATCH /api/admin/stock/items/i1': () => json({ data: { item: acid() } }) } })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar: Ácido hialurônico' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Editar produto' })
+    await within(sheet).findByRole('switch', { name: 'Botox' })
+
+    expect(within(sheet).getByRole('switch', { name: 'Preenchimento labial' }).checked).toBe(true)
+    expect(within(sheet).getByLabelText('Quantidade usada por atendimento: Preenchimento labial').value).toBe('1')
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Botox' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar produto' }))
+
+    await waitFor(() => expect(api.callsTo('PATCH /api/admin/stock/items/i1')).toHaveLength(1))
+    expect(bodyOf(api, 'PATCH /api/admin/stock/items/i1')).toEqual({
+      usage: [
+        { serviceId: 'sv1', perAppointment: 1 },
+        { serviceId: 'sv2', perAppointment: 1 },
+      ],
+    })
+  })
+
+  it('editar só o nome de um produto com uso de procedimento inativo não manda os usos', async () => {
+    const withInactive = acid({
+      usage: [
+        { serviceId: 'sv1', serviceName: 'Preenchimento labial', perAppointment: 1 },
+        { serviceId: 'sv9', serviceName: 'Procedimento antigo', perAppointment: 2 },
+      ],
+    })
+    const api = renderPage([withInactive], { routes: { 'PATCH /api/admin/stock/items/i1': () => json({ data: { item: withInactive } }) } })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar: Ácido hialurônico' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Editar produto' })
+    await within(sheet).findByRole('switch', { name: 'Botox' })
+
+    expect(within(sheet).queryByText('Procedimento antigo')).toBeNull()
+    fireEvent.change(within(sheet).getByLabelText('Nome do produto'), { target: { value: 'Ácido 2' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar produto' }))
+
+    await waitFor(() => expect(api.callsTo('PATCH /api/admin/stock/items/i1')).toHaveLength(1))
+    expect(bodyOf(api, 'PATCH /api/admin/stock/items/i1')).toEqual({ name: 'Ácido 2' })
+  })
+
+  it('se os procedimentos não carregam, a folha avisa com "Tentar novamente" e o produto ainda pode ser salvo', async () => {
+    let fails = true
+    const api = renderPage(undefined, {
+      routes: {
+        [SERVICES]: () => (fails ? apiError(500, 'INTERNAL_ERROR') : services()),
+        'PATCH /api/admin/stock/items/i1': () => json({ data: { item: acid({ name: 'Ácido 2' }) } }),
+      },
+    })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar: Ácido hialurônico' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Editar produto' })
+
+    expect(await within(sheet).findByText('Não foi possível carregar os procedimentos.')).toBeTruthy()
+    fireEvent.change(within(sheet).getByLabelText('Nome do produto'), { target: { value: 'Ácido 2' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar produto' }))
+
+    await waitFor(() => expect(api.callsTo('PATCH /api/admin/stock/items/i1')).toHaveLength(1))
+    // Sem a lista de procedimentos, os usos não são tocados.
+    expect(bodyOf(api, 'PATCH /api/admin/stock/items/i1')).toEqual({ name: 'Ácido 2' })
+    fails = false
+  })
+})
+
+describe('máscaras do valor no estoque', () => {
+  it('digitar 120 vale R$ 120,00 e 1200 vira "1.200"', async () => {
+    const api = renderPage(undefined, { routes: { 'POST /api/admin/stock/items': () => json({ data: { item: stockItem({ id: 'i9', name: 'Gaze' }) } }, { status: 201 }) } })
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar produto' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Adicionar produto' })
+
+    fireEvent.change(within(sheet).getByLabelText('Nome do produto'), { target: { value: 'Gaze' } })
+    fireEvent.change(within(sheet).getByLabelText('Quantidade que tem agora'), { target: { value: '9' } })
+    fireEvent.change(within(sheet).getByLabelText('Valor de cada unidade'), { target: { value: '1200' } })
+    expect(within(sheet).getByLabelText('Valor de cada unidade').value).toBe('1.200')
+
+    fireEvent.change(within(sheet).getByLabelText('Valor de cada unidade'), { target: { value: '120' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Adicionar produto' }))
+
+    await waitFor(() => expect(api.callsTo('POST /api/admin/stock/items')).toHaveLength(1))
+    expect(bodyOf(api, 'POST /api/admin/stock/items')).toMatchObject({ unitPriceCents: 12000, quantity: 9 })
   })
 })

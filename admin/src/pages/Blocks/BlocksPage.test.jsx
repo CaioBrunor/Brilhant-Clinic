@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, json, noContent, OWNER, RECEPTION, stubApi } from '../../test/api.js'
 import { appointment, block, NOW, renderRoute, stubDialog, unstubDialog } from '../../test/agenda.jsx'
@@ -326,5 +326,57 @@ describe('Bloqueios: grade de cartões', () => {
 
     expect(document.querySelector('.blocks-page__list').className).toBe('blocks-page__list card-grid card-grid--even')
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+})
+
+describe('Bloqueios: foco e lista depois de agir', () => {
+  it('criar: a folha some e o foco volta ao botão "Novo bloqueio"', async () => {
+    renderBlocks({ routes: { [CREATE]: () => json({ data: { block: later(), conflicts: [] } }, { status: 201 }) } })
+    await screen.findByText('Bloqueado das 12:00 às 14:00')
+    const open = screen.getByRole('button', { name: 'Novo bloqueio' })
+    open.focus()
+    const dialog = await openForm()
+    fireEvent.change(within(dialog).getByLabelText('De'), { target: { value: '2026-11-27' } })
+    fireEvent.change(within(dialog).getByLabelText('Até'), { target: { value: '2026-11-28' } })
+    // O foco estava num campo da folha; sem ela, o jsdom o deixa no <body>.
+    within(dialog).getByLabelText('Motivo').focus()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Criar bloqueio' }))
+
+    expect(await screen.findByText('Bloqueio criado.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(open))
+  })
+
+  it('apagar: a lista recarrega sem esqueleto (aria-busy) e, sem o botão "Apagar", o foco vai ao título', async () => {
+    let deleted = false
+    let release
+    renderBlocks({
+      routes: {
+        [BLOCKS]: () =>
+          deleted
+            ? new Promise((resolve) => (release = () => resolve(json({ data: { blocks: [later()] } }))))
+            : json({ data: { blocks: [tomorrow(), later()] } }),
+        'DELETE /api/admin/blocks/k1': () => {
+          deleted = true
+          return noContent()
+        },
+      },
+    })
+    await screen.findByText('Bloqueado das 12:00 às 14:00')
+    const remove = screen.getAllByRole('button', { name: /^Apagar o bloqueio/ })[0]
+    remove.focus()
+
+    fireEvent.click(remove)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Apagar bloqueio' }))
+
+    expect(await screen.findByText('Bloqueio apagado. O horário voltou para a agenda.')).toBeTruthy()
+    await waitFor(() => expect(release).toBeTypeOf('function'))
+    expect(remove.isConnected).toBe(true)
+    expect(screen.getByRole('list').getAttribute('aria-busy')).toBe('true')
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    await waitFor(() => expect(remove.isConnected).toBe(false))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Bloqueios' })))
   })
 })

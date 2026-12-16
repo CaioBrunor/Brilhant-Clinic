@@ -155,8 +155,11 @@ describe('describeAuditEvent: o detalhe em palavras', () => {
   })
 
   it('estoque: o nome do que mudou e o tipo do registro, nunca um nome de material', () => {
-    expect(describeIt('stock.item_created', null)).toMatchObject({ action: 'Incluiu um item no estoque', detail: null })
+    expect(describeIt('stock.item_created', null)).toMatchObject({ action: 'Adicionou um produto ao estoque', detail: null })
     expect(describeIt('stock.item_updated', { fields: ['name', 'active'] }).detail).toBe('Alterou: nome, ativo')
+    expect(describeIt('stock.item_removed', { outcome: 'ARCHIVED' })).toMatchObject({ action: 'Removeu um produto do estoque', detail: 'Guardado' })
+    expect(describeIt('stock.item_removed', { outcome: 'DELETED' }).detail).toBe('Apagado')
+    expect(describeIt('stock.item_removed', { outcome: 'OUTRO' }).detail).toBeNull()
     expect(describeIt('stock.event_recorded', { kind: 'RAN_OUT' })).toMatchObject({ action: 'Registrou no estoque', detail: 'Acabou' })
     expect(describeIt('stock.event_recorded', { kind: 'RESTOCKED' }).detail).toBe('Reposto')
     expect(describeIt('stock.event_undone', { kind: 'RAN_OUT' })).toMatchObject({ action: 'Desfez um registro do estoque', detail: 'Acabou' })
@@ -195,3 +198,172 @@ describe('describeAuditEvent: o detalhe em palavras', () => {
     expect(describeIt('algo.novo', { from: 'REQUESTED', to: 'CONFIRMED', count: 4 }).detail).toBeNull()
   })
 })
+
+describe('describeAuditEvent: ampliação de 2026-12-07', () => {
+  const staffNames = new Map([['t1', 'Joana Lima']])
+  const withTarget = (action, details) => describeAuditEvent(event(action, details, { entityId: 't1' }), { staffNames })
+
+  it('permissões: de quem e o que ligou e desligou, em palavras da tela', () => {
+    expect(withTarget('staff.permissions_changed', { granted: ['stock.manage', 'anamnesis.view'], revoked: ['blocks.manage'] })).toMatchObject({
+      action: 'Mudou as permissões de Joana Lima',
+      detail: 'Ligou: cuidar do estoque, ver anamneses · Desligou: bloquear dias e horários',
+    })
+  })
+
+  it('permissões: sem o nome da pessoa, o texto genérico; chave desconhecida não aparece', () => {
+    const result = describeIt('staff.permissions_changed', { granted: ['finance.view', 'stock.manage'], revoked: [] })
+
+    expect(result.action).toBe('Mudou as permissões de uma pessoa da recepção')
+    expect(result.detail).toBe('Ligou: cuidar do estoque')
+    expect(JSON.stringify(result)).not.toMatch(/finance/)
+  })
+
+  it('gasto fixo: cadastrar, alterar, encerrar e apagar, sem valores', () => {
+    expect(describeIt('finance.fixed_expense_created', { marketing: true, generatedMonths: 3 })).toMatchObject({
+      action: 'Cadastrou um gasto fixo',
+      detail: 'Gasto com divulgação · 3 meses lançados',
+    })
+    expect(describeIt('finance.fixed_expense_created', { marketing: false, generatedMonths: 1 }).detail).toBe('1 mês lançado')
+    expect(describeIt('finance.fixed_expense_updated', { fields: ['amountCents', 'dayOfMonth', 'endMonth', 'segredo'] })).toMatchObject({
+      action: 'Alterou um gasto fixo',
+      detail: 'Alterou: valor, dia do mês, mês de fim',
+    })
+    expect(describeIt('finance.fixed_expense_ended', { removedCurrentMonth: true })).toMatchObject({
+      action: 'Encerrou um gasto fixo',
+      detail: 'Tirou o mês atual da lista',
+    })
+    expect(describeIt('finance.fixed_expense_ended', { removedCurrentMonth: false }).detail).toBeNull()
+    expect(describeIt('finance.fixed_expense_deleted', { removedEntries: 4 })).toMatchObject({
+      action: 'Apagou um gasto fixo',
+      detail: '4 lançamentos apagados',
+    })
+    expect(describeIt('finance.fixed_expense_deleted', { removedEntries: 1 }).detail).toBe('1 lançamento apagado')
+  })
+
+  it('configurações: as regiões do rosto aparecem como campo alterado', () => {
+    expect(describeIt('settings.service_updated', { fields: ['faceRegions', 'priceCents'] }).detail).toBe('Alterou: regiões do rosto, preço')
+  })
+
+  it('anamnese: modelos, sem título nem pergunta', () => {
+    expect(describeIt('anamnesis.template_created', { questions: 12 })).toMatchObject({ action: 'Criou um modelo de anamnese', detail: '12 perguntas' })
+    expect(describeIt('anamnesis.template_updated', { version: 3, questions: 1 })).toMatchObject({
+      action: 'Alterou um modelo de anamnese',
+      detail: 'Versão 3 · 1 pergunta',
+    })
+    expect(describeIt('anamnesis.template_visibility_changed', { active: true })).toMatchObject({
+      action: 'Mudou o uso de um modelo de anamnese',
+      detail: 'Em uso',
+    })
+    expect(describeIt('anamnesis.template_visibility_changed', { active: false }).detail).toBe('Fora de uso')
+    expect(describeIt('anamnesis.template_reviewed', null)).toMatchObject({ action: 'Marcou um modelo de anamnese como revisado', detail: null })
+  })
+
+  it('anamnese: ficha preenchida, editada e vista; a leitura não diz nada do conteúdo', () => {
+    expect(describeIt('anamnesis.record_created', { appointmentId: 'a1', builtinTemplate: true })).toMatchObject({
+      action: 'Preencheu uma anamnese',
+      detail: 'Modelo pronto',
+    })
+    expect(describeIt('anamnesis.record_created', { appointmentId: 'a1', builtinTemplate: false }).detail).toBe('Modelo próprio')
+    expect(describeIt('anamnesis.record_updated', { appointmentId: 'a1', version: 2 })).toMatchObject({ action: 'Editou uma anamnese', detail: 'Versão 2' })
+
+    const viewed = describeIt('anamnesis.record_viewed', { appointmentId: 'a1' })
+
+    expect(viewed).toMatchObject({ action: 'Viu uma anamnese', detail: null })
+    expect(JSON.stringify(viewed)).not.toMatch(/a1/)
+    expect(describeIt('anamnesis.records_rekeyed', { count: 5 })).toMatchObject({ action: 'Recifrou as anamneses', detail: '5 fichas' })
+  })
+
+  it('estoque: o valor novo de "ativo" diz se o produto foi restaurado ou desativado', () => {
+    expect(describeIt('stock.item_updated', { fields: ['active'], active: true })).toMatchObject({
+      action: 'Restaurou um produto',
+      detail: null,
+    })
+    expect(describeIt('stock.item_updated', { fields: ['active'], active: false })).toMatchObject({
+      action: 'Desativou um produto',
+      detail: null,
+    })
+  })
+
+  it('estoque: restaurar junto com outra mudança mostra só a outra mudança no detalhe', () => {
+    expect(describeIt('stock.item_updated', { fields: ['name', 'active'], active: true })).toMatchObject({
+      action: 'Restaurou um produto',
+      detail: 'Alterou: nome',
+    })
+  })
+
+  it('estoque: sem o valor de "ativo", é a alteração comum', () => {
+    expect(describeIt('stock.item_updated', { fields: ['name'] })).toMatchObject({
+      action: 'Alterou um produto do estoque',
+      detail: 'Alterou: nome',
+    })
+  })
+})
+
+describe('describeAuditEvent: estoque com quantidade (2026-12-13)', () => {
+  it('adicionar produto: quantidade, unidade e procedimentos ligados, nunca o valor', () => {
+    expect(describeIt('stock.item_created', { quantity: 50, unit: 'frasco', usage: 2, priced: true })).toMatchObject({
+      action: 'Adicionou um produto ao estoque',
+      detail: '50 frascos · Ligado a 2 procedimentos · Com valor informado',
+    })
+    expect(describeIt('stock.item_created', { quantity: 1, unit: 'caixa', usage: 1, priced: false }).detail).toBe(
+      '1 caixa · Ligado a 1 procedimento',
+    )
+    expect(describeIt('stock.item_created', { quantity: 0, unit: 'par', usage: 0, priced: false }).detail).toBe('0 pares')
+  })
+
+  it('produto antigo (sem os detalhes novos): só a ação', () => {
+    expect(describeIt('stock.item_created', null)).toMatchObject({ action: 'Adicionou um produto ao estoque', detail: null })
+  })
+
+  it('alterar produto: a unidade, o valor e os procedimentos aparecem como campos, sem o valor', () => {
+    expect(describeIt('stock.item_updated', { fields: ['name', 'unit', 'unitPriceCents', 'usage'] }).detail).toBe(
+      'Alterou: nome, unidade, valor, procedimentos ligados',
+    )
+  })
+
+  it('repor: quanto chegou e se o valor mudou (nunca o valor)', () => {
+    expect(describeIt('stock.restocked', { quantity: 50, priceChanged: true })).toMatchObject({
+      action: 'Repôs um produto do estoque',
+      detail: 'Chegaram 50 · Valor atualizado',
+    })
+    expect(describeIt('stock.restocked', { quantity: 1, priceChanged: false }).detail).toBe('Chegou 1')
+  })
+
+  it('corrigir: a variação com palavra (a mais, a menos) e o motivo', () => {
+    expect(describeIt('stock.corrected', { delta: -2, reason: 'COUNT' })).toMatchObject({
+      action: 'Corrigiu a quantidade de um produto',
+      detail: '2 a menos · Contagem',
+    })
+    expect(describeIt('stock.corrected', { delta: 3, reason: 'LOSS' }).detail).toBe('3 a mais · Perda ou quebra')
+    expect(describeIt('stock.corrected', { delta: 1, reason: 'OUTRA' }).detail).toBe('1 a mais')
+  })
+
+  it('concluir ou informar valor: quantos produtos descontou e se faltou algum', () => {
+    expect(describeIt('appointment.completed', { from: 'CONFIRMED', to: 'COMPLETED', stockItems: 2, stockShortfall: true }).detail).toBe(
+      'Confirmada → Realizada · Descontou 2 produtos do estoque · Faltou produto',
+    )
+    expect(describeIt('appointment.completed', { from: 'CONFIRMED', to: 'COMPLETED', stockItems: 1, stockShortfall: false }).detail).toBe(
+      'Confirmada → Realizada · Descontou 1 produto do estoque',
+    )
+    expect(describeIt('finance.income_reported', { from: 'CONFIRMED', to: 'COMPLETED', corrected: false, stockItems: 1, stockShortfall: false }).detail).toBe(
+      'Confirmada → Realizada · Valor informado · Descontou 1 produto do estoque',
+    )
+  })
+
+  it('sem os detalhes de estoque, o detalhe é o de hoje', () => {
+    expect(describeIt('appointment.completed', { from: 'CONFIRMED', to: 'COMPLETED' }).detail).toBe('Confirmada → Realizada')
+  })
+
+  it('reabrir: devolveu quantos produtos ao estoque', () => {
+    expect(describeIt('appointment.reopened', { from: 'COMPLETED', to: 'CONFIRMED', stockReturned: 2 }).detail).toBe(
+      'Realizada → Confirmada · Devolveu 2 produtos ao estoque',
+    )
+    expect(describeIt('appointment.reopened', { from: 'COMPLETED', to: 'CONFIRMED', stockReturned: 0 }).detail).toBe('Realizada → Confirmada')
+  })
+
+  it('os registros antigos de "Acabou" e "Reposto" continuam com texto', () => {
+    expect(describeIt('stock.event_recorded', { kind: 'RAN_OUT' })).toMatchObject({ action: 'Registrou no estoque', detail: 'Acabou' })
+    expect(describeIt('stock.event_undone', { kind: 'RESTOCKED' })).toMatchObject({ action: 'Desfez um registro do estoque', detail: 'Reposto' })
+  })
+})
+

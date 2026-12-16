@@ -27,7 +27,7 @@ const october = (overrides = {}) =>
   dashboardData({
     month: '2026-10',
     throughDate: '2026-10-31',
-    totals: { revenueCents: 1000000, expenseCents: 400000, profitCents: 600000 },
+    totals: { revenueCents: 1000000, expenseCents: 400000, profitCents: 600000, fixedExpenseCents: 0, variableExpenseCents: 400000 },
     daily: monthDaily('2026-10', 31),
     months: [
       monthTotal('2026-05', 0, 0),
@@ -245,7 +245,7 @@ describe('Vendas: lucro negativo', () => {
   it('mostra o sinal de menos, a frase de prejuízo e a diferença com o mês anterior', async () => {
     renderPage(
       dashboardData({
-        totals: { revenueCents: 100000, expenseCents: 150000, profitCents: -50000 },
+        totals: { revenueCents: 100000, expenseCents: 150000, profitCents: -50000, fixedExpenseCents: 0, variableExpenseCents: 150000 },
         daily: monthDaily('2026-11', 29, { 3: [100000, 150000] }),
         months: [
           monthTotal('2026-06', 0, 0),
@@ -344,7 +344,7 @@ describe('Vendas: tabelas equivalentes', () => {
 
     const categories = screen.getByRole('table', { name: 'Gasto de cada categoria no mês', hidden: true })
     const instagram = within(categories).getByRole('row', { name: /Instagram/ })
-    expect(within(instagram).getAllByRole('cell').map((cell) => plain(cell.textContent))).toEqual(['Sim', '1', 'R$ 1.600,00'])
+    expect(within(instagram).getAllByRole('cell').map((cell) => plain(cell.textContent))).toEqual(['Sim', 'R$ 1.200,00', 'R$ 400,00', '1', 'R$ 1.600,00'])
   })
 
   it('a tabela fica num <details> fechado, aberto pelo botão "Ver os números em tabela"', async () => {
@@ -364,6 +364,8 @@ describe('Vendas: lista longa', () => {
     category: `Categoria ${index + 1}`,
     marketing: false,
     expenseCents: (10 - index) * 1000,
+    fixedExpenseCents: 0,
+    variableExpenseCents: (10 - index) * 1000,
     count: 1,
   }))
 
@@ -387,7 +389,7 @@ describe('Vendas: lançamentos com data depois de hoje', () => {
   // Os totais e os seis meses incluem R$ 1.000,00 de receita lançada para depois de 29/11; o dia a dia, não.
   const later = (overrides = {}) =>
     dashboardData({
-      totals: { revenueCents: 1020000, expenseCents: 310000, profitCents: 710000 },
+      totals: { revenueCents: 1020000, expenseCents: 310000, profitCents: 710000, fixedExpenseCents: 0, variableExpenseCents: 310000 },
       months: [...dashboardData().months.slice(0, 5), monthTotal('2026-11', 1020000, 310000)],
       ...overrides,
     })
@@ -423,7 +425,7 @@ describe('Vendas: lançamentos com data depois de hoje', () => {
   it('só com lançamentos futuros, o gráfico do dia a dia diz "Nenhum lançamento até hoje neste mês."', async () => {
     renderPage(
       later({
-        totals: { revenueCents: 500000, expenseCents: 0, profitCents: 500000 },
+        totals: { revenueCents: 500000, expenseCents: 0, profitCents: 500000, fixedExpenseCents: 0, variableExpenseCents: 0 },
         daily: monthDaily('2026-11', 29, {}),
         months: [...dashboardData().months.slice(0, 5), monthTotal('2026-11', 500000, 0)],
       }),
@@ -437,7 +439,7 @@ describe('Vendas: lançamentos com data depois de hoje', () => {
   })
 
   it('despesa lançada para depois de hoje também é detectada', async () => {
-    renderPage(later({ totals: { revenueCents: 920000, expenseCents: 350000, profitCents: 570000 } }))
+    renderPage(later({ totals: { revenueCents: 920000, expenseCents: 350000, profitCents: 570000, fixedExpenseCents: 0, variableExpenseCents: 350000 } }))
 
     expect(await screen.findByText(/Há lançamentos com data depois de hoje/)).toBeTruthy()
   })
@@ -452,7 +454,7 @@ describe('Vendas: lançamentos com data depois de hoje', () => {
   })
 
   it('mês fechado não usa este aviso, mesmo que a soma do dia a dia não feche', async () => {
-    renderPage(october({ totals: { revenueCents: 1020000, expenseCents: 400000, profitCents: 620000 } }), {
+    renderPage(october({ totals: { revenueCents: 1020000, expenseCents: 400000, profitCents: 620000, fixedExpenseCents: 0, variableExpenseCents: 400000 } }), {
       entry: '/vendas?mes=2026-10',
     })
     await screen.findByRole('article', { name: 'Receita' })
@@ -477,5 +479,39 @@ describe('Vendas: botões das tabelas', () => {
     expect(document.querySelector('.chart-table__summary').textContent).toBe(
       'Ver os números em tabela: Receita, gastos e lucro, dia a dia',
     )
+  })
+})
+
+describe('Vendas: gastos fixos e variáveis separados', () => {
+  it('o cartão de Gastos mostra o total e, embaixo, os fixos e os variáveis', async () => {
+    renderPage()
+    const card = await screen.findByRole('article', { name: 'Gastos' })
+
+    expect(plain(within(card).getByText('R$ 3.100,00').textContent)).toBe('R$ 3.100,00')
+    const rows = [...card.querySelectorAll('.indicator-card__breakdown-row')].map((row) => plain(row.textContent))
+    expect(rows).toEqual(['Gastos fixosR$ 1.200,00', 'Gastos variáveisR$ 1.900,00'])
+  })
+
+  it('Receita e Lucro não têm a separação', async () => {
+    renderPage()
+
+    expect((await screen.findByRole('article', { name: 'Receita' })).querySelector('.indicator-card__breakdown')).toBeNull()
+    expect(screen.getByRole('article', { name: 'Lucro' }).querySelector('.indicator-card__breakdown')).toBeNull()
+  })
+
+  it('a tabela do gráfico de categorias ganha as colunas "Fixo" e "Variável"', async () => {
+    renderPage()
+    await screen.findByRole('article', { name: 'Receita' })
+
+    const table = screen.getByRole('table', { name: 'Gasto de cada categoria no mês', hidden: true })
+
+    expect(within(table).getAllByRole('columnheader', { hidden: true }).map((header) => header.textContent)).toEqual([
+      'Categoria',
+      'Divulgação',
+      'Fixo',
+      'Variável',
+      'Lançamentos',
+      'Gasto',
+    ])
   })
 })

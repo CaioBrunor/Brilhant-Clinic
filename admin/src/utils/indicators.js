@@ -6,7 +6,8 @@ import { formatMoney } from './money.js'
  * Os cartões dos Indicadores (docs/painel-administrativo.md, 6.2). Estas funções puras recebem os
  * números que a API calculou e devolvem o que a tela mostra: `value` (o número grande; `null` =
  * sem base, a tela escreve "—"), `phrase` (a frase curta), `note` (aviso, com ícone de atenção),
- * `detail` (complemento neutro, sem ícone), `list` (linhas opcionais) e `previous` ("Em outubro:
+ * `detail` (complemento neutro, sem ícone), `list` (linhas opcionais), `breakdown` (duas linhas com marca de
+ * forma diferente, só no cartão de Gastos: fixos e variáveis) e `previous` ("Em outubro:
  * 38"). Nada é recalculado aqui: o painel só traduz.
  */
 const content = indicatorsContent.cards
@@ -18,7 +19,7 @@ const signed = (value) => (value < 0 ? `${MINUS}${-value}` : String(value))
 const percent = (value) => (value === null ? null : `${value}%`)
 
 // Monta o cartão e a linha "Em <mês anterior>: <valor>" (ou "—" quando o mês anterior não tem base).
-function card({ id, title, value, phrase, note, detail, list, previousValue, previousMonth }) {
+function card({ id, title, value, phrase, note, detail, list, breakdown, previousValue, previousMonth }) {
   const result = {
     id,
     title,
@@ -37,6 +38,10 @@ function card({ id, title, value, phrase, note, detail, list, previousValue, pre
 
   if (list && list.length > 0) {
     result.list = list
+  }
+
+  if (breakdown) {
+    result.breakdown = breakdown
   }
 
   return result
@@ -194,6 +199,10 @@ export function buildFinancialCards({ current, previous, previousMonth }) {
       title: content.expenses.title,
       value: formatMoney(current.expenseCents),
       phrase: current.expenseCents === 0 ? content.expenses.none : content.expenses.phrase,
+      breakdown: [
+        { id: 'fixed', label: content.expenses.fixed, value: formatMoney(current.fixedExpenseCents), marker: 'solid' },
+        { id: 'variable', label: content.expenses.variable, value: formatMoney(current.variableExpenseCents), marker: 'hatched' },
+      ],
       previousValue: formatMoney(previous.expenseCents),
       previousMonth,
     }),

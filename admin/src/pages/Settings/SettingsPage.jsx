@@ -12,6 +12,7 @@ import { useApiResource } from '../../hooks/useApiResource.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { fetchProfessionals } from '../../services/appointmentsApi.js'
 import { fetchServiceSettings, fetchWorkingHours } from '../../services/settingsApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { categoryLabel } from '../../utils/settings.js'
 import './SettingsPage.css'
 
@@ -102,13 +103,13 @@ export function SettingsPage() {
         </Notice>
       )}
 
-      <section className="settings-page__section" aria-labelledby="settings-services">
+      <section className="settings-page__section" aria-labelledby="settings-services" aria-busy={services.refreshing || undefined}>
         <h2 id="settings-services">{content.services.title}</h2>
         <p className="settings-page__intro">{content.services.intro}</p>
 
         {services.status === 'loading' && <Skeletons count={4} label={content.services.loading} />}
 
-        {services.status === 'error' && <SectionError message={content.services.loadFailed} onRetry={services.reload} />}
+        {services.status === 'error' && <SectionError message={describeLoadFailure(services.error, content.services.loadFailed)} onRetry={services.reload} />}
 
         {services.status === 'ready' && (
           <ServicesList services={rows} disabled={!online} onEdit={(service) => setEditing(service)} />
@@ -122,11 +123,11 @@ export function SettingsPage() {
           <Skeletons count={3} label={content.hours.loading} />
         )}
 
-        {professionals.status === 'error' && <SectionError message={content.hours.loadFailed} onRetry={professionals.reload} />}
+        {professionals.status === 'error' && <SectionError message={describeLoadFailure(professionals.error, content.hours.loadFailed)} onRetry={professionals.reload} />}
 
         {professionals.status === 'ready' && !professional && <p className="settings-page__intro">{content.hours.noProfessional}</p>}
 
-        {hours.status === 'error' && <SectionError message={content.hours.loadFailed} onRetry={hours.reload} />}
+        {hours.status === 'error' && <SectionError message={describeLoadFailure(hours.error, content.hours.loadFailed)} onRetry={hours.reload} />}
 
         {professional && hours.status === 'ready' && (
           <>

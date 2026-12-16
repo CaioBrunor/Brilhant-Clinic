@@ -1,0 +1,84 @@
+@layer components {
+  .appointment-anamnesis {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    margin-block-end: var(--space-5);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .appointment-anamnesis__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .appointment-anamnesis__icon {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .appointment-anamnesis__privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .appointment-anamnesis__privacy-icon {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    margin-block-start: 2px;
+  }
+
+  .appointment-anamnesis__none {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .appointment-anamnesis__state,
+  .appointment-anamnesis__previous {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: 100%;
+  }
+
+  .appointment-anamnesis__previous h4 {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .appointment-anamnesis__list {
+    display: grid;
+    gap: var(--space-1);
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .appointment-anamnesis__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .appointment-anamnesis__text {
+    flex: 1 1 10rem;
+    min-width: 0;
+    font-size: var(--gw-text-md);
+    overflow-wrap: anywhere;
+  }
+
+  .appointment-anamnesis__buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}

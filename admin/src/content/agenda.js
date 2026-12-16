@@ -77,7 +77,15 @@ export const detailContent = {
   call: 'Ligar',
   whatsapp: 'WhatsApp',
   contactLabel: 'Contato',
-  fields: { service: 'Procedimento', professional: 'Profissional', origin: 'Origem', receivedAt: 'Recebido em' },
+  fields: {
+    service: 'Procedimento',
+    regions: 'Regiões escolhidas',
+    professional: 'Profissional',
+    origin: 'Origem',
+    receivedAt: 'Recebido em',
+  },
+  // O paciente que escolheu "Prefiro decidir na consulta". Nunca mostra preço, para nenhum perfil.
+  regionsDeferred: 'A decidir na consulta',
   wrongOutcome: 'Marcou errado? Peça à proprietária.',
   at: (heading, time) => `${heading}, ${time}`,
 }

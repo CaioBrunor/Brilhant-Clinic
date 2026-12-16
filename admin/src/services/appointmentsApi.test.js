@@ -66,6 +66,8 @@ describe('fetchAppointments', () => {
       'createdAt',
       'createdBy',
       'endsAt',
+      'faceRegions',
+      'faceRegionsDeferred',
       'id',
       'patient',
       'professional',
@@ -173,6 +175,28 @@ describe('runAppointmentAction', () => {
     expect(appointment.status).toBe('CONFIRMED')
   })
 
+  describe('stockAlerts de "complete" (os produtos que acabaram com a consulta)', () => {
+    const alert = { itemId: 'i1', name: 'Ácido hialurônico', unit: 'frasco', quantity: 0, shortfall: 1 }
+
+    it('anexa os alertas à consulta devolvida', async () => {
+      stubFetch({ appointment: raw({ status: 'COMPLETED' }), stockAlerts: [{ ...alert, priceCents: 987654 }] })
+
+      const appointment = await runAppointmentAction('complete', 'a1')
+
+      expect(appointment.stockAlerts).toEqual([alert])
+      expect(appointment.status).toBe('COMPLETED')
+    })
+
+    it.each([
+      ['lista vazia', { stockAlerts: [] }],
+      ['sem a chave', {}],
+    ])('%s: a consulta vem sem a chave (nada mudou)', async (_label, extra) => {
+      stubFetch({ appointment: raw({ status: 'COMPLETED' }), ...extra })
+
+      expect(await runAppointmentAction('complete', 'a1')).not.toHaveProperty('stockAlerts')
+    })
+  })
+
   it.each(['formatar', 'reportIncome'])('recusa a ação "%s" (não existe ou não é uma chamada de estado), sem chamar a API', async (action) => {
     const mock = stubFetch({})
 
@@ -211,8 +235,34 @@ describe('catálogo', () => {
     const services = await fetchServices()
 
     expect(services).toEqual([
-      { id: 's1', name: 'Botox', category: 'FACIAL_HARMONIZATION', durationMinutes: 60, active: true },
+      { id: 's1', name: 'Botox', category: 'FACIAL_HARMONIZATION', durationMinutes: 60, active: true, faceRegions: [] },
     ])
+  })
+
+  it('as regiões do rosto passam só com chave e nome: o preço copiado no pedido nunca entra', async () => {
+    const regions = [
+      { key: 'testa', label: 'Testa', priceCents: 987655 },
+      { key: 'nariz', label: 'Nariz', price: 'R$ 987.655,00' },
+    ]
+    stubFetch({
+      services: [{ id: 's1', name: 'Botox', category: 'FACIAL_HARMONIZATION', durationMinutes: 60, active: true, faceRegions: regions }],
+    })
+    const [service] = await fetchServices()
+    stubFetch({ appointments: [raw({ faceRegions: regions, faceRegionsDeferred: false })] })
+    const [appointment] = await fetchAppointments({ from: '2026-11-23', to: '2026-11-29' })
+
+    expect(service.faceRegions).toEqual([
+      { key: 'testa', label: 'Testa' },
+      { key: 'nariz', label: 'Nariz' },
+    ])
+    expect(appointment.faceRegions).toEqual(service.faceRegions)
+    expect(JSON.stringify([service, appointment])).not.toMatch(/987655|price/i)
+  })
+
+  it('"Prefiro decidir na consulta" chega como faceRegionsDeferred', async () => {
+    stubFetch({ appointments: [raw({ faceRegionsDeferred: true })] })
+
+    expect((await fetchAppointments({ from: '2026-11-23', to: '2026-11-29' }))[0].faceRegionsDeferred).toBe(true)
   })
 
   it('fetchProfessionals devolve id e nome', async () => {

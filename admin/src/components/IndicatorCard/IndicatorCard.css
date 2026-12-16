@@ -12,7 +12,8 @@
     font-size: var(--gw-text-sm);
     font-weight: var(--weight-medium);
     line-height: var(--leading-snug);
-    color: var(--text-muted);
+    /* Acento âmbar-café no claro (4,8 : 1 ou mais); no escuro segue o texto de apoio. */
+    color: var(--gw-label);
   }
 
   .indicator-card__value {
@@ -54,6 +55,70 @@
     height: 1rem;
     margin-top: 0.15em;
     color: var(--alert);
+  }
+
+  /* Gastos fixos e variáveis: marcas de formas diferentes (cheia e hachurada), nunca só a cor. */
+  .indicator-card__breakdown {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: var(--gw-text-sm);
+  }
+
+  .indicator-card__breakdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .indicator-card__breakdown-row dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+  }
+
+  .indicator-card__breakdown-row dd {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .indicator-card__marker {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--chart-expense);
+  }
+
+  .indicator-card__marker[data-marker='solid'] {
+    background-color: var(--chart-expense);
+  }
+
+  .indicator-card__marker[data-marker='hatched'] {
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--chart-expense) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  @media (forced-colors: active) {
+    .indicator-card__marker {
+      border-color: CanvasText;
+    }
+
+    .indicator-card__marker[data-marker='solid'] {
+      background-color: CanvasText;
+    }
+
+    .indicator-card__marker[data-marker='hatched'] {
+      background-image: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 3px);
+    }
   }
 
   .indicator-card__list-block {

@@ -5,7 +5,7 @@ import { errorMessages } from '../../content/errors.js'
 import { financeContent } from '../../content/finance.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { createEntry, updateEntry } from '../../services/financeApi.js'
-import { applyFieldErrors, describeRateLimit, hasOwnMessage, isForbidden } from '../../utils/apiErrors.js'
+import { applyFieldErrors, describeConflict, describeRateLimit, hasOwnMessage, isForbidden } from '../../utils/apiErrors.js'
 import { todayInClinic } from '../../utils/clinicDate.js'
 import { buildEntryBody, buildEntryChanges, entrySchema } from '../../utils/financeSchemas.js'
 import { formatMoneyInput } from '../../utils/money.js'
@@ -47,14 +47,14 @@ function describeFailure(error) {
     return error.message
   }
 
-  return errorMessages.unexpected
+  return describeConflict(error) ?? errorMessages.unexpected
 }
 
 /**
  * Formulário de lançamento manual, dentro da folha (docs/design-painel-administrativo.md, 7.10):
  * Tipo (ganho ou gasto), Valor, Data, Categoria (com as já usadas como sugestão), Descrição
  * (opcional, 140) e, SÓ no gasto, a caixa "Gasto com divulgação" (base do custo por paciente
- * novo). Com `entry`, edita (manda só o que mudou); sem, cria. Registro interno: não é cobrança.
+ * novo) e, ao criar, a dica de que o gasto de todo mês se cadastra em Gastos fixos. Com `entry`, edita (manda só o que mudou); sem, cria. Registro interno: não é cobrança.
  * `onSaved('created' | 'updated')` quando a API aceitou; `onGone()` se o lançamento já não existe.
  */
 export function EntryForm({ entry, categories, onSaved, onGone }) {
@@ -124,6 +124,7 @@ export function EntryForm({ entry, categories, onSaved, onGone }) {
         value={kind}
         onChange={(value) => setValue('kind', value)}
       />
+      {!editing && kind === 'EXPENSE' && <p className="entry-form__hint">{content.fixedHint}</p>}
       <MoneyField label={content.amount} error={errors.amount?.message} {...register('amount')} />
       <TextField
         label={content.date}

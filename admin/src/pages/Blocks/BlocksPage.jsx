@@ -1,5 +1,5 @@
 import { CalendarOff, Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { BlockForm } from '../../components/BlockForm/BlockForm.jsx'
 import { BlockStrip } from '../../components/BlockStrip/BlockStrip.jsx'
 import { Button } from '../../components/Button/Button.jsx'
@@ -14,11 +14,12 @@ import { errorMessages } from '../../content/errors.js'
 import { blocksContent } from '../../content/newAppointment.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
+import { useRescueFocus } from '../../hooks/useRescueFocus.js'
 import { deleteBlock, fetchBlocks, fetchProfessionals } from '../../services/appointmentsApi.js'
 import { describeBlockDays } from '../../utils/agendaDay.js'
 import { addDays, dayKeyOf, formatShortDay, formatTime, formatTimeRange, todayInClinic } from '../../utils/clinicDate.js'
 import './BlocksPage.css'
-import { hasOwnMessage } from '../../utils/apiErrors.js'
+import { describeLoadFailure, hasOwnMessage } from '../../utils/apiErrors.js'
 
 const content = blocksContent
 // A API limita a consulta de bloqueios a 62 dias e conta as duas pontas (de hoje até hoje + 61).
@@ -68,6 +69,9 @@ export function BlocksPage() {
     'professional',
   )
   const [formOpen, setFormOpen] = useState(false)
+  // Depois de agir, o botão que abriu a folha segue na tela e recebe o foco; o "Apagar" do bloqueio apagado sai e o foco vai ao título.
+  const rescueFocus = useRescueFocus(!blocks.refreshing)
+  const opener = useRef(null)
   const [notice, setNotice] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [deleteState, setDeleteState] = useState({ busy: false, error: null })
@@ -81,6 +85,11 @@ export function BlocksPage() {
     [blocks.data],
   )
 
+  function openForm() {
+    opener.current = document.activeElement
+    setFormOpen(true)
+  }
+
   function onCreated({ conflicts }) {
     setFormOpen(false)
     setNotice({
@@ -89,6 +98,7 @@ export function BlocksPage() {
       conflicts,
     })
     blocks.reload()
+    rescueFocus(opener.current)
   }
 
   async function confirmDelete() {
@@ -99,11 +109,13 @@ export function BlocksPage() {
       setDeleting(null)
       setNotice({ tone: 'success', text: content.deleted, conflicts: [] })
       blocks.reload()
+      rescueFocus()
     } catch (error) {
       if (error.code === 'NOT_FOUND') {
         setDeleting(null)
         setNotice({ tone: 'warning', text: content.deleteDialog.conflict, conflicts: [] })
         blocks.reload()
+        rescueFocus()
       } else {
         const known = hasOwnMessage(error)
         setDeleteState({ busy: false, error: known ? error.message : errorMessages.unexpected })
@@ -115,7 +127,7 @@ export function BlocksPage() {
     <div className="blocks-page">
       <div className="blocks-page__header">
         <PageHeading>{content.pageTitle}</PageHeading>
-        <Button variant="primary" icon={Plus} onClick={() => setFormOpen(true)}>
+        <Button variant="primary" icon={Plus} onClick={openForm}>
           {content.create}
         </Button>
       </div>
@@ -143,7 +155,7 @@ export function BlocksPage() {
 
       {blocks.status === 'error' && (
         <div className="blocks-page__error">
-          <Notice tone="error">{content.loadFailed}</Notice>
+          <Notice tone="error">{describeLoadFailure(blocks.error, content.loadFailed)}</Notice>
           <Button onClick={blocks.reload}>{content.retry}</Button>
         </div>
       )}
@@ -152,13 +164,13 @@ export function BlocksPage() {
         <div className="blocks-page__empty">
           <CalendarOff className="blocks-page__empty-icon" aria-hidden="true" strokeWidth={1.5} />
           <p>{content.empty}</p>
-          <Button onClick={() => setFormOpen(true)}>{content.create}</Button>
+          <Button onClick={openForm}>{content.create}</Button>
         </div>
       )}
 
       {blocks.status === 'ready' && upcoming.length > 0 && (
         <>
-          <ul className="blocks-page__list card-grid card-grid--even" role="list">
+          <ul className="blocks-page__list card-grid card-grid--even" role="list" aria-busy={blocks.refreshing || undefined}>
             {upcoming.map((block) => (
               <BlockStrip key={block.id} as="li" block={block} lead={describeBlockDays(block)}>
                 <div className="blocks-page__delete">

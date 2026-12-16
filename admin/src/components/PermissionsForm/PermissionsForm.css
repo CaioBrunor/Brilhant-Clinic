@@ -1,0 +1,131 @@
+@layer components {
+  .permissions-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .permissions-form__intro {
+    max-width: none;
+    color: var(--gw-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  /* "Sempre ligado": uma linha sem interruptor, com o chip estático no lugar dele. */
+  .permissions-form__always {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    min-height: 3.5rem;
+    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--gw-line);
+  }
+
+  .permissions-form__always-title {
+    max-width: none;
+    color: var(--gw-ink);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .permissions-form__always-hint {
+    max-width: none;
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .permissions-form__always-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    color: var(--gw-ink);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .permissions-form__always-chip svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Três grupos separados por filete, sem cartões. */
+  .permissions-form__group {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .permissions-form__group > :not(legend, p) {
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .permissions-form__legend {
+    margin-block-end: var(--space-1);
+    padding: 0;
+    color: var(--gw-label);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .permissions-form__note {
+    max-width: none;
+    margin-block-end: var(--space-1);
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .permissions-form__owner {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: 10px;
+    background-color: var(--gw-icon-surface);
+    font-size: 0.78125rem;
+  }
+
+  .permissions-form__owner p {
+    max-width: none;
+  }
+
+  .permissions-form__owner-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--gw-ink);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .permissions-form__owner-title svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--gw-muted);
+  }
+
+  .permissions-form__owner ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  .permissions-form__save {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .permissions-form__save-hint {
+    max-width: none;
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+  }
+}

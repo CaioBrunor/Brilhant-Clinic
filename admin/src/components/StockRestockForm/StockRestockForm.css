@@ -1,0 +1,29 @@
+@layer components {
+  .stock-restock-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .stock-restock-form .button {
+    justify-self: start;
+  }
+
+  .stock-restock-form__context {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  /* A prévia muda ao digitar (região viva); sem texto, não ocupa espaço. */
+  .stock-restock-form__preview {
+    display: block;
+    margin-block-start: calc(var(--space-2) * -1);
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .stock-restock-form__preview:empty {
+    display: none;
+  }
+}

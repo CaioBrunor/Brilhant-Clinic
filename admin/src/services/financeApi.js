@@ -2,6 +2,7 @@ import { errorMessages } from '../content/errors.js'
 import { financeContent } from '../content/finance.js'
 import { ApiError, apiRequest } from './apiClient.js'
 import { readAppointment } from './appointmentsApi.js'
+import { readStockAlerts } from './stockApi.js'
 
 /*
  * Financeiro (docs/painel-administrativo.md, 6.1 e 8.5). É o ÚNICO lugar do painel que fala com
@@ -32,6 +33,11 @@ function readEntry(data) {
   }
 
   const linked = data.appointment
+  const fixed = data.fixedExpense
+
+  if (isObject(fixed) && !(isText(fixed.id) && Number.isInteger(fixed.dayOfMonth))) {
+    throw unexpectedResponse()
+  }
 
   return {
     id: data.id,
@@ -41,6 +47,8 @@ function readEntry(data) {
     category: typeof data.category === 'string' ? data.category : null,
     description: typeof data.description === 'string' ? data.description : null,
     marketing: data.marketing === true,
+    // O gasto fixo de que o lançamento saiu (entra sozinho todo mês), ou null no lançamento comum.
+    fixedExpense: isObject(fixed) ? { id: fixed.id, dayOfMonth: fixed.dayOfMonth } : null,
     appointment: isObject(linked)
       ? {
           id: linked.id,
@@ -66,9 +74,12 @@ const query = (params) => {
   return text ? `?${text}` : ''
 }
 
-/** Lançamentos do mês (50 por página), do tipo pedido (ou todos) e a partir do cursor. */
-export async function fetchEntries({ month, kind, cursor }, signal) {
-  const data = await apiRequest(`${BASE}/entries${query({ month, kind, cursor })}`, { signal })
+/**
+ * Lançamentos do mês (50 por página), do tipo pedido (ou todos) e a partir do cursor. `expenseType`
+ * (`FIXED` ou `VARIABLE`) separa os gastos fixos dos variáveis.
+ */
+export async function fetchEntries({ month, kind, expenseType, cursor }, signal) {
+  const data = await apiRequest(`${BASE}/entries${query({ month, kind, expenseType, cursor })}`, { signal })
 
   return {
     entries: readList(data?.entries, readEntry),
@@ -116,6 +127,37 @@ export async function fetchMissingIncome({ month, cursor }, signal) {
   }
 }
 
+const SUGGESTION_SOURCES = ['REGIONS', 'SERVICE']
+
+// De onde vem o valor sugerido: a soma das regiões do rosto (com o preço copiado no pedido) ou o preço do
+// procedimento. Sem o bloco (consulta sem regiões), null.
+function readSuggestion(suggestion) {
+  if (suggestion === undefined || suggestion === null) {
+    return null
+  }
+
+  if (
+    !isObject(suggestion) ||
+    !(suggestion.source === null || SUGGESTION_SOURCES.includes(suggestion.source)) ||
+    !Array.isArray(suggestion.regions) ||
+    !Number.isInteger(suggestion.regionsWithoutPrice)
+  ) {
+    throw unexpectedResponse()
+  }
+
+  return {
+    source: suggestion.source,
+    regions: suggestion.regions.map((region) => {
+      if (!isObject(region) || !isText(region.key) || !isText(region.label) || !(region.priceCents === null || Number.isInteger(region.priceCents))) {
+        throw unexpectedResponse()
+      }
+
+      return { key: region.key, label: region.label, priceCents: region.priceCents }
+    }),
+    regionsWithoutPrice: suggestion.regionsWithoutPrice,
+  }
+}
+
 /**
  * O valor da consulta: o lançamento já feito (ou null) e a sugestão, que é o preço do
  * procedimento. Sem preço cadastrado, a sugestão é null e o campo fica vazio.
@@ -128,13 +170,17 @@ export async function fetchIncome(appointmentId, signal) {
     throw unexpectedResponse()
   }
 
-  return { entry: data.entry ? readEntry(data.entry) : null, suggestedAmountCents: suggestion }
+  return {
+    entry: data.entry ? readEntry(data.entry) : null,
+    suggestedAmountCents: suggestion,
+    suggestion: readSuggestion(data.suggestion),
+  }
 }
 
 /**
  * Informa o valor recebido (0 vale: "sem cobrança"). Numa consulta confirmada que já terminou, o
  * servidor conclui a consulta e grava o ganho numa transação só; numa já realizada, cria ou corrige
- * o ganho. Devolve a consulta e o lançamento.
+ * o ganho. Devolve a consulta, o lançamento e os `stockAlerts` (os produtos que acabaram, se concluiu).
  */
 export async function saveIncome(appointmentId, { amountCents, occurredOn }) {
   const data = await apiRequest(`${BASE}/appointments/${encodeURIComponent(appointmentId)}/income`, {
@@ -142,7 +188,13 @@ export async function saveIncome(appointmentId, { amountCents, occurredOn }) {
     body: occurredOn ? { amountCents, occurredOn } : { amountCents },
   })
 
-  return { appointment: readAppointment(data?.appointment), entry: readEntry(data?.entry) }
+  // `stockAlerts` só vem quando a chamada concluiu a consulta (os produtos que acabaram); ao corrigir o valor
+  // de uma consulta já concluída a chave não vem, e a lista é vazia.
+  return {
+    appointment: readAppointment(data?.appointment),
+    entry: readEntry(data?.entry),
+    stockAlerts: readStockAlerts(data?.stockAlerts),
+  }
 }
 
 const isCents = (value) => Number.isInteger(value)
@@ -154,7 +206,7 @@ function readDashboard(data) {
     isText(data?.month) &&
     isText(data.throughDate) &&
     isObject(totals) &&
-    [totals.revenueCents, totals.expenseCents, totals.profitCents].every(isCents) &&
+    [totals.revenueCents, totals.expenseCents, totals.profitCents, totals.fixedExpenseCents, totals.variableExpenseCents].every(isCents) &&
     isObject(otherRevenue) &&
     isCents(otherRevenue.revenueCents) &&
     isCount(otherRevenue.count) &&
@@ -173,6 +225,8 @@ function readDashboard(data) {
       revenueCents: totals.revenueCents,
       expenseCents: totals.expenseCents,
       profitCents: totals.profitCents,
+      fixedExpenseCents: totals.fixedExpenseCents,
+      variableExpenseCents: totals.variableExpenseCents,
     },
     daily: readList(daily, (day) => {
       if (!isObject(day) || !isText(day.date) || !isCents(day.revenueCents) || !isCents(day.expenseCents)) {
@@ -190,7 +244,7 @@ function readDashboard(data) {
     }),
     otherRevenue: { revenueCents: otherRevenue.revenueCents, count: otherRevenue.count },
     expenseByCategory: readList(expenseByCategory, (row) => {
-      if (!isObject(row) || !isCents(row.expenseCents) || !isCount(row.count)) {
+      if (!isObject(row) || ![row.expenseCents, row.fixedExpenseCents, row.variableExpenseCents].every(isCents) || !isCount(row.count)) {
         throw unexpectedResponse()
       }
 
@@ -198,6 +252,8 @@ function readDashboard(data) {
         category: isText(row.category) ? row.category : null,
         marketing: row.marketing === true,
         expenseCents: row.expenseCents,
+        fixedExpenseCents: row.fixedExpenseCents,
+        variableExpenseCents: row.variableExpenseCents,
         count: row.count,
       }
     }),
@@ -223,4 +279,78 @@ function readDashboard(data) {
  */
 export async function fetchFinanceDashboard({ month }, signal) {
   return readDashboard(await apiRequest(`${BASE}/dashboard${query({ month })}`, { signal }))
+}
+
+function readFixedExpense(data) {
+  if (
+    !isObject(data) ||
+    !isText(data.id) ||
+    !isText(data.category) ||
+    !Number.isInteger(data.amountCents) ||
+    !Number.isInteger(data.dayOfMonth) ||
+    !isText(data.startMonth) ||
+    !(data.endMonth === null || data.endMonth === undefined || isText(data.endMonth)) ||
+    !Number.isInteger(data.generatedMonths)
+  ) {
+    throw unexpectedResponse()
+  }
+
+  return {
+    id: data.id,
+    category: data.category,
+    description: typeof data.description === 'string' && data.description ? data.description : null,
+    amountCents: data.amountCents,
+    dayOfMonth: data.dayOfMonth,
+    startMonth: data.startMonth,
+    endMonth: data.endMonth ?? null,
+    marketing: data.marketing === true,
+    ended: data.ended === true,
+    generatedMonths: data.generatedMonths,
+  }
+}
+
+/**
+ * Os gastos fixos (docs/painel-administrativo.md, 17.3): os em vigor primeiro, depois os encerrados, e o
+ * mês atual da clínica (para "entra pela última vez em ..."). A leitura pode inserir os meses devidos.
+ */
+export async function fetchFixedExpenses(signal) {
+  const data = await apiRequest(`${BASE}/fixed-expenses`, { signal })
+
+  if (!isText(data?.currentMonth)) {
+    throw unexpectedResponse()
+  }
+
+  return { currentMonth: data.currentMonth, fixedExpenses: readList(data.fixedExpenses, readFixedExpense) }
+}
+
+/** Cadastra um gasto fixo; os meses devidos já voltam lançados (`generatedMonths`). */
+export async function createFixedExpense(body) {
+  const data = await apiRequest(`${BASE}/fixed-expenses`, { method: 'POST', body })
+
+  return readFixedExpense(data?.fixedExpense)
+}
+
+/** Corrige um gasto fixo (só o que mudou): vale do mês atual em diante, sem mexer nos meses passados. */
+export async function updateFixedExpense(id, changes) {
+  const data = await apiRequest(`${BASE}/fixed-expenses/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes })
+
+  return readFixedExpense(data?.fixedExpense)
+}
+
+/** Encerra o gasto fixo: ele entra pela última vez no mês atual. */
+export async function endFixedExpense(id) {
+  const data = await apiRequest(`${BASE}/fixed-expenses/${encodeURIComponent(id)}/end`, { method: 'POST' })
+
+  return readFixedExpense(data?.fixedExpense)
+}
+
+/** Apaga o gasto fixo e TODOS os lançamentos que ele gerou (para cadastro feito por engano). */
+export async function deleteFixedExpense(id) {
+  const data = await apiRequest(`${BASE}/fixed-expenses/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+  if (!isCount(data?.removedEntries)) {
+    throw unexpectedResponse()
+  }
+
+  return { removedEntries: data.removedEntries }
 }

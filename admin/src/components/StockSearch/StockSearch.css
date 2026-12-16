@@ -1,0 +1,22 @@
+@layer components {
+  /* O campo ocupa a largura da grade; o resultado e "Limpar busca" ficam logo abaixo dele. */
+  .stock-search {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .stock-search .text-field {
+    width: 100%;
+  }
+
+  .stock-search__found {
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  /* Vazio, o resultado continua na árvore (a região viva precisa existir antes do texto), mas não ocupa lugar: a margem desfaz o espaço do gap. */
+  .stock-search__found:empty {
+    margin-block-start: calc(var(--space-2) * -1);
+  }
+}

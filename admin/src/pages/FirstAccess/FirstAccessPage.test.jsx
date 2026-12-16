@@ -79,6 +79,17 @@ describe('Primeiro acesso: o convite', () => {
     expect(api.callsTo(START)).toHaveLength(0)
   })
 
+  it.each([
+    ['curto demais', '#convite=abc'],
+    ['com caracteres estranhos', '#convite=<script>alert(1)</script>aaaaaaaaaaaa'],
+  ])('convite %s: o fragmento também sai da barra de endereço', async (_label, hash) => {
+    const { router } = renderPage({ hash })
+
+    await screen.findByRole('heading', { level: 1, name: 'Este link não vale mais' })
+
+    expect(router.state.location.hash).toBe('')
+  })
+
   it('convite recusado pelo servidor (errado, vencido ou usado) leva ao mesmo aviso', async () => {
     renderPage({ routes: { [START]: () => apiError(400, 'INVALID_SETUP_TOKEN') } })
 
@@ -156,6 +167,43 @@ describe('Primeiro acesso: autenticador e códigos', () => {
     expect(document.querySelector('img[src^="data:"]')).toBeNull()
   })
 
+  // O jsdom não tem matchMedia: este imita a largura da janela (md = 48rem), como no teste do componente.
+  function setViewport(wide) {
+    vi.stubGlobal('matchMedia', (query) => ({
+      matches: query === '(min-width: 48rem)' ? wide : false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  }
+
+  const startedWith = (otpauthUri) =>
+    json({ data: { staff: { name: 'Maria Souza', email: 'maria@clinica.test' }, totp: { secret: SECRET, otpauthUri } } })
+
+  it('numa tela larga, o QR é uma imagem data: com texto alternativo, ao lado da chave e do link', async () => {
+    setViewport(true)
+    await reachAuthenticatorStep()
+
+    const qr = screen.getByRole('img', { name: 'QR code para configurar o app autenticador' })
+    expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml,/)
+    expect(qr.getAttribute('alt')).not.toContain(SECRET)
+    expect(screen.getByRole('link', { name: 'Abrir no app autenticador' }).getAttribute('href')).toBe(URI)
+  })
+
+  it.each([
+    ['endereço web', 'https://exemplo.test/otpauth://totp/x'],
+    ['esquema de script', 'javascript:alert(1)'],
+    ['outro tipo de OTP', 'otpauth://hotp/x?secret=ABC'],
+  ])('%s vindo do servidor: nem QR nem link, só a chave para digitar', async (_label, uri) => {
+    setViewport(true)
+    await reachAuthenticatorStep({ [START]: () => startedWith(uri) })
+
+    expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull()
+    expect(document.querySelector('img[src^="data:"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Abrir no app autenticador' })).toBeNull()
+    expect(document.querySelector('a[href^="javascript:"], a[href^="https://exemplo"], a[href^="otpauth://hotp"]')).toBeNull()
+  })
+
   it('código errado: mostra o aviso e fica no passo', async () => {
     await reachAuthenticatorStep({ [COMPLETE]: () => apiError(400, 'INVALID_TOTP_CODE') })
 
@@ -204,6 +252,19 @@ describe('Primeiro acesso: autenticador e códigos', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
     expect(router.state.location.search).toBe('?motivo=primeiro-acesso')
+  })
+
+  it('os códigos só existem na tela do último passo: sem "Voltar" e nada guardado no navegador', async () => {
+    await reachAuthenticatorStep({ [COMPLETE]: () => json({ data: { recoveryCodes: CODES } }) })
+
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir configuração' }))
+    await screen.findByRole('heading', { level: 1, name: 'Guarde os códigos' })
+
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull()
+    expect(screen.getByText(/aparecem só agora/)).toBeTruthy()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 
   it('senha recusada pelo servidor (422) volta ao passo da senha com o aviso', async () => {

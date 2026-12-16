@@ -1,0 +1,101 @@
+@layer components {
+  /* Lista de opções de uma pergunta (docs/design-painel-administrativo.md, 19.6): coluna única, linhas de 44 px. */
+  .option-list-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .option-list-field__legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .option-list-field__optional {
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-regular);
+  }
+
+  .option-list-field__options {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .option-list-field__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid transparent;
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-search);
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .option-list-field__input {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--gw-brand);
+    cursor: inherit;
+  }
+
+  /* Marcada: borda de 2 px além do controle marcado (nunca só a cor). */
+  .option-list-field__option:has(:checked) {
+    border-color: var(--accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .option-list-field__option:has(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--gw-focus-inset);
+  }
+
+  @media (hover: hover) {
+    .option-list-field__option:hover {
+      border-color: var(--border-field-hover);
+    }
+  }
+
+  .option-list-field[aria-invalid='true'] .option-list-field__option {
+    border-color: var(--alert);
+  }
+
+  .option-list-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .option-list-field__error-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  @media (prefers-contrast: more) {
+    .option-list-field__option {
+      border-color: var(--gw-ink);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .option-list-field__option {
+      border-color: ButtonText;
+    }
+  }
+}

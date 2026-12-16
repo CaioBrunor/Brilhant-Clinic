@@ -132,9 +132,8 @@ describe('IncomeDialog: concluir com valor', () => {
 
   it.each([
     ['vazio', '', 'Informe o valor. Use 0 se não houve cobrança.'],
-    ['texto', 'abc', 'Informe um valor, como 150,00.'],
-    ['negativo', '-5', 'Informe um valor, como 150,00.'],
-    ['ponto como decimal', '12.50', 'Informe um valor, como 150,00.'],
+    // A máscara tira as letras: só letras deixam o campo vazio.
+    ['só letras', 'abc', 'Informe o valor. Use 0 se não houve cobrança.'],
   ])('valor %s: mostra o erro no campo e não envia nada', async (_label, typed, message) => {
     const { api } = renderDialog({ suggestion: null })
     fireEvent.change(await field(), { target: { value: typed } })
@@ -144,6 +143,33 @@ describe('IncomeDialog: concluir com valor', () => {
     expect(await screen.findByText(message)).toBeTruthy()
     expect((await field()).getAttribute('aria-invalid')).toBe('true')
     expect(api.callsTo(SAVE)).toHaveLength(0)
+  })
+})
+
+describe('IncomeDialog: máscara do valor', () => {
+  it.each([
+    ['-5', '5'],
+    ['12.50', '12,50'],
+    ['1200', '1.200'],
+  ])('digitar "%s" mostra "%s": o campo só deixa passar valor', async (typed, shown) => {
+    renderDialog({ suggestion: null })
+    const input = await field()
+
+    fireEvent.change(input, { target: { value: typed } })
+
+    expect(input.value).toBe(shown)
+  })
+
+  it('digitar 120 grava R$ 120,00 (12000 centavos)', async () => {
+    const { api, onDone } = renderDialog({
+      routes: { [SAVE]: () => json({ data: { appointment: done, entry: wireEntry(12000) } }) },
+    })
+    fireEvent.change(await field(), { target: { value: '120' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizada' }))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(api.callsTo(SAVE)[0][1].body)).toEqual({ amountCents: 12000 })
   })
 })
 
@@ -252,3 +278,182 @@ describe('IncomeDialog: falhas', () => {
     expect(api.callsTo(SAVE)).toHaveLength(0)
   })
 })
+
+describe('IncomeDialog: soma das regiões do rosto', () => {
+  const regions = (list) => ({
+    source: 'REGIONS',
+    regions: list,
+    regionsWithoutPrice: list.filter(({ priceCents }) => priceCents === null).length,
+  })
+
+  function renderWithRegions(list, { suggestion, mode = 'conclude', entry = null } = {}) {
+    const sum = list.reduce((total, { priceCents }) => total + (priceCents ?? 0), 0)
+    stubApi({
+      [INCOME]: () =>
+        json({
+          data: {
+            appointmentId: 'a1',
+            entry,
+            suggestedAmountCents: suggestion === undefined ? (sum > 0 ? sum : null) : suggestion,
+            suggestion: regions(list),
+          },
+        }),
+    })
+    render(<IncomeDialog appointment={appointment()} mode={mode} onDone={vi.fn()} onConflict={vi.fn()} onClose={vi.fn()} />)
+  }
+
+  const TWO = [
+    { key: 'testa', label: 'Testa', priceCents: 30000 },
+    { key: 'nariz', label: 'Nariz', priceCents: 15000 },
+  ]
+
+  it('mostra cada região com o preço copiado, a soma, e o campo nasce com a soma e a dica certa', async () => {
+    renderWithRegions(TWO)
+
+    const input = await field()
+    const block = screen.getByRole('region', { name: 'Regiões escolhidas' })
+
+    expect(input.value).toBe('450,00')
+    expect(within(block).getByText('Testa')).toBeTruthy()
+    expect(within(block).getByText(/R\$\s300,00/)).toBeTruthy()
+    expect(within(block).getByText(/R\$\s150,00/)).toBeTruthy()
+    expect(within(block).getByText(/Soma:\sR\$\s450,00/)).toBeTruthy()
+    expect(screen.getByText('Valor sugerido: a soma das regiões escolhidas.')).toBeTruthy()
+    expect(screen.queryByText('Use vírgula para os centavos.')).toBeNull()
+  })
+
+  it('região sem preço: "a confirmar", aviso com os nomes e a soma só das que têm preço', async () => {
+    renderWithRegions([...TWO, { key: 'queixo', label: 'Queixo', priceCents: null }])
+
+    const input = await field()
+
+    expect(input.value).toBe('450,00')
+    expect(within(screen.getByRole('region', { name: 'Regiões escolhidas' })).getByText('a confirmar')).toBeTruthy()
+    expect(screen.getByText('Sem preço cadastrado: Queixo. A soma não inclui essas regiões.')).toBeTruthy()
+  })
+
+  it('nenhuma região com preço: o campo nasce vazio, como hoje', async () => {
+    renderWithRegions([{ key: 'queixo', label: 'Queixo', priceCents: null }], { suggestion: null })
+
+    expect((await field()).value).toBe('')
+    expect(screen.getByText('Sem preço cadastrado: Queixo. A soma não inclui essas regiões.')).toBeTruthy()
+    expect(screen.queryByText('Valor sugerido: a soma das regiões escolhidas.')).toBeNull()
+  })
+
+  it('ao corrigir, o campo mantém o valor informado e o bloco serve de referência', async () => {
+    renderWithRegions(TWO, { mode: 'correct', entry: wireEntry(40000) })
+
+    expect((await field()).value).toBe('400,00')
+    expect(screen.getByRole('region', { name: 'Regiões escolhidas' })).toBeTruthy()
+    expect(screen.queryByText('Valor sugerido: a soma das regiões escolhidas.')).toBeNull()
+  })
+
+  it('sem regiões (consulta de procedimento comum), nada muda', async () => {
+    renderDialog({ suggestion: 15000 })
+
+    await field()
+
+    expect(screen.queryByRole('region', { name: 'Regiões escolhidas' })).toBeNull()
+  })
+})
+
+describe('IncomeDialog: produtos que acabaram com a consulta (stockAlerts)', () => {
+  const alert = (overrides = {}) => ({ itemId: 'i1', name: 'Ácido hialurônico', unit: 'frasco', quantity: 0, shortfall: 0, ...overrides })
+
+  async function concludeWith(alerts) {
+    const result = renderDialog({
+      routes: { [SAVE]: () => json({ data: { appointment: done, entry: wireEntry(15000), stockAlerts: alerts } }) },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar como realizada' }))
+
+    return result
+  }
+
+  it('com alerta, em vez de fechar vira a tela de resultado: sucesso, o aviso e um só botão "Entendi"', async () => {
+    const { onDone } = await concludeWith([alert()])
+
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta concluída' })
+
+    expect(within(dialog).getByText('Consulta marcada como realizada. Valor registrado.')).toBeTruthy()
+    expect(within(dialog).getByText('Ácido hialurônico acabou com esta consulta.')).toBeTruthy()
+    expect(within(dialog).getByText('Confira o estoque e use “Repor” quando chegar mais.')).toBeTruthy()
+    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Entendi'])
+    // A consulta ainda não foi entregue a quem abriu o diálogo: só depois do "Entendi".
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('o foco vai ao aviso', async () => {
+    await concludeWith([alert()])
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta concluída' })
+
+    await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('.stock-alerts')))
+  })
+
+  it('faltou: diz quanto faltou, com a unidade no plural certo', async () => {
+    await concludeWith([alert({ shortfall: 2 })])
+
+    expect(await screen.findByText('Ácido hialurônico acabou: faltou 2 frascos para esta consulta.')).toBeTruthy()
+  })
+
+  it('vários produtos: título e uma frase por produto', async () => {
+    await concludeWith([alert(), alert({ itemId: 'i2', name: 'Toxina', unit: 'ampola', shortfall: 1 })])
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta concluída' })
+
+    expect(within(dialog).getByText('Produtos que acabaram com esta consulta')).toBeTruthy()
+    expect(within(dialog).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Ácido hialurônico acabou com esta consulta.',
+      'Toxina acabou: faltou 1 ampola para esta consulta.',
+    ])
+  })
+
+  it('"Entendi" entrega a consulta como hoje (com os alertas anexados) e fecha', async () => {
+    const { onDone } = await concludeWith([alert()])
+
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Consulta concluída' })).getByRole('button', { name: 'Entendi' }))
+
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(onDone.mock.calls[0][0].stockAlerts).toEqual([alert()])
+    expect(onDone.mock.calls[0][1]).toBe('complete')
+  })
+
+  it('Esc também entrega a consulta (o resultado não se perde)', async () => {
+    const { onDone, onClose } = await concludeWith([alert()])
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta concluída' })
+
+    dialog.close()
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('sem alerta (lista vazia ou sem a chave), o diálogo fecha na hora, como hoje', async () => {
+    const { onDone } = await concludeWith([])
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'Consulta concluída' })).toBeNull()
+    expect(onDone.mock.calls[0][0]).not.toHaveProperty('stockAlerts')
+  })
+
+  it('"Informar depois" (conclui sem valor) com alerta: o texto não fala em valor', async () => {
+    renderDialog({
+      routes: { [COMPLETE]: () => json({ data: { appointment: { ...done, allowedActions: ['reopen'] }, stockAlerts: [alert()] } }) },
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Informar depois' }))
+
+    expect(await screen.findByText('Consulta marcada como realizada.')).toBeTruthy()
+  })
+
+  it('corrigir o valor de uma consulta já concluída não mostra resultado de estoque', async () => {
+    const { onDone } = renderDialog({
+      mode: 'correct',
+      routes: { [SAVE]: () => json({ data: { appointment: done, entry: wireEntry(9000) } }) },
+    })
+    fireEvent.change(await field(), { target: { value: '90' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar valor' }))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'Consulta concluída' })).toBeNull()
+  })
+})
+

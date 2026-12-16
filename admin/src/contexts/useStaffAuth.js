@@ -3,7 +3,7 @@ import { StaffAuthContext } from './staffAuthContext.js'
 
 /**
  * Sessão da equipe: `status` ('loading' | 'authenticated' | 'anonymous' | 'unavailable'),
- * `staff`, `permissions`, `welcome` (resumo da entrada, até ser dispensado),
+ * `failure` (o erro da conferência quando 'unavailable', com `status` e `retryAfter`), `staff`, `permissions`, `welcome` (resumo da entrada, até ser dispensado),
  * `signedInWithRecoveryCode` e as ações: `login`, `logout`, `dismissWelcome` e `retry`.
  */
 export function useStaffAuth() {

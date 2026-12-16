@@ -1,0 +1,184 @@
+@layer components {
+  /* Interruptor (docs/design-painel-administrativo.md, 19.1): a linha inteira é o alvo. */
+  .switch-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    gap: var(--space-3);
+    align-items: center;
+    min-height: 3.5rem;
+    padding-block: var(--space-2);
+    cursor: pointer;
+  }
+
+  .switch-field:has(:disabled) {
+    cursor: not-allowed;
+  }
+
+  .switch-field__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .switch-field__label {
+    color: var(--gw-ink);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .switch-field__hint {
+    color: var(--gw-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  /* O interruptor em cima e a palavra do estado embaixo, sempre: a linha não muda de desenho entre larguras. */
+  .switch-field__control {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+  }
+
+  .switch-field__track {
+    position: relative;
+    display: block;
+    width: var(--gw-toggle-w);
+    height: var(--gw-toggle-h);
+  }
+
+  /* O próprio `input` é o trilho; o polegar é o `::before`. */
+  .switch-field__input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border: 2px solid var(--gw-line-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--gw-segment);
+    cursor: inherit;
+    transition:
+      background-color 0.22s var(--gw-ease),
+      border-color 0.22s var(--gw-ease);
+  }
+
+  .switch-field__input::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc((var(--gw-toggle-h) - var(--gw-toggle-thumb)) / 2 - 2px);
+    inset-inline-start: calc(var(--gw-toggle-pad) - 2px);
+    width: var(--gw-toggle-thumb);
+    height: var(--gw-toggle-thumb);
+    border-radius: var(--radius-pill);
+    background-color: var(--gw-muted);
+    transition:
+      transform 0.22s var(--gw-ease),
+      background-color 0.22s var(--gw-ease);
+  }
+
+  .switch-field__input:checked {
+    border-color: var(--gw-accent);
+    background-color: var(--gw-accent);
+  }
+
+  .switch-field__input:checked::before {
+    background-color: var(--gw-on-accent);
+    transform: translateX(calc(var(--gw-toggle-w) - var(--gw-toggle-thumb) - 2 * var(--gw-toggle-pad)));
+  }
+
+  .switch-field__input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .switch-field__input:disabled {
+    border-style: dashed;
+    opacity: 0.5;
+  }
+
+  /* O `Check` fica em cima do polegar, à direita, e só aparece com o interruptor ligado. */
+  .switch-field__check {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(var(--gw-toggle-pad) + (var(--gw-toggle-thumb) - 14px) / 2);
+    display: none;
+    width: 14px;
+    height: 14px;
+    color: var(--gw-accent);
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  .switch-field__input:checked + .switch-field__check {
+    display: block;
+  }
+
+  .switch-field:has(:disabled) .switch-field__check {
+    opacity: 0.5;
+  }
+
+  /* As duas palavras estão no HTML (o valor pode mudar sem o React saber, como num `reset` do formulário);
+     o CSS mostra a do estado atual. */
+  .switch-field__state {
+    color: var(--gw-ink);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+    text-align: center;
+  }
+
+  .switch-field__state-on {
+    display: none;
+  }
+
+  .switch-field:has(:checked) .switch-field__state-on {
+    display: inline;
+  }
+
+  .switch-field:has(:checked) .switch-field__state-off {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .switch-field__input:hover:not(:disabled) {
+      border-color: var(--border-field-hover);
+    }
+
+    .switch-field__input:checked:hover:not(:disabled) {
+      border-color: var(--gw-accent);
+      filter: brightness(1.08);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch-field__input,
+    .switch-field__input::before {
+      transition: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .switch-field__input {
+      border-color: var(--gw-ink);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .switch-field__input {
+      border-color: ButtonText;
+    }
+
+    .switch-field__input::before {
+      background-color: ButtonText;
+    }
+
+    .switch-field__input:checked {
+      background-color: Highlight;
+    }
+
+    .switch-field__input:checked::before {
+      background-color: HighlightText;
+    }
+
+    .switch-field__check {
+      color: Highlight;
+    }
+  }
+}

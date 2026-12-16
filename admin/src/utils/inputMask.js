@@ -4,7 +4,8 @@
  *
  * Uma máscara é `{ max, isKept(char), strip(texto), format(caracteres) }`:
  *  - `isKept`: quais caracteres do texto são "úteis" (o resto é enfeite que a máscara recoloca);
- *  - `strip`: do texto bruto (digitado, colado ou preenchido pelo navegador) tira os úteis;
+ *  - `strip`: do texto bruto (digitado, colado ou preenchido pelo navegador) tira os úteis; recebe
+ *    também `{ deleting }` (a mudança foi uma exclusão), que só a máscara de valor usa;
  *  - `format`: mostra os caracteres úteis (já limitados a `max`) com o enfeite.
  *
  * O cursor é refeito contando os caracteres úteis que ficaram antes dele, não pela posição no texto.
@@ -82,6 +83,91 @@ export const recoveryMask = {
       : chars,
 }
 
+const MONTH_SEPARATOR_AFTER = 2
+const QUANTITY_MAX = 5
+const PER_APPOINTMENT_MAX = 3
+const MONEY_INTEGER_MAX = 7
+const MONEY_CENTS_MAX = 2
+const THOUSANDS = /\B(?=(\d{3})+(?!\d))/g
+
+const digitsOnly = (raw) => raw.replace(/\D/g, '')
+
+/** Quantidade inteira de um produto (0 a 99.999): só dígitos, sem separador. */
+export const quantityMask = {
+  max: QUANTITY_MAX,
+  isKept: (char) => DIGIT.test(char),
+  strip: digitsOnly,
+  format: (digits) => digits,
+}
+
+/** Quantidade usada por atendimento (1 a 999): só dígitos, até três. */
+export const perAppointmentMask = { ...quantityMask, max: PER_APPOINTMENT_MAX }
+
+// Onde começam os centavos: a primeira vírgula; sem vírgula, o último ponto só se vier com 1 ou 2 dígitos
+// depois dele (texto colado, "120.50": o ponto de milhar sempre tem 3). Numa exclusão, o ponto é sempre de
+// milhar: apagar o "0" de "1.200" dá "1.20", que é 120, não R$ 1,20.
+function splitMoney(text, deleting) {
+  const comma = text.indexOf(',')
+
+  if (comma >= 0) {
+    return [text.slice(0, comma), text.slice(comma + 1)]
+  }
+
+  const dot = text.lastIndexOf('.')
+  const after = text.slice(dot + 1)
+
+  if (!deleting && dot >= 0 && after.length >= 1 && after.length <= MONEY_CENTS_MAX) {
+    return [text.slice(0, dot), after]
+  }
+
+  return [text, null]
+}
+
+/**
+ * Valor em reais (docs/design-painel-administrativo.md, 7.9.3): "120" fica "120" e vale R$ 120,00; "1200"
+ * vira "1.200" na hora; os centavos só entram com a vírgula ("120,5"), então quem digita 120 nunca recebe 1,20.
+ * Até 7 dígitos antes da vírgula e 2 depois; zeros à esquerda saem. Quem lê os centavos é `parseMoney`.
+ */
+export const moneyMask = {
+  max: MONEY_INTEGER_MAX + 1 + MONEY_CENTS_MAX,
+  isKept: (char) => DIGIT.test(char) || char === ',',
+  strip(raw, { deleting = false } = {}) {
+    const [whole, cents] = splitMoney(raw.replace(/R\$/gi, '').replace(/[^\d,.]/g, ''), deleting)
+    const integer = digitsOnly(whole).replace(/^0+(?=\d)/, '').slice(0, MONEY_INTEGER_MAX)
+
+    if (cents === null) {
+      return integer
+    }
+
+    return `${integer || '0'},${digitsOnly(cents).slice(0, MONEY_CENTS_MAX)}`
+  },
+  format(chars) {
+    const [integer, cents] = chars.split(',')
+    const grouped = integer.replace(THOUSANDS, '.')
+
+    return cents === undefined ? grouped : `${grouped},${cents}`
+  },
+}
+
+/** Dia do mês de um gasto fixo: só dígitos, até dois. Se vale de 1 a 31, quem confere é a validação. */
+export const dayOfMonthMask = {
+  max: 2,
+  isKept: (char) => DIGIT.test(char),
+  strip: (raw) => raw.replace(/\D/g, ''),
+  format: (digits) => digits,
+}
+
+/** Mês e ano, "03/2027": a pessoa digita `032027` (ou cola com barra, espaço ou hífen) e o campo põe a barra. */
+export const monthMask = {
+  max: 6,
+  isKept: (char) => DIGIT.test(char),
+  strip: (raw) => raw.replace(/\D/g, ''),
+  format: (digits) =>
+    digits.length > MONTH_SEPARATOR_AFTER
+      ? `${digits.slice(0, MONTH_SEPARATOR_AFTER)}/${digits.slice(MONTH_SEPARATOR_AFTER)}`
+      : digits,
+}
+
 function countKept(mask, text) {
   return Array.from(text).filter(mask.isKept).length
 }
@@ -119,7 +205,7 @@ function caretAfterKept(mask, formatted, kept) {
  * Uma seleção apagada (mais de um caractere) já levou os úteis que a pessoa escolheu: nada mais sai.
  */
 export function maskInput(mask, { value, caret = value.length, deleting = null, removed = 1 }) {
-  const stripped = mask.strip(value)
+  const stripped = mask.strip(value, { deleting: deleting !== null })
   const dropped = countKept(mask, value) - stripped.length
   let chars = stripped.slice(0, mask.max)
   let kept = Math.min(Math.max(0, countKept(mask, value.slice(0, caret)) - dropped), chars.length)

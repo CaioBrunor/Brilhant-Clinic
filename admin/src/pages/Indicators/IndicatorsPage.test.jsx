@@ -43,6 +43,8 @@ const finance = (overrides = {}) => ({
   revenueCents: 1234567,
   missingIncomeCount: 3,
   expenseCents: 400000,
+  fixedExpenseCents: 150000,
+  variableExpenseCents: 250000,
   profitCents: 834567,
   roiCentsPerReal: 150,
   marketingCents: 85000,
@@ -189,6 +191,40 @@ describe('Indicadores da proprietária', () => {
     expect(api.callsTo(OPERATIONAL)).toHaveLength(1)
   })
 
+  it('indicador sem base mostra "—" (lido como "Sem dado") e a frase diz o motivo, nunca um zero', async () => {
+    renderPage(OWNER, {
+      [OPERATIONAL]: () =>
+        json(
+          monthly(
+            '2026-11',
+            '2026-10',
+            operational({ absenteeism: { noShow: 0, expected: 0, percent: null, withoutOutcome: 0 } }),
+            operational(),
+          ),
+        ),
+      [FINANCE]: () => json(monthly('2026-11', '2026-10', finance({ expenseCents: 0, roiCentsPerReal: null }), finance())),
+    })
+
+    const absenteeism = await screen.findByRole('article', { name: 'Faltas (absenteísmo)' })
+    expect(within(absenteeism).getByText('—')).toBeTruthy()
+    expect(within(absenteeism).getByText('Sem dado')).toBeTruthy()
+    expect(within(absenteeism).getByText('Nenhuma consulta com resultado no mês.')).toBeTruthy()
+
+    const roi = await screen.findByRole('article', { name: 'Retorno sobre os gastos (ROI)' })
+    expect(within(roi).getByText('—')).toBeTruthy()
+    expect(within(roi).getByText('Sem gastos lançados no mês.')).toBeTruthy()
+  })
+
+  it('cada cartão operacional traz título, número, frase e o mês anterior', async () => {
+    renderPage(OWNER)
+
+    const attendances = await screen.findByRole('article', { name: 'Atendimentos realizados' })
+
+    expect(within(attendances).getByText('42')).toBeTruthy()
+    expect(within(attendances).getByText('Consultas marcadas como realizadas no mês.')).toBeTruthy()
+    expect(within(attendances).getByText('Em outubro: 38')).toBeTruthy()
+  })
+
   it('o erro dos operacionais não derruba os financeiros', async () => {
     renderPage(OWNER, { [OPERATIONAL]: () => apiError(500, 'INTERNAL_ERROR') })
 
@@ -214,6 +250,17 @@ describe('Indicadores da recepção', () => {
     expect(api.callsTo(FINANCE)).toHaveLength(0)
     expect(api.fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/finance'))).toEqual([])
     expect(document.body.textContent).not.toMatch(/R\$|987654|9\.876|Receita|Lucro|Gastos/)
+  })
+
+  it('abrir um mês antigo pelo endereço também só chama a rota sem dinheiro, e o Financeiro não aparece', async () => {
+    const api = renderPage(RECEPTION, undefined, '/indicadores?mes=2026-10')
+
+    await screen.findByRole('article', { name: 'Atendimentos realizados' })
+
+    expect(urlsTo(api, OPERATIONAL)[0]).toContain('month=2026-10')
+    expect(api.callsTo(FINANCE)).toHaveLength(0)
+    expect(screen.queryByRole('region', { name: 'Financeiros' })).toBeNull()
+    expect(screen.queryByRole('article', { name: /Custo por paciente novo/ })).toBeNull()
   })
 
   it('o mês anterior também só chama a rota sem dinheiro', async () => {

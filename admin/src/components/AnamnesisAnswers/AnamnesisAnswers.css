@@ -1,0 +1,32 @@
+@layer components {
+  .anamnesis-answers {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .anamnesis-answers dt {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .anamnesis-answers dd {
+    margin: var(--space-1) 0 0;
+    font-size: var(--gw-text-md);
+    overflow-wrap: anywhere;
+  }
+
+  .anamnesis-answers ul {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+  }
+
+  .anamnesis-answers__text {
+    white-space: pre-wrap;
+  }
+
+  .anamnesis-answers__empty {
+    color: var(--text-muted);
+  }
+}

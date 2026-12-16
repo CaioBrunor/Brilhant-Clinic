@@ -1,0 +1,57 @@
+@layer components {
+  /* Cartões na grade (docs/design-painel-administrativo.md, 16.1 e 19.3): 20 rem de mínimo, até 3 colunas. */
+  .fixed-expenses-list {
+    --gw-card-min: 20rem;
+  }
+
+  .fixed-expenses-list__item {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    max-width: none;
+    padding: var(--space-4);
+  }
+
+  .fixed-expenses-list__category {
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .fixed-expenses-list__description {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .fixed-expenses-list__amount,
+  .fixed-expenses-list__period {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .fixed-expenses-list__money {
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+  }
+
+  .fixed-expenses-list__tag {
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  .fixed-expenses-list__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+  }
+}

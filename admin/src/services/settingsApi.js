@@ -19,6 +19,14 @@ function unexpectedResponse() {
 const isText = (value) => typeof value === 'string' && value.length > 0
 const isObject = (value) => value !== null && typeof value === 'object'
 
+function readFaceRegion(data) {
+  if (!isObject(data) || !isText(data.key) || !(data.priceCents === null || data.priceCents === undefined || Number.isInteger(data.priceCents))) {
+    throw unexpectedResponse()
+  }
+
+  return { key: data.key, enabled: data.enabled === true, priceCents: data.priceCents ?? null }
+}
+
 function readService(data) {
   if (
     !isObject(data) ||
@@ -38,6 +46,8 @@ function readService(data) {
     durationMinutes: data.durationMinutes,
     priceCents: data.priceCents,
     active: data.active,
+    // As 11 regiões do catálogo, com a ligada e o preço de cada uma. Sem a lista, o procedimento não cobra por região.
+    faceRegions: Array.isArray(data.faceRegions) ? data.faceRegions.map(readFaceRegion) : [],
   }
 }
 
@@ -68,7 +78,7 @@ export async function fetchServiceSettings(signal) {
   return data.services.map(readService)
 }
 
-/** Muda só o que veio em `changes` (`durationMinutes`, `priceCents` ou `active`). */
+/** Muda só o que veio em `changes` (`durationMinutes`, `priceCents`, `active` ou `faceRegions`, o conjunto inteiro ligado). */
 export async function updateService(id, changes) {
   const data = await apiRequest(`${BASE}/services/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes })
 

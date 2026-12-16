@@ -37,7 +37,12 @@ export const salesContent = {
 
   totals: {
     revenue: { title: 'Receita', phrase: 'Tudo o que entrou no mês.' },
-    expense: { title: 'Gastos', phrase: 'Tudo o que saiu no mês.' },
+    expense: {
+      title: 'Gastos',
+      phrase: 'Tudo o que saiu no mês.',
+      fixed: 'Gastos fixos',
+      variable: 'Gastos variáveis',
+    },
     profit: {
       title: 'Lucro',
       phrase: 'Receita menos gastos.',
@@ -116,6 +121,8 @@ export const salesContent = {
     tableLabel: 'Tabela dos gastos por categoria',
     nameColumn: 'Categoria',
     marketingColumn: 'Divulgação',
+    fixedColumn: 'Fixo',
+    variableColumn: 'Variável',
     countColumn: 'Lançamentos',
     valueColumn: 'Gasto',
     listLabel: 'Gastos por categoria',

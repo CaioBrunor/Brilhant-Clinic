@@ -205,12 +205,36 @@
 
     /* Fundo e superfícies */
     --gw-background: color-mix(in srgb, var(--color-champagne) 78%, var(--color-mocha));
-    --gw-shade: color-mix(in srgb, var(--color-ivory) 10%, transparent);
-    /* Manchas de luz do fundo (layout.css e AuthShell.css); o tema escuro as enfraquece */
-    --gw-spot-1: color-mix(in srgb, var(--color-amber) 30%, transparent);
-    --gw-spot-2: color-mix(in srgb, var(--color-gold-light) 55%, transparent);
-    --gw-spot-3: color-mix(in srgb, var(--color-amber) 20%, transparent);
-    --gw-spot-4: color-mix(in srgb, var(--color-champagne-100) 45%, transparent);
+    /* O véu de marfim chapava o fundo (17.12): trocado por um véu de âmbar, que tira o tom oliva do champagne com mocha. */
+    --gw-shade: color-mix(in srgb, var(--color-amber) 16%, transparent);
+    /* Manchas de luz do fundo (layout.css e AuthShell.css): âmbar e mel de verdade, e a luz alta à direita */
+    --gw-spot-1: color-mix(in srgb, var(--color-amber) 58%, transparent);
+    --gw-spot-2: color-mix(in srgb, var(--color-champagne-100) 72%, transparent);
+    --gw-spot-3: color-mix(in srgb, var(--color-amber) 52%, transparent);
+    --gw-spot-4: color-mix(in srgb, color-mix(in srgb, var(--color-amber) 55%, var(--color-mocha)) 42%, transparent);
+    /* Feixes de luz vindos de cima (a pele clara de 17.12): dois tons e o brilho na origem; o escuro os zera */
+    --gw-beam: color-mix(in srgb, var(--color-ivory) 66%, transparent);
+    --gw-beam-soft: color-mix(in srgb, var(--color-champagne-100) 44%, transparent);
+    --gw-beam-glow: color-mix(in srgb, var(--color-ivory) 78%, transparent);
+    /* Lavagem vertical do fundo: luz no alto, mel mais fundo embaixo */
+    --gw-wash-top: color-mix(in srgb, var(--color-champagne-100) 28%, transparent);
+    --gw-wash-bottom: color-mix(in srgb, var(--color-amber) 34%, transparent);
+    /* Quanto cada peça de vidro cobre: o claro precisa de cartões mais claros que o fundo; o escuro segue como era */
+    --gw-shell-mix: 40%;
+    --gw-panel-mix: 68%;
+    /* Reflexo de luz no canto do vidro e do cartão (só no claro) */
+    --gw-shell-sheen: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-ivory) 55%, transparent),
+      transparent 42%
+    );
+    --gw-panel-sheen: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--color-champagne) 72%, transparent),
+      transparent 58%
+    );
+    /* Rótulo pequeno dos cartões e linha de saudação: tom de acento no claro, texto de apoio no escuro */
+    --gw-label: var(--gw-accent-ink);
     --gw-surface: var(--color-ivory);
     --gw-panel: var(--color-ivory);
     --gw-fallback: var(--color-champagne-100);
@@ -232,14 +256,15 @@
     --gw-avatar: var(--color-champagne-100);
 
     /* Peças */
-    --gw-rail-active: color-mix(in srgb, var(--color-ivory) 75%, transparent);
-    --gw-dock: color-mix(in srgb, var(--color-ivory) 70%, transparent);
-    --gw-dock-active: var(--color-ivory);
+    /* Item atual: champagne cheio (acento da marca), com o anel de 1,5 px que o diz sem depender da cor */
+    --gw-rail-active: color-mix(in srgb, var(--color-champagne) 88%, var(--color-ivory));
+    --gw-dock: color-mix(in srgb, var(--color-ivory) 74%, transparent);
+    --gw-dock-active: var(--color-champagne);
     --gw-dock-ink: var(--color-espresso-900);
     --gw-mobile-dock: color-mix(in srgb, var(--color-ivory) 55%, transparent);
     --gw-segment: color-mix(in srgb, var(--color-mocha) 10%, transparent);
     --gw-segment-active: color-mix(in srgb, var(--color-ivory) 88%, transparent);
-    --gw-icon-surface: color-mix(in srgb, var(--color-champagne) 45%, transparent);
+    --gw-icon-surface: color-mix(in srgb, var(--color-champagne) 78%, transparent);
     --gw-accent-surface: color-mix(in srgb, var(--gw-accent) 15%, var(--color-ivory));
     --gw-search: color-mix(in srgb, var(--color-ivory) 45%, transparent);
     --gw-hover: color-mix(in srgb, var(--color-mocha) 9%, transparent);
@@ -338,6 +363,12 @@
     --gw-switch-travel: 28px;
     --gw-switch-icon: 14px;
 
+    /* Interruptor liga e desliga (SwitchField, 19.1): só geometria; as cores vêm do tema */
+    --gw-toggle-w: 52px;
+    --gw-toggle-h: 32px;
+    --gw-toggle-thumb: 24px;
+    --gw-toggle-pad: 4px;
+
     /* Nomes semânticos que os componentes já leem: a pele nova entra sem editar cada `var()` */
     --surface: var(--gw-background);
     --text: var(--gw-ink);
@@ -426,6 +457,16 @@
     /* Fundo e superfícies (vidro em mocha-700; painel em mocha) */
     --gw-background: var(--color-espresso-900);
     --gw-shade: transparent;
+    --gw-beam: transparent;
+    --gw-beam-soft: transparent;
+    --gw-beam-glow: transparent;
+    --gw-wash-top: transparent;
+    --gw-wash-bottom: transparent;
+    --gw-shell-mix: 30%;
+    --gw-panel-mix: 31%;
+    --gw-shell-sheen: none;
+    --gw-panel-sheen: none;
+    --gw-label: var(--gw-muted);
     --gw-spot-1: color-mix(in srgb, var(--color-amber) 16%, transparent);
     --gw-spot-2: color-mix(in srgb, var(--color-gold-light) 14%, transparent);
     --gw-spot-3: color-mix(in srgb, var(--color-amber) 10%, transparent);

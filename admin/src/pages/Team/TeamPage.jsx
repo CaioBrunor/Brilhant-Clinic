@@ -5,15 +5,18 @@ import { InviteForm } from '../../components/InviteForm/InviteForm.jsx'
 import { InviteLink } from '../../components/InviteLink/InviteLink.jsx'
 import { Notice } from '../../components/Notice/Notice.jsx'
 import { PageHeading } from '../../components/PageHeading/PageHeading.jsx'
+import { PermissionsSheet } from '../../components/PermissionsSheet/PermissionsSheet.jsx'
 import { ReauthDialog } from '../../components/ReauthDialog/ReauthDialog.jsx'
 import { Sheet } from '../../components/Sheet/Sheet.jsx'
 import { Skeleton } from '../../components/Skeleton/Skeleton.jsx'
 import { StaffCard } from '../../components/StaffCard/StaffCard.jsx'
+import { permissionsContent } from '../../content/permissions.js'
 import { teamContent } from '../../content/team.js'
 import { useStaffAuth } from '../../contexts/useStaffAuth.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { disableStaff, fetchStaff, resetAccess } from '../../services/teamApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import './TeamPage.css'
 
 const content = teamContent
@@ -32,6 +35,7 @@ export function TeamPage() {
   const [notice, setNotice] = useState(null)
   // `sheet`: a folha de convite. Sem `result`, mostra o formulário; com, o link (convite ou redefinição).
   const [sheet, setSheet] = useState(null)
+  const [permissionsOf, setPermissionsOf] = useState(null)
   const [resetting, setResetting] = useState(null)
   const [disabling, setDisabling] = useState(null)
   // As pessoas que o servidor devolveu depois de uma ação, por cima da lista carregada (a identidade
@@ -73,7 +77,14 @@ export function TeamPage() {
     setNotice({ tone: 'success', text: content.notices.disabled(person.name) })
   }
 
+  function onPermissionsSaved({ staff: person }) {
+    apply(person)
+    setPermissionsOf(null)
+    setNotice({ tone: 'success', text: permissionsContent.saved(person.name) })
+  }
+
   function onGone() {
+    setPermissionsOf(null)
     setResetting(null)
     setDisabling(null)
     setNotice({ tone: 'warning', text: content.errors.notFound })
@@ -112,19 +123,23 @@ export function TeamPage() {
 
       {team.status === 'error' && (
         <div className="team-page__error">
-          <Notice tone="error">{content.loadFailed}</Notice>
+          <Notice tone="error">{describeLoadFailure(team.error, content.loadFailed)}</Notice>
           <Button onClick={team.reload}>{content.retry}</Button>
         </div>
       )}
 
       {team.status === 'ready' && (
-        <ul className="team-page__list card-grid card-grid--even" role="list">
+        <ul className="team-page__list card-grid card-grid--even" role="list" aria-busy={team.refreshing || undefined}>
           {people.map((person) => (
             <StaffCard
               key={person.id}
               person={person}
               canAct={person.id !== me.id}
               actionsOff={actionsOff}
+              onPermissions={(target) => {
+                setNotice(null)
+                setPermissionsOf(target)
+              }}
               onReset={setResetting}
               onDisable={setDisabling}
             />
@@ -159,6 +174,15 @@ export function TeamPage() {
             <InviteForm onInvited={onInvited} />
           )}
         </Sheet>
+      )}
+
+      {permissionsOf && (
+        <PermissionsSheet
+          person={permissionsOf}
+          onSaved={onPermissionsSaved}
+          onGone={onGone}
+          onClose={() => setPermissionsOf(null)}
+        />
       )}
 
       {resetting && (

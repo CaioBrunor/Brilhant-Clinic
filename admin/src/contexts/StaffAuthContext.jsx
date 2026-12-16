@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { setUnauthenticatedHandler } from '../services/apiClient.js'
+import { setForbiddenHandler, setUnauthenticatedHandler } from '../services/apiClient.js'
 import { fetchSession, loginRequest, logoutRequest } from '../services/adminApi.js'
 import { loginUrl, replaceLocation } from '../utils/navigation.js'
 import { StaffAuthContext } from './staffAuthContext.js'
 
 const LOADING = { status: 'loading' }
 const ANONYMOUS = { status: 'anonymous' }
-const UNAVAILABLE = { status: 'unavailable' }
 
 // O resultado da checagem inicial só vale enquanto nada mais decidiu a sessão.
 const ifStillLoading = (next) => (current) => (current.status === 'loading' ? next : current)
@@ -40,8 +39,9 @@ export function StaffAuthProvider({ children }) {
         if (error.name === 'AbortError') {
           return
         }
-        // 401: sem sessão. Servidor inacessível: não dá para saber, e a tela oferece tentar de novo.
-        setSession(ifStillLoading(error.code === 'UNAUTHENTICATED' ? ANONYMOUS : UNAVAILABLE))
+        // 401: sem sessão. Servidor inacessível (ou limite de requisições, 429): não dá para saber, e a tela
+        // oferece tentar de novo; a falha fica guardada para a tela dizer o que houve e quanto esperar.
+        setSession(ifStillLoading(error.code === 'UNAUTHENTICATED' ? ANONYMOUS : { status: 'unavailable', failure: error }))
       },
     )
 
@@ -67,6 +67,61 @@ export function StaffAuthProvider({ children }) {
 
     return () => setUnauthenticatedHandler(null)
   }, [endSession])
+
+  // As permissões podem mudar com a sessão aberta (a proprietária liga e desliga por pessoa, e vale na hora).
+  // A lista só esconde telas e botões: quem decide é a API. Relê o /me ao receber um 403 de permissão e ao
+  // voltar para a aba, para o menu acompanhar sem novo login. Uma releitura por vez; se a lista é a mesma,
+  // o estado não muda (nada se redesenha). Falha de comunicação: a lista anterior continua.
+  const refreshing = useRef(false)
+  const authenticated = useRef(false)
+
+  useEffect(() => {
+    authenticated.current = session.status === 'authenticated'
+  }, [session.status])
+
+  const refreshPermissions = useCallback(async () => {
+    if (refreshing.current || !authenticated.current) {
+      return
+    }
+
+    refreshing.current = true
+
+    try {
+      const { staff, permissions } = await fetchSession()
+
+      setSession((current) => {
+        if (current.status !== 'authenticated') {
+          return current
+        }
+
+        const same =
+          current.permissions.length === permissions.length &&
+          current.permissions.every((permission) => permissions.includes(permission))
+
+        return same ? current : { ...current, staff: { ...current.staff, ...staff }, permissions }
+      })
+    } catch (error) {
+      if (error.code === 'UNAUTHENTICATED') {
+        endSession('sessao')
+      }
+    } finally {
+      refreshing.current = false
+    }
+  }, [endSession])
+
+  useEffect(() => {
+    setForbiddenHandler(refreshPermissions)
+
+    return () => setForbiddenHandler(null)
+  }, [refreshPermissions])
+
+  useEffect(() => {
+    const onVisibility = () => document.visibilityState === 'visible' && refreshPermissions()
+
+    document.addEventListener('visibilitychange', onVisibility)
+
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [refreshPermissions])
 
   // Página restaurada do cache de voltar e avançar: esvazia a interface e reconfere a sessão.
   useEffect(() => {
@@ -120,6 +175,7 @@ export function StaffAuthProvider({ children }) {
 
     return {
       status: session.status,
+      failure: session.status === 'unavailable' ? session.failure : null,
       staff: authenticated ? session.staff : null,
       permissions: authenticated ? session.permissions : [],
       welcome: authenticated && session.welcomeOpen ? session.entry : null,

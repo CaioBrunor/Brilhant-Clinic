@@ -1,0 +1,42 @@
+@layer components {
+  .template-state-chip {
+    --chip-color: var(--border-strong);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gw-gap-sm);
+    min-height: 1.75rem;
+    padding: 2px 10px 2px 8px;
+    border: 1px solid var(--chip-color);
+    border-radius: var(--gw-radius-sm);
+    background-color: var(--gw-icon-surface);
+    color: var(--text);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+  }
+
+  .template-state-chip[data-state='provisional'] {
+    --chip-color: var(--status-pending);
+
+    border-style: dashed;
+  }
+
+  .template-state-chip[data-state='hidden'],
+  .template-state-chip[data-state='inactive'] {
+    border-style: dashed;
+  }
+
+  @media (prefers-contrast: more) {
+    .template-state-chip {
+      border-width: 2px;
+      border-color: var(--gw-ink);
+    }
+  }
+
+  .template-state-chip__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+}

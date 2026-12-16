@@ -32,6 +32,8 @@ export const indicatorsContent = {
       title: 'Gastos',
       phrase: 'Tudo o que saiu no mês, pelos gastos lançados.',
       none: 'Sem gastos lançados no mês.',
+      fixed: 'Gastos fixos',
+      variable: 'Gastos variáveis',
     },
     profit: {
       title: 'Lucro',
@@ -43,6 +45,8 @@ export const indicatorsContent = {
       phrase: (perReal) => `Para cada R$ 1 gasto no mês, sobraram ${perReal} de lucro (lucro ÷ gastos).`,
       loss: (perReal) => `Para cada R$ 1 gasto no mês, o resultado foi de ${perReal} (prejuízo).`,
       none: 'Sem gastos lançados no mês.',
+      fixed: 'Gastos fixos',
+      variable: 'Gastos variáveis',
     },
     attendances: {
       title: 'Atendimentos realizados',
@@ -62,7 +66,7 @@ export const indicatorsContent = {
     },
     stockTurnover: {
       title: 'Giro de estoque',
-      phrase: 'Quantas vezes os itens do estoque foram repostos no mês.',
+      phrase: 'Quantas vezes os produtos do estoque foram repostos no mês.',
       times: (count) => plural(count, 'vez', 'vezes'),
     },
     nps: {

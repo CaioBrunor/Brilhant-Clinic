@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json, OWNER, stubApi } from '../../test/api.js'
 import { appointment, NOW, renderRoute, stubDialog, stubViewport, unstubDialog } from '../../test/agenda.jsx'
 import { resetPreloaded } from '../../hooks/usePreloadWhenIdle.js'
 import { FinancePage } from './FinancePage.jsx'
+
+// Os diálogos são carregados sob demanda: com a máquina ocupada (suíte inteira em paralelo), o primeiro
+// carregamento passa do 1 s padrão do findBy. O mesmo ajuste dos testes de rota.
+configure({ asyncUtilTimeout: 5000 })
 
 /*
  * O formulário de lançamento e o diálogo de valor são baixados ao abrir (e no tempo ocioso, depois da tela
@@ -61,6 +65,7 @@ function renderFinance() {
     'GET /api/admin/finance/entries': () => json({ data: { entries: [manual], nextCursor: null } }),
     'GET /api/admin/finance/appointments/missing-income': () => json({ data: { appointments: [done], nextCursor: null } }),
     'GET /api/admin/finance/categories': () => json({ data: { categories: ['Material'] } }),
+    'GET /api/admin/finance/fixed-expenses': () => json({ data: { currentMonth: '2026-11', fixedExpenses: [] } }),
     'GET /api/admin/finance/appointments/a9/income': () => json({ data: { appointmentId: 'a9', entry: null, suggestedAmountCents: null } }),
   })
   renderRoute(<FinancePage />, { staff: OWNER, path: '/financeiro', entry: '/financeiro' })

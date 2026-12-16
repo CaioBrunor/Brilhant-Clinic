@@ -76,6 +76,22 @@ describe('Entrar', () => {
     expect(api.callsTo(LOGIN)).toHaveLength(0)
   })
 
+  it('só a senha vazia: o erro é só dela, o foco vai para o campo da senha e nada é enviado', async () => {
+    const { api } = renderLogin()
+    // O foco inicial no e-mail chega depois da primeira renderização: espera para não confundi-lo com o do erro.
+    await waitFor(() => expect(document.activeElement).toBe(email()))
+    fireEvent.change(email(), { target: { value: 'brunna@clinica.test' } })
+    fireEvent.change(code(), { target: { value: '123456' } })
+
+    fireEvent.click(submit())
+
+    expect(await screen.findByText('Informe a senha.')).toBeTruthy()
+    expect(screen.queryByText('Informe o e-mail.')).toBeNull()
+    expect(screen.queryByText('Informe o código.')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(password()))
+    expect(api.callsTo(LOGIN)).toHaveLength(0)
+  })
+
   it('código com menos de 6 dígitos é recusado antes de enviar', async () => {
     const { api } = renderLogin()
     fill({ otp: '12345' })
@@ -147,6 +163,77 @@ describe('Entrar', () => {
     expect(alert.textContent).toBe('E-mail, senha ou código incorretos.')
     expect(password().value).toBe('')
     await waitFor(() => expect(document.activeElement).toBe(alert))
+  })
+
+  it('o aviso de erro de credenciais não revela qual fator errou nem diz "conta"', async () => {
+    renderLogin({ routes: { [LOGIN]: () => apiError(401, 'INVALID_CREDENTIALS', 'Senha incorreta para esta conta.') } })
+    fill()
+
+    fireEvent.click(submit())
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('E-mail, senha ou código incorretos.')
+    expect(alert.textContent).not.toMatch(/conta|não existe|bloquead/i)
+  })
+
+  it('falha de rede: mostra a mensagem de comunicação, e o botão continua para tentar de novo', async () => {
+    renderLogin({
+      routes: {
+        [LOGIN]: () => {
+          throw new TypeError('Failed to fetch')
+        },
+      },
+    })
+    fill()
+
+    fireEvent.click(submit())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.',
+    )
+    expect(submit().hasAttribute('disabled')).toBe(false)
+  })
+
+  it('servidor fora do ar (502 sem o formato da API): "O servidor está indisponível"', async () => {
+    renderLogin({ routes: { [LOGIN]: () => new Response('x', { status: 502 }) } })
+    fill()
+
+    fireEvent.click(submit())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'O servidor está indisponível no momento. Tente novamente em instantes.',
+    )
+  })
+
+  it('403 de origem: mensagem própria de origem, nunca a de credenciais', async () => {
+    renderLogin({ routes: { [LOGIN]: () => apiError(403, 'FORBIDDEN_ORIGIN') } })
+    fill()
+
+    fireEvent.click(submit())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Não foi possível confirmar de onde veio o pedido. Recarregue a página e tente de novo.',
+    )
+  })
+
+  it('422 do servidor num campo: o erro aparece no campo, com o foco, e não no aviso geral', async () => {
+    renderLogin({
+      routes: {
+        [LOGIN]: () =>
+          json(
+            { error: { code: 'VALIDATION_ERROR', message: 'x', details: [{ field: 'code', message: 'Código em formato errado.' }] } },
+            { status: 422 },
+          ),
+      },
+    })
+    await waitFor(() => expect(document.activeElement).toBe(email()))
+    fill()
+
+    fireEvent.click(submit())
+
+    expect(await screen.findByText('Código em formato errado.')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(code()))
   })
 
   it('429: diz quanto esperar e desabilita o botão até o tempo passar', async () => {

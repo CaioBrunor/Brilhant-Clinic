@@ -25,14 +25,37 @@ function Description({ entry }) {
       {!entry.appointment && entry.description && entry.category && (
         <span className="entries-list__meta">{entry.category}</span>
       )}
+      {entry.fixedExpense && (
+        <span className="entries-list__meta">{content.enteredAlone(entry.fixedExpense.dayOfMonth)}</span>
+      )}
       {entry.marketing && <span className="entries-list__tag">{content.marketing}</span>}
     </>
   )
 }
 
 // `opening`: quem pediu a abertura de um diálogo ({ action, id }); o botão dele fica "Abrindo…".
-function Actions({ entry, online, opening, onPrepare, onEdit, onDelete, onFixValue }) {
+function Actions({ entry, online, opening, editableFixedIds, onPrepare, onEdit, onDelete, onFixValue, onEditFixed }) {
   const busy = (action) => opening?.action === action && opening.id === entry.id
+
+  if (entry.fixedExpense) {
+    // Lançamento de um gasto fixo: não se corrige nem se apaga um mês só. Muda-se o gasto fixo (do mês atual
+    // em diante); se ele já foi encerrado, não há o que editar.
+    return editableFixedIds.has(entry.fixedExpense.id) ? (
+      <Button
+        variant="ghost"
+        icon={Pencil}
+        disabled={!online}
+        busy={busy('editFixed')}
+        busyLabel={incomeContent.opening}
+        aria-label={content.editFixedLabel(labelOf(entry))}
+        onClick={() => onEditFixed(entry)}
+        onPointerEnter={() => onPrepare?.('editFixed')}
+        onFocus={() => onPrepare?.('editFixed')}
+      >
+        {content.editFixed}
+      </Button>
+    ) : null
+  }
 
   if (entry.appointment) {
     // Ganho de consulta: o valor se corrige na consulta; não se edita nem se apaga aqui.
@@ -84,12 +107,24 @@ function Actions({ entry, online, opening, onPrepare, onEdit, onDelete, onFixVal
  * Os lançamentos do mês (docs/design-painel-administrativo.md, 7.10). Desktop: tabela (Data,
  * Descrição, Tipo, Valor à direita em algarismos tabulares, Ações). Celular: uma linha por
  * lançamento, com data e descrição em cima, o valor à direita e as ações embaixo. O tipo é dito
- * por chip (ícone e texto) e o valor leva "+" ou "−". Lançamento manual: Editar e Apagar. Ganho de
- * consulta: só "Corrigir valor". Os textos digitados são mostrados como texto.
+ * por chip (ícone e texto: Ganho, Gasto fixo ou Gasto variável) e o valor leva "+" ou "−". Lançamento
+ * manual: Editar e Apagar. Ganho de consulta: só "Corrigir valor". Gasto que entrou sozinho (de um gasto
+ * fixo): "Entrou sozinho · todo dia 5" e só "Editar gasto fixo" (se o gasto fixo ainda está em vigor, ou
+ * seja, está em `editableFixedIds`). Os textos digitados são mostrados como texto.
  */
-export function EntriesList({ entries, online, opening, onPrepare, onEdit, onDelete, onFixValue }) {
+export function EntriesList({
+  entries,
+  online,
+  opening,
+  editableFixedIds = new Set(),
+  onPrepare,
+  onEdit,
+  onDelete,
+  onFixValue,
+  onEditFixed,
+}) {
   const desktop = useMediaQuery('(min-width: 64rem)')
-  const actions = { online, opening, onPrepare, onEdit, onDelete, onFixValue }
+  const actions = { online, opening, editableFixedIds, onPrepare, onEdit, onDelete, onFixValue, onEditFixed }
 
   if (desktop) {
     return (
@@ -120,7 +155,7 @@ export function EntriesList({ entries, online, opening, onPrepare, onEdit, onDel
                 <Description entry={entry} />
               </td>
               <td>
-                <KindChip kind={entry.kind} />
+                <KindChip kind={entry.kind} recurring={Boolean(entry.fixedExpense)} />
               </td>
               <td className="entries-list__amount">{signedAmount(entry)}</td>
               <td>
@@ -139,7 +174,7 @@ export function EntriesList({ entries, online, opening, onPrepare, onEdit, onDel
         <li key={entry.id} className="entries-list__row">
           <div className="entries-list__top">
             <span className="entries-list__date">{formatDayMonth(entry.occurredOn)}</span>
-            <KindChip kind={entry.kind} />
+            <KindChip kind={entry.kind} recurring={Boolean(entry.fixedExpense)} />
           </div>
           <div className="entries-list__middle">
             <p className="entries-list__description">

@@ -72,4 +72,70 @@ describe('useApiResource', () => {
     await waitFor(() => expect(result.current.data).toBe(2))
     expect(loader).toHaveBeenCalledTimes(2)
   })
+
+  describe('reload com o dado já carregado', () => {
+    it('mantém o dado anterior na tela, com status "ready" e refreshing, até a resposta chegar', async () => {
+      let answer
+      const loader = vi
+        .fn()
+        .mockResolvedValueOnce(1)
+        .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+      const { result } = renderHook(() => useApiResource(loader, 'a'))
+      await waitFor(() => expect(result.current.data).toBe(1))
+      expect(result.current.refreshing).toBe(false)
+
+      act(() => result.current.reload())
+
+      expect(result.current.status).toBe('ready')
+      expect(result.current.data).toBe(1)
+      expect(result.current.refreshing).toBe(true)
+
+      await act(async () => answer(2))
+
+      expect(result.current.status).toBe('ready')
+      expect(result.current.data).toBe(2)
+      expect(result.current.refreshing).toBe(false)
+    })
+
+    it('erro na recarga vai para "error", como numa carga comum, sem refreshing', async () => {
+      const error = Object.assign(new Error('x'), { code: 'NETWORK_ERROR' })
+      const loader = vi.fn().mockResolvedValueOnce(1).mockRejectedValueOnce(error)
+      const { result } = renderHook(() => useApiResource(loader, 'a'))
+      await waitFor(() => expect(result.current.data).toBe(1))
+
+      act(() => result.current.reload())
+
+      await waitFor(() => expect(result.current.status).toBe('error'))
+      expect(result.current.error).toBe(error)
+      expect(result.current.data).toBeNull()
+      expect(result.current.refreshing).toBe(false)
+    })
+
+    it('recarregar depois de um erro volta a "loading" (não há dado para manter)', async () => {
+      const loader = vi.fn().mockRejectedValueOnce(new Error('x')).mockReturnValueOnce(new Promise(() => {}))
+      const { result } = renderHook(() => useApiResource(loader, 'a'))
+      await waitFor(() => expect(result.current.status).toBe('error'))
+
+      act(() => result.current.reload())
+
+      expect(result.current.status).toBe('loading')
+      expect(result.current.refreshing).toBe(false)
+    })
+
+    it('trocar a chave durante a recarga descarta o dado e volta a "loading" (nunca mostra dado de outro pedido)', async () => {
+      const loader = vi.fn((signal, key) => (key === 'b' ? new Promise(() => {}) : Promise.resolve(key)))
+      const { result, rerender } = renderHook(({ key }) => useApiResource((signal) => loader(signal, key), key), {
+        initialProps: { key: 'a' },
+      })
+      await waitFor(() => expect(result.current.data).toBe('a'))
+      act(() => result.current.reload())
+      expect(result.current.refreshing).toBe(true)
+
+      rerender({ key: 'b' })
+
+      expect(result.current.status).toBe('loading')
+      expect(result.current.data).toBeNull()
+      expect(result.current.refreshing).toBe(false)
+    })
+  })
 })

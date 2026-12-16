@@ -1,0 +1,36 @@
+@layer components {
+  .stock-alerts:focus {
+    outline: none;
+  }
+
+  .stock-alerts:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .stock-alerts__body {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .stock-alerts__body p {
+    max-width: none;
+  }
+
+  .stock-alerts__title {
+    font-weight: var(--weight-semibold);
+  }
+
+  .stock-alerts__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  /* O recuo do botão sem fundo fica para fora: o texto alinha com o do aviso. */
+  .stock-alerts__body .button--ghost {
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+}

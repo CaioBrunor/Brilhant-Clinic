@@ -45,6 +45,29 @@ describe('Sheet', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Primeiro campo'))
   })
 
+  it('grupo de opções sem nenhuma marcada: o foco inicial vai à primeira opção', () => {
+    render(
+      <Sheet title="Novo bloqueio" onClose={() => {}} focusFirstField>
+        <input type="radio" name="tipo" aria-label="Dia inteiro" />
+        <input type="radio" name="tipo" aria-label="Período" />
+      </Sheet>,
+    )
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Dia inteiro'))
+  })
+
+  it('só o grupo do primeiro campo conta: outro grupo com opção marcada não puxa o foco', () => {
+    render(
+      <Sheet title="Novo bloqueio" onClose={() => {}} focusFirstField>
+        <input type="radio" name="a" aria-label="A1" />
+        <input type="radio" name="a" aria-label="A2" />
+        <input type="radio" name="b" aria-label="B2" defaultChecked />
+      </Sheet>,
+    )
+
+    expect(document.activeElement).toBe(screen.getByLabelText('A1'))
+  })
+
   it('o botão "Fechar" fecha e avisa quem abriu', () => {
     const onClose = vi.fn()
     render(

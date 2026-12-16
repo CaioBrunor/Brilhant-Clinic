@@ -27,7 +27,8 @@
     width: var(--size-touch);
     height: var(--size-touch);
     border-radius: 50%;
-    color: var(--text-muted);
+    /* Ícones em âmbar-café no claro; no escuro, o texto de apoio de sempre. */
+    color: var(--gw-label);
     text-decoration: none;
     transition:
       background-color 0.22s var(--gw-ease),

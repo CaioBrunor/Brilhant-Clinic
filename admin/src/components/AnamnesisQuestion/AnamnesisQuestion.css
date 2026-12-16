@@ -1,0 +1,27 @@
+@layer components {
+  .anamnesis-question {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .anamnesis-question__optional {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-regular, 400);
+  }
+
+  .anamnesis-question__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .anamnesis-question__error-icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+}

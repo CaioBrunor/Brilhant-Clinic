@@ -1,0 +1,16 @@
+@layer components {
+  .fixed-expense-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .fixed-expense-form .button--primary {
+    justify-self: start;
+  }
+
+  /* "Cadastrou por engano?": link terciário, longe do botão principal. */
+  .fixed-expense-form__delete {
+    justify-self: start;
+    margin-block-start: var(--space-2);
+  }
+}

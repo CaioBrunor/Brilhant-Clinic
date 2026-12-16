@@ -7,6 +7,7 @@ import { routes } from '../content/navigation.js'
 import { PendingCountProvider } from '../contexts/PendingCountContext.jsx'
 import { useStaffAuth } from '../contexts/useStaffAuth.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { describeLoadFailure } from '../utils/apiErrors.js'
 import './RequireStaff.css'
 
 // Sessão carregando: a casca neutra, sem item de menu nem nome (ainda não se sabe quem é a pessoa).
@@ -17,13 +18,15 @@ function LoadingSession() {
 }
 
 // Existe só quando a sessão não pôde ser verificada: nenhum dado privado aparece aqui.
-function SessionUnavailable({ onRetry }) {
-  useDocumentTitle(appContent.pageStates.sessionUnavailable)
+// No 429 (limite de requisições), diz quanto esperar; nas demais falhas, a mensagem de sempre.
+function SessionUnavailable({ failure, onRetry }) {
+  const message = describeLoadFailure(failure, appContent.pageStates.sessionUnavailable)
+  useDocumentTitle(message)
 
   return (
     <section className="require-staff" data-surface="glass">
       <div className="require-staff__error">
-        <Notice tone="error">{appContent.pageStates.sessionUnavailable}</Notice>
+        <Notice tone="error">{message}</Notice>
         <Button variant="primary" onClick={onRetry}>
           {appContent.pageStates.retry}
         </Button>
@@ -40,14 +43,14 @@ function SessionUnavailable({ onRetry }) {
  * anúncio, e não é refeito quando a casca troca do esqueleto para a tela.
  */
 export function RequireStaff() {
-  const { status, retry } = useStaffAuth()
+  const { status, failure, retry } = useStaffAuth()
 
   if (status === 'loading') {
     return <LoadingSession />
   }
 
   if (status === 'unavailable') {
-    return <SessionUnavailable onRetry={retry} />
+    return <SessionUnavailable failure={failure} onRetry={retry} />
   }
 
   // Sem sessão: vai a Entrar. O pacote da tela de Entrar pode demorar (rede lenta) e o `Navigate` não

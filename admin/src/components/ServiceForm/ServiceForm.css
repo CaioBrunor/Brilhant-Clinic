@@ -26,4 +26,46 @@
     font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
   }
+
+  .service-form__note {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .service-form__master {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .service-form__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--alert);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .service-form__error-icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  /*
+   * A folha rola quando as 11 regiões estão à vista: o botão fica colado no fim dela. O corpo da folha tem 22 px de
+   * respiro embaixo (e a área segura do celular); a barra avança por cima dele para nada aparecer por baixo.
+   */
+  .service-form__submit {
+    --sheet-end: calc(22px + env(safe-area-inset-bottom, 0px));
+
+    position: sticky;
+    inset-block-end: calc(-1 * var(--sheet-end));
+    margin-block-end: calc(-1 * var(--sheet-end));
+    padding-block: var(--space-3) calc(var(--space-3) + var(--sheet-end));
+    border-block-start: 1px solid var(--gw-line);
+    /* Duas camadas da mesma cor da folha (96%): o que rola por baixo não aparece. */
+    background-color: var(--gw-popover);
+    background-image: linear-gradient(var(--gw-popover), var(--gw-popover));
+  }
 }

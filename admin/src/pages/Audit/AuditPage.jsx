@@ -9,6 +9,7 @@ import { Skeleton } from '../../components/Skeleton/Skeleton.jsx'
 import { auditContent } from '../../content/audit.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { fetchAudit } from '../../services/auditApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { addDays, todayInClinic } from '../../utils/clinicDate.js'
 import './AuditPage.css'
 
@@ -76,7 +77,7 @@ export function AuditPage() {
 
       {audit.status === 'error' && (
         <div className="audit-page__error">
-          <Notice tone="error">{audit.error.status === 422 ? content.invalidPeriod : content.loadFailed}</Notice>
+          <Notice tone="error">{describeLoadFailure(audit.error, audit.error.status === 422 ? content.invalidPeriod : content.loadFailed)}</Notice>
           <Button onClick={audit.reload}>{content.retry}</Button>
         </div>
       )}

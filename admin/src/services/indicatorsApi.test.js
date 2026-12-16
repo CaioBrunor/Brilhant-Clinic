@@ -25,6 +25,8 @@ const finance = (overrides = {}) => ({
   revenueCents: 1000000,
   missingIncomeCount: 3,
   expenseCents: 400000,
+  fixedExpenseCents: 150000,
+  variableExpenseCents: 250000,
   profitCents: 600000,
   roiCentsPerReal: 150,
   marketingCents: 85000,
@@ -117,3 +119,13 @@ describe('fetchFinanceIndicators', () => {
     await expect(fetchFinanceIndicators({ month: '2026-11' })).rejects.toMatchObject({ code: 'UNEXPECTED_ERROR' })
   })
 })
+
+describe('fetchFinanceIndicators: fixos e variáveis', () => {
+  it.each(['fixedExpenseCents', 'variableExpenseCents'])('sem %s a resposta é inesperada', async (field) => {
+    const { [field]: _removed, ...rest } = finance()
+    stubFetch({ month: '2026-11', previousMonth: '2026-10', current: rest, previous: finance() })
+
+    await expect(fetchFinanceIndicators({ month: '2026-11' })).rejects.toMatchObject({ code: 'UNEXPECTED_ERROR' })
+  })
+})
+

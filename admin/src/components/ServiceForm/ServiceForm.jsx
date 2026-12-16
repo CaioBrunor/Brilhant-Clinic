@@ -1,23 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { errorMessages } from '../../content/errors.js'
 import { settingsContent } from '../../content/settings.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { updateService } from '../../services/settingsApi.js'
 import { applyFieldErrors, describeRateLimit, hasOwnMessage, isForbidden } from '../../utils/apiErrors.js'
 import { formatMoneyInput } from '../../utils/money.js'
-import { buildServiceChanges, serviceSchema } from '../../utils/settingsSchemas.js'
+import { buildServiceChanges, regionDefaults, serviceSchema } from '../../utils/settingsSchemas.js'
 import { Button } from '../Button/Button.jsx'
 import { CheckboxField } from '../CheckboxField/CheckboxField.jsx'
+import { FaceRegionsField } from '../FaceRegionsField/FaceRegionsField.jsx'
 import { MoneyField } from '../MoneyField/MoneyField.jsx'
 import { Notice } from '../Notice/Notice.jsx'
+import { SwitchField } from '../SwitchField/SwitchField.jsx'
 import { TextField } from '../TextField/TextField.jsx'
 import './ServiceForm.css'
 
 const content = settingsContent.form
-const FIELD_ALIASES = { durationMinutes: 'duration', priceCents: 'price' }
-const FIELDS = ['duration', 'price']
+const FIELD_ALIASES = { durationMinutes: 'duration', priceCents: 'price', faceRegions: 'perRegion' }
+const FIELDS = ['duration', 'price', 'perRegion']
 
 function describeFailure(error) {
   if (error.status === 429) {
@@ -42,7 +45,7 @@ function describeFailure(error) {
 /**
  * Formulário "Editar procedimento", dentro da folha (docs/design-painel-administrativo.md, 7.12): nome
  * e categoria só para leitura, Duração (minutos, de 15 em 15), Preço (vazio = "a confirmar com a
- * clínica") e "Ativo". O aviso "O preço aparece no site para os pacientes." fica SEMPRE à vista,
+ * clínica"), "Cobrar por região do rosto" (as 11 regiões, cada uma com o próprio preço, no lugar do preço único) e "Ativo". O aviso "O preço aparece no site para os pacientes." fica SEMPRE à vista,
  * antes do botão de salvar: o preço cadastrado é público (decisão de 2026-11-19). Manda só o que
  * mudou. `onSaved(procedimento, mudanças)` quando a API aceitou (ou, sem mudança, com `{}` e sem
  * chamar a API); `onGone()` se o procedimento já não existe.
@@ -54,6 +57,7 @@ export function ServiceForm({ service, categoryLabel, onSaved, onGone }) {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(serviceSchema),
@@ -61,8 +65,11 @@ export function ServiceForm({ service, categoryLabel, onSaved, onGone }) {
       duration: String(service.durationMinutes),
       price: service.priceCents === null ? '' : formatMoneyInput(service.priceCents),
       active: service.active,
+      perRegion: (service.faceRegions ?? []).some((region) => region.enabled),
+      regions: regionDefaults(service),
     },
   })
+  const perRegion = useWatch({ control, name: 'perRegion' })
 
   async function onSubmit(values) {
     setFormError(null)
@@ -112,7 +119,24 @@ export function ServiceForm({ service, categoryLabel, onSaved, onGone }) {
         {...register('duration')}
       />
 
-      <MoneyField label={content.price} hint={content.priceHint} error={errors.price?.message} {...register('price')} />
+      <div className="service-form__master">
+        <SwitchField label={content.regions.master} hint={content.regions.masterHint} {...register('perRegion')} />
+        {errors.perRegion && (
+          <p className="service-form__error">
+            <TriangleAlert className="service-form__error-icon" aria-hidden="true" strokeWidth={1.75} />
+            <span>{errors.perRegion.message}</span>
+          </p>
+        )}
+      </div>
+
+      {perRegion ? (
+        <>
+          <p className="service-form__note">{content.regions.priceFromRegions}</p>
+          <FaceRegionsField register={register} control={control} errors={errors} />
+        </>
+      ) : (
+        <MoneyField label={content.price} hint={content.priceHint} error={errors.price?.message} {...register('price')} />
+      )}
 
       <CheckboxField label={content.active} hint={content.activeHint} {...register('active')} />
 
@@ -120,9 +144,11 @@ export function ServiceForm({ service, categoryLabel, onSaved, onGone }) {
 
       {formError && <Notice tone="error">{formError}</Notice>}
 
-      <Button type="submit" variant="primary" busy={isSubmitting} busyLabel={content.submitting} disabled={!online}>
-        {content.submit}
-      </Button>
+      <div className="service-form__submit">
+        <Button type="submit" variant="primary" busy={isSubmitting} busyLabel={content.submitting} disabled={!online}>
+          {content.submit}
+        </Button>
+      </div>
     </form>
   )
 }

@@ -30,6 +30,12 @@ function compareWith(current, previous, monthName) {
  * mês anterior inteiro ao lado. Com lançamentos de data futura (`laterEntries`) o "até 29/11" também sai:
  * os totais já incluem o que vem depois de hoje, então a data de corte seria falsa.
  */
+// Gastos fixos (marca cheia) e variáveis (marca hachurada): juntos somam o total do cartão.
+const expenseBreakdown = ({ fixedExpenseCents, variableExpenseCents }) => [
+  { id: 'fixed', label: content.totals.expense.fixed, value: formatMoney(fixedExpenseCents), marker: 'solid' },
+  { id: 'variable', label: content.totals.expense.variable, value: formatMoney(variableExpenseCents), marker: 'hatched' },
+]
+
 export function buildTotalsCards(dashboard, partial, laterEntries = false) {
   const previous = dashboard.months.at(-2)
   const previousName = formatMonthName(previous.month)
@@ -42,6 +48,7 @@ export function buildTotalsCards(dashboard, partial, laterEntries = false) {
 
     return {
       id,
+      ...(id === 'expense' && { breakdown: expenseBreakdown(dashboard.totals) }),
       title: content.totals[id].title,
       value: formatMoney(current),
       phrase: loss ? content.totals.profit.loss : content.totals[id].phrase,
@@ -81,6 +88,8 @@ export function buildExpenseRows(dashboard) {
       name: row.category ?? content.noCategory,
       marketing: row.marketing,
       valueCents: row.expenseCents,
+      fixedCents: row.fixedExpenseCents,
+      variableCents: row.variableExpenseCents,
       count: row.count,
     }))
     .sort(byValueThenName)

@@ -36,6 +36,9 @@ beforeAll(async () => {
     import('../pages/Audit/AuditPage.jsx'),
     import('../pages/Settings/SettingsPage.jsx'),
     import('../pages/NotFound/NotFoundPage.jsx'),
+    import('../pages/Anamnesis/AnamnesisPage.jsx'),
+    import('../pages/Anamnesis/RecordPrintPage.jsx'),
+    import('../pages/Anamnesis/TemplatePrintPage.jsx'),
   ])
 
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -54,6 +57,11 @@ afterEach(() => {
 })
 
 const ME = 'GET /api/admin/auth/me'
+
+// A barra de topo é o primeiro `banner`. O `<header>` de cada dia da agenda, dentro de uma `<section>`,
+// não é um banner para o navegador, mas a biblioteca de teste o conta quando a agenda já carregou:
+// pedir "o" banner dependia de a agenda ainda estar carregando.
+const topbar = () => screen.getAllByRole('banner')[0]
 
 // Larga (desktop): trilho, dock e as telas em tabela. Estreita (celular): a barra segmentada e as telas em lista.
 const WIDE_QUERIES = new Set([RAIL_QUERY, DOCK_QUERY, '(min-width: 64rem)'])
@@ -131,6 +139,18 @@ describe('guarda de sessão', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeTruthy()
+  })
+})
+
+describe('limite de requisições ao conferir a sessão', () => {
+  it('429: diz que houve pedidos demais e quanto esperar, no lugar da mensagem genérica', async () => {
+    renderApp('/agenda', {
+      routes: { [ME]: () => apiError(429, 'TOO_MANY_REQUESTS', 'Limite.', { 'Retry-After': '445' }) },
+    })
+
+    expect(await screen.findByText('Muitos pedidos em pouco tempo. Tente de novo em 8 minutos.')).toBeTruthy()
+    expect(screen.queryByText('Não foi possível verificar sua sessão.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy()
   })
 })
 
@@ -220,7 +240,7 @@ describe('perfis', () => {
     expect(router.state.location.pathname).toBe('/agenda')
     expect(screen.getByRole('navigation', { name: 'Principal' }).classList.contains('rail')).toBe(true)
     expect(screen.getByRole('navigation', { name: 'Atalhos' }).classList.contains('dock')).toBe(true)
-    expect(screen.getByRole('banner')).toBeTruthy()
+    expect(topbar()).toBeTruthy()
     expect(screen.getByRole('main').id).toBe('conteudo')
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' }).getAttribute('href')).toBe('#conteudo')
   })
@@ -307,18 +327,87 @@ describe('perfis', () => {
   })
 })
 
+describe('Anamneses', () => {
+  const OWNER_WITH_ANAMNESIS = {
+    [ME]: () => json({ data: { staff: OWNER, permissions: [...sessionFor(OWNER).permissions, 'anamnesis.view', 'anamnesis.fill', 'anamnesis.templates'] } }),
+    'GET /api/admin/anamnesis/templates': () => json({ data: { templates: [] } }),
+  }
+  const RECEPTION_WITH_VIEW = {
+    [ME]: () => json({ data: { staff: RECEPTION, permissions: [...sessionFor(RECEPTION).permissions, 'anamnesis.view'] } }),
+  }
+
+  it('o item "Anamneses" fica no trilho da proprietária, entre Equipe e Configurações', async () => {
+    renderApp('/agenda', { staff: OWNER, routes: OWNER_WITH_ANAMNESIS })
+    await screen.findByRole('heading', { level: 1, name: 'Agenda' })
+
+    const names = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map((link) => link.textContent)
+
+    expect(names.indexOf('Anamneses')).toBe(names.indexOf('Equipe') + 1)
+    expect(names.indexOf('Configurações')).toBe(names.indexOf('Anamneses') + 1)
+  })
+
+  it('não entra no dock nem na barra de atalhos; abaixo do trilho está na folha "Mais"', async () => {
+    renderApp('/agenda', { staff: OWNER, desktop: 'tablet', routes: OWNER_WITH_ANAMNESIS })
+    await screen.findByRole('heading', { level: 1, name: 'Agenda' })
+    const dock = screen.getByRole('navigation', { name: 'Atalhos' })
+
+    expect(within(dock).queryByRole('link', { name: 'Anamneses' })).toBeNull()
+    fireEvent.click(within(dock).getByRole('button', { name: 'Mais' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Mais' })
+    expect(within(sheet).getByRole('link', { name: 'Anamneses' }).getAttribute('href')).toBe('/anamneses')
+  })
+
+  it('a proprietária abre a lista de modelos', async () => {
+    renderApp('/anamneses', { staff: OWNER, routes: OWNER_WITH_ANAMNESIS })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Anamneses' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Anamneses' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('a recepção liberada para ver a anamnese não ganha item de menu nem abre a lista de modelos', async () => {
+    renderApp('/anamneses', { staff: RECEPTION, routes: RECEPTION_WITH_VIEW })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Você não tem acesso a esta página' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Principal' })).queryByRole('link', { name: 'Anamneses' })).toBeNull()
+  })
+
+  it('a folha de impressão abre FORA da casca do painel (sem trilho, dock nem barra de topo)', async () => {
+    renderApp('/anamneses/modelos/t1/imprimir', {
+      staff: RECEPTION,
+      routes: {
+        ...RECEPTION_WITH_VIEW,
+        'GET /api/admin/anamnesis/templates/t1': () =>
+          json({ data: { template: { id: 't1', title: 'Odontologia', builtin: true, active: true, provisional: true, version: 1, questions: [] } } }),
+      },
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Anamnese: Odontologia' })).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Imprimir' })).toBeTruthy()
+  })
+
+  it('a recepção sem "ver" que abre a impressão pelo endereço vê "Sem permissão" e nada da anamnese é pedido', async () => {
+    const { api } = renderApp('/anamneses/ficha/r1/imprimir', { staff: RECEPTION })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Você não tem acesso a esta página' })).toBeTruthy()
+    expect(api.fetchMock.mock.calls.map(([url]) => url).filter((url) => url.includes('/anamnesis/'))).toEqual([])
+  })
+})
+
 describe('celular', () => {
   it('barra de topo com "Sair" à vista e a barra segmentada de atalhos, sem trilho nem dock', async () => {
     renderApp('/agenda', { staff: OWNER, desktop: false })
     await screen.findByRole('heading', { level: 1, name: 'Agenda' })
 
-    expect(screen.getByRole('banner').querySelector('.button')).toBeTruthy()
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' })).toBeTruthy()
+    expect(topbar().querySelector('.button')).toBeTruthy()
+    expect(within(topbar()).getByRole('button', { name: 'Sair' })).toBeTruthy()
     const tabs = screen.getByRole('navigation', { name: 'Atalhos' })
     expect(tabs.classList.contains('dock--segmented')).toBe(true)
     expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Pedidos', 'Nova', 'Números'])
     expect(screen.queryByRole('navigation', { name: 'Principal' })).toBeNull()
-    expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Minha conta' })).toBeNull()
+    expect(within(topbar()).queryByRole('link', { name: 'Minha conta' })).toBeNull()
   })
 })
 
@@ -372,7 +461,7 @@ describe('sair e sessão encerrada', () => {
       privateVisible = screen.queryByRole('navigation') !== null
     })
 
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' }))
+    fireEvent.click(within(topbar()).getByRole('button', { name: 'Sair' }))
 
     await waitFor(() => expect(replaceLocation).toHaveBeenCalledWith('/entrar'))
     expect(privateVisible).toBe(false)
@@ -408,5 +497,24 @@ describe('sair e sessão encerrada', () => {
 
     await waitFor(() => expect(replaceLocation).toHaveBeenCalledWith('/entrar?motivo=sessao'))
     expect(privateVisible).toBe(false)
+  })
+})
+
+describe('sem conexão', () => {
+  it('a casca mostra o aviso fixo de que confirmar, recusar e registrar ficam desativados, e a tela continua', async () => {
+    const offline = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+
+    try {
+      renderApp('/agenda', { staff: OWNER })
+      await screen.findByRole('heading', { level: 1, name: 'Agenda' })
+
+      expect(
+        screen.getAllByRole('status').some((region) =>
+          region.textContent === 'Sem conexão. Confirmar, recusar e registrar ficam desativados até a conexão voltar.',
+        ),
+      ).toBe(true)
+    } finally {
+      offline.mockRestore()
+    }
   })
 })

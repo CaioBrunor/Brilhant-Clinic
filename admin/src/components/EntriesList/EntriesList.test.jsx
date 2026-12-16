@@ -19,6 +19,18 @@ const manual = {
   category: 'Material',
   description: 'Luvas',
   marketing: false,
+  fixedExpense: null,
+  appointment: null,
+}
+const generated = {
+  id: 'e3',
+  kind: 'EXPENSE',
+  amountCents: 250000,
+  occurredOn: '2026-11-05',
+  category: 'Aluguel',
+  description: null,
+  marketing: false,
+  fixedExpense: { id: 'f1', dayOfMonth: 5 },
   appointment: null,
 }
 const income = {
@@ -29,6 +41,7 @@ const income = {
   category: null,
   description: null,
   marketing: false,
+  fixedExpense: null,
   appointment: { id: 'a1', startsAt: '2026-11-22T12:00:00.000Z', serviceName: 'Botox', patientName: 'Maria Silva' },
 }
 
@@ -40,10 +53,10 @@ function stubViewport(desktop) {
   }))
 }
 
-function renderList(entries, { desktop = true } = {}) {
+function renderList(entries, { desktop = true, editableFixedIds } = {}) {
   stubViewport(desktop)
-  const handlers = { onEdit: vi.fn(), onDelete: vi.fn(), onFixValue: vi.fn() }
-  render(<EntriesList entries={entries} online {...handlers} />)
+  const handlers = { onEdit: vi.fn(), onDelete: vi.fn(), onFixValue: vi.fn(), onEditFixed: vi.fn() }
+  render(<EntriesList entries={entries} online editableFixedIds={editableFixedIds} {...handlers} />)
 
   return handlers
 }
@@ -67,7 +80,7 @@ describe('EntriesList: desktop (tabela)', () => {
 
     const row = screen.getByText('Luvas').closest('tr')
     expect(within(row).getByText('20/11')).toBeTruthy()
-    expect(within(row).getByText('Gasto')).toBeTruthy()
+    expect(within(row).getByText('Gasto variável')).toBeTruthy()
     expect(plain(within(row).getByText(/R\$/).textContent)).toBe('− R$ 80,00')
     expect(within(row).getByText('Material')).toBeTruthy()
   })
@@ -122,6 +135,40 @@ describe('EntriesList: ações', () => {
   })
 })
 
+describe('EntriesList: gasto que entrou sozinho (de um gasto fixo)', () => {
+  it('chip "Gasto fixo" e a linha "Entrou sozinho · todo dia 5"', () => {
+    renderList([generated, manual], { editableFixedIds: new Set(['f1']) })
+
+    const row = screen.getByText('Aluguel').closest('tr')
+    expect(within(row).getByText('Gasto fixo')).toBeTruthy()
+    expect(within(row).getByText('Entrou sozinho · todo dia 5')).toBeTruthy()
+    expect(within(screen.getByText('Luvas').closest('tr')).getByText('Gasto variável')).toBeTruthy()
+  })
+
+  it('só "Editar gasto fixo": sem Corrigir, sem Apagar', () => {
+    const { onEditFixed } = renderList([generated], { editableFixedIds: new Set(['f1']) })
+
+    expect(screen.queryByRole('button', { name: /^Apagar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Editar o lançamento/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar gasto fixo: Aluguel' }))
+
+    expect(onEditFixed).toHaveBeenCalledWith(generated)
+  })
+
+  it('gasto fixo já encerrado (fora dos editáveis): nenhuma ação', () => {
+    renderList([generated], { editableFixedIds: new Set() })
+
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('no celular também', () => {
+    renderList([generated], { desktop: false, editableFixedIds: new Set(['f1']) })
+
+    expect(screen.getByText('Entrou sozinho · todo dia 5')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Editar gasto fixo: Aluguel' })).toBeTruthy()
+  })
+})
+
 describe('EntriesList: celular (linhas)', () => {
   it('sem tabela: uma linha por lançamento, com data, descrição, tipo, valor e ações', () => {
     renderList([manual, income], { desktop: false })
@@ -131,7 +178,7 @@ describe('EntriesList: celular (linhas)', () => {
     expect(items).toHaveLength(2)
     expect(within(items[0]).getByText('20/11')).toBeTruthy()
     expect(within(items[0]).getByText('Luvas')).toBeTruthy()
-    expect(within(items[0]).getByText('Gasto')).toBeTruthy()
+    expect(within(items[0]).getByText('Gasto variável')).toBeTruthy()
     expect(plain(within(items[0]).getByText(/R\$/).textContent)).toBe('− R$ 80,00')
     expect(within(items[0]).getByRole('button', { name: 'Editar o lançamento: Luvas' })).toBeTruthy()
     expect(within(items[1]).getByText('Consulta: Botox')).toBeTruthy()

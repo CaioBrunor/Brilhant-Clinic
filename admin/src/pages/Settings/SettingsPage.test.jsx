@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appointment, NOW, renderRoute, stubDialog, stubViewport, unstubDialog } from '../../test/agenda.jsx'
 import { apiError, json, OWNER, stubApi } from '../../test/api.js'
@@ -203,9 +203,9 @@ describe('procedimentos: editar', () => {
     const api = renderPage()
     const sheet = await openEdit()
 
+    // A máscara tira as letras: só letras deixam o campo vazio, que é "preço ainda não informado".
     fireEvent.change(within(sheet).getByLabelText('Preço'), { target: { value: 'abc' } })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
-    expect(await within(sheet).findByText('Digite um valor, como 150 ou 1.234,56.')).toBeTruthy()
+    expect(within(sheet).getByLabelText('Preço').value).toBe('')
 
     fireEvent.change(within(sheet).getByLabelText('Preço'), { target: { value: '0' } })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
@@ -234,6 +234,35 @@ describe('procedimentos: editar', () => {
     await waitFor(() => expect(api.callsTo(SERVICES)).toHaveLength(2))
   })
 
+  it('depois do 404, a lista de procedimentos segue na tela (aria-busy) até a resposta chegar, sem esqueleto', async () => {
+    let calls = 0
+    let release
+    renderPage({
+      routes: {
+        [SERVICES]: () => {
+          calls += 1
+          return calls === 1
+            ? json({ data: { services: [service(), second()] } })
+            : new Promise((resolve) => (release = () => resolve(json({ data: { services: [second()] } }))))
+        },
+        [PATCH]: () => apiError(404, 'NOT_FOUND'),
+      },
+    })
+    const sheet = await openEdit()
+    fireEvent.change(within(sheet).getByLabelText('Preço'), { target: { value: '100' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(calls).toBe(2))
+    const section = screen.getByRole('heading', { level: 2, name: 'Procedimentos' }).closest('section')
+    expect(section.getAttribute('aria-busy')).toBe('true')
+    expect(within(section).getAllByRole('row').length).toBeGreaterThan(0)
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    await waitFor(() => expect(section.getAttribute('aria-busy')).toBeNull())
+  })
+
   it('erro do servidor no campo (422): aparece no campo do preço', async () => {
     const response = () => new Response(JSON.stringify({ error: { code: 'VALIDATION_ERROR', message: 'x', details: [{ field: 'priceCents', message: 'Valor alto demais.' }] } }), { status: 422, headers: { 'Content-Type': 'application/json' } })
     renderPage({ routes: { [PATCH]: response } })
@@ -250,6 +279,141 @@ describe('procedimentos: editar', () => {
     renderPage()
 
     expect((await screen.findByRole('button', { name: 'Editar: Botox' })).disabled).toBe(true)
+  })
+})
+
+describe('procedimentos: regiões do rosto', () => {
+  const regionsOf = (enabled = {}) =>
+    ['testa', 'glabela', 'pes-de-galinha', 'olheiras', 'nariz', 'macas-do-rosto', 'bigode-chines', 'boca', 'queixo', 'mandibula', 'pescoco'].map((key) => ({
+      key,
+      label: key,
+      enabled: key in enabled,
+      priceCents: enabled[key] ?? null,
+    }))
+  const withRegions = (enabled) => ({ routes: { [SERVICES]: () => json({ data: { services: [service({ faceRegions: regionsOf(enabled) })] } }) } })
+  const master = (sheet) => within(sheet).getByRole('switch', { name: 'Cobrar por região do rosto' })
+
+  it('desligado (o padrão), a folha é a de hoje: campo "Preço" e nenhuma região', async () => {
+    renderPage(withRegions())
+    const sheet = await openEdit()
+
+    expect(master(sheet).checked).toBe(false)
+    expect(within(sheet).getByLabelText('Preço')).toBeTruthy()
+    expect(within(sheet).queryByRole('heading', { name: 'Regiões do rosto' })).toBeNull()
+  })
+
+  it('ligar o interruptor troca o preço único pelas 11 regiões, na ordem, com o contador', async () => {
+    renderPage(withRegions())
+    const sheet = await openEdit()
+
+    fireEvent.click(master(sheet))
+
+    expect(within(sheet).queryByLabelText('Preço')).toBeNull()
+    expect(within(sheet).getByText('O preço deste procedimento vem das regiões abaixo.')).toBeTruthy()
+    // O interruptor mestre e as 11 regiões, nesta ordem.
+    expect(within(sheet).getAllByRole('switch')).toHaveLength(12)
+    const labels = within(sheet).getAllByRole('switch').map((item) => document.getElementById(item.getAttribute('aria-labelledby')).textContent)
+    expect(labels.slice(1)).toEqual([
+      'Testa',
+      'Entre as sobrancelhas',
+      'Pés de galinha',
+      'Olheiras',
+      'Nariz',
+      'Maçãs do rosto',
+      'Bigode chinês',
+      'Boca e lábios',
+      'Queixo',
+      'Mandíbula',
+      'Pescoço',
+    ])
+    expect(within(sheet).getByText('0 de 11 regiões ligadas')).toBeTruthy()
+    expect(within(sheet).getByText('Os dois lados juntos, um preço só.')).toBeTruthy()
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Testa' }))
+
+    expect(within(sheet).getByText('1 de 11 regiões ligadas')).toBeTruthy()
+    expect(within(sheet).getByLabelText('Preço de Testa')).toBeTruthy()
+  })
+
+  it('o valor digitado numa região fica guardado quando ela é desligada e volta ao religar', async () => {
+    renderPage(withRegions())
+    const sheet = await openEdit()
+    fireEvent.click(master(sheet))
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Nariz' }))
+    fireEvent.change(within(sheet).getByLabelText('Preço de Nariz'), { target: { value: '800' } })
+
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Nariz' }))
+    expect(within(sheet).queryByLabelText('Preço de Nariz')).toBeNull()
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Nariz' }))
+
+    expect(within(sheet).getByLabelText('Preço de Nariz').value).toBe('800')
+  })
+
+  it('manda as regiões ligadas (preço vazio = a confirmar) e priceCents nulo no mesmo PATCH', async () => {
+    const api = renderPage({
+      routes: {
+        ...withRegions().routes,
+        [PATCH]: () => json({ data: { service: service({ faceRegions: regionsOf({ testa: null, nariz: 80000 }) }) } }),
+      },
+    })
+    const sheet = await openEdit()
+    fireEvent.click(master(sheet))
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Testa' }))
+    fireEvent.click(within(sheet).getByRole('switch', { name: 'Nariz' }))
+    fireEvent.change(within(sheet).getByLabelText('Preço de Nariz'), { target: { value: '800' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText(/Procedimento salvo: Botox/)).toBeTruthy()
+    expect(bodyOf(api, PATCH)).toEqual({
+      faceRegions: [
+        { key: 'testa', priceCents: null },
+        { key: 'nariz', priceCents: 80000 },
+      ],
+      priceCents: null,
+    })
+    expect(plain(within(await screen.findByRole('table')).getAllByRole('row')[1].textContent)).toContain('Por região · 2 regiões')
+  })
+
+  it('ligado e sem nenhuma região: erro no interruptor e nada é enviado', async () => {
+    const api = renderPage(withRegions())
+    const sheet = await openEdit()
+    fireEvent.click(master(sheet))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    expect(await within(sheet).findByText('Ligue pelo menos uma região ou desligue o preço por região.')).toBeTruthy()
+    expect(api.callsTo(PATCH)).toHaveLength(0)
+  })
+
+  it('preço de região: a máscara tira as letras e o campo da própria região fica vazio ("a confirmar")', async () => {
+    renderPage(withRegions({ testa: null }))
+    const sheet = await openEdit()
+
+    fireEvent.change(within(sheet).getByLabelText('Preço de Testa'), { target: { value: 'abc' } })
+
+    expect(within(sheet).getByLabelText('Preço de Testa').value).toBe('')
+  })
+
+  it('a lista diz "Por região · N regiões" e, sem nenhum preço, "a confirmar com a clínica"', async () => {
+    renderPage(withRegions({ testa: null }))
+
+    const table = await screen.findByRole('table')
+
+    expect(plain(within(table).getAllByRole('row')[1].textContent)).toContain('Por região · 1 região · a confirmar com a clínica')
+  })
+
+  it('desligar o interruptor de um procedimento com regiões manda faceRegions vazio e o preço único', async () => {
+    const api = renderPage({
+      routes: { ...withRegions({ testa: 10000 }).routes, [PATCH]: () => json({ data: { service: service({ priceCents: 30000 }) } }) },
+    })
+    const sheet = await openEdit()
+    expect(master(sheet).checked).toBe(true)
+
+    fireEvent.click(master(sheet))
+    fireEvent.change(within(sheet).getByLabelText('Preço'), { target: { value: '300' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    await screen.findByText(/Procedimento salvo: Botox/)
+    expect(bodyOf(api, PATCH)).toEqual({ faceRegions: [], priceCents: 30000 })
   })
 })
 

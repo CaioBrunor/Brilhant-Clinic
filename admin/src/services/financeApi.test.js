@@ -193,7 +193,7 @@ describe('valor da consulta', () => {
   it('fetchIncome devolve o valor já informado e a sugestão (o preço do procedimento, se houver)', async () => {
     const mock = stubFetch({ appointmentId: 'a1', entry: null, suggestedAmountCents: 15000 })
 
-    expect(await fetchIncome('a1')).toEqual({ entry: null, suggestedAmountCents: 15000 })
+    expect(await fetchIncome('a1')).toEqual({ entry: null, suggestedAmountCents: 15000, suggestion: null })
     expect(lastCall(mock).url).toBe('/api/admin/finance/appointments/a1/income')
   })
 
@@ -220,5 +220,18 @@ describe('valor da consulta', () => {
     expect(lastCall(mock)).toEqual({ url: '/api/admin/finance/appointments/a1/income', method: 'PUT', body: { amountCents: 0 } })
     expect(result.appointment.status).toBe('COMPLETED')
     expect(result.entry.amountCents).toBe(0)
+  })
+
+  it('saveIncome devolve os produtos que acabaram quando a chamada concluiu a consulta', async () => {
+    const alert = { itemId: 'i1', name: 'Ácido', unit: 'frasco', quantity: 0, shortfall: 0 }
+    stubFetch({ appointment, entry: entry({ kind: 'INCOME', amountCents: 100 }), stockAlerts: [alert] })
+
+    expect((await saveIncome('a1', { amountCents: 100 })).stockAlerts).toEqual([alert])
+  })
+
+  it('saveIncome: sem a chave (só se corrigiu o valor de uma consulta já concluída), a lista é vazia', async () => {
+    stubFetch({ appointment, entry: entry({ kind: 'INCOME', amountCents: 100 }) })
+
+    expect((await saveIncome('a1', { amountCents: 100 })).stockAlerts).toEqual([])
   })
 })

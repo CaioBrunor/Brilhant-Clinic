@@ -4,7 +4,26 @@
     gap: var(--space-4);
   }
 
-  .stock-item-form .button--primary {
+  .stock-item-form > .button {
     justify-self: start;
+  }
+
+  .stock-item-form__quantity {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  /* Com os procedimentos à vista a folha rola: o botão fica colado no fim dela (a mesma receita do ServiceForm). */
+  .stock-item-form__submit {
+    --sheet-end: calc(22px + env(safe-area-inset-bottom, 0px));
+
+    position: sticky;
+    inset-block-end: calc(-1 * var(--sheet-end));
+    margin-block-end: calc(-1 * var(--sheet-end));
+    padding-block: var(--space-3) calc(var(--space-3) + var(--sheet-end));
+    border-block-start: 1px solid var(--gw-line);
+    background-color: var(--gw-popover);
+    background-image: linear-gradient(var(--gw-popover), var(--gw-popover));
   }
 }

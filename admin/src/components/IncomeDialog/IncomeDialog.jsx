@@ -10,12 +10,13 @@ import { runAppointmentAction } from '../../services/appointmentsApi.js'
 import { fetchIncome, saveIncome } from '../../services/financeApi.js'
 import { applyFieldErrors, hasOwnMessage, isForbidden } from '../../utils/apiErrors.js'
 import { closeDialog } from '../../utils/dialog.js'
-import { formatMoneyInput, parseMoney } from '../../utils/money.js'
+import { formatMoney, formatMoneyInput, parseMoney } from '../../utils/money.js'
 import { Button } from '../Button/Button.jsx'
 import { ModalDialog } from '../ModalDialog/ModalDialog.jsx'
 import { MoneyField } from '../MoneyField/MoneyField.jsx'
 import { Notice } from '../Notice/Notice.jsx'
 import { Skeleton } from '../Skeleton/Skeleton.jsx'
+import { StockAlertsNotice } from '../StockAlertsNotice/StockAlertsNotice.jsx'
 import './IncomeDialog.css'
 
 const content = incomeContent
@@ -58,7 +59,30 @@ function initialAmount({ entry, suggestedAmountCents }) {
   return cents === null || cents === undefined ? '' : formatMoneyInput(cents)
 }
 
-function IncomeForm({ appointment, mode, income, onDone, onConflict }) {
+// As regiões do rosto da consulta, cada uma com o preço copiado no pedido, e a soma das que têm preço. O
+// bloco serve de referência: o valor é sempre o que a proprietária digita.
+function RegionsBlock({ regions }) {
+  const sum = regions.reduce((total, { priceCents }) => total + (priceCents ?? 0), 0)
+
+  return (
+    <section className="income-dialog__regions" aria-labelledby="income-regions-title">
+      <h3 id="income-regions-title" className="income-dialog__regions-title">
+        {content.regions.title}
+      </h3>
+      <dl className="income-dialog__region-list">
+        {regions.map((region) => (
+          <div key={region.key} className="income-dialog__region">
+            <dt>{region.label}</dt>
+            <dd>{region.priceCents === null ? content.regions.noPrice : formatMoney(region.priceCents)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="income-dialog__sum">{content.regions.sum(formatMoney(sum))}</p>
+    </section>
+  )
+}
+
+function IncomeForm({ appointment, mode, income, onDone, onResult, onConflict }) {
   const online = useOnlineStatus()
   const [failure, setFailure] = useState(null)
   const [pending, setPending] = useState(null)
@@ -72,6 +96,10 @@ function IncomeForm({ appointment, mode, income, onDone, onConflict }) {
   const concludes = mode === 'conclude'
   const labels = concludes ? content.conclude : content.correct
   const busy = pending !== null
+  const regions = income.suggestion?.regions ?? []
+  const withoutPrice = regions.filter(({ priceCents }) => priceCents === null).map(({ label }) => label)
+  // A dica "valor sugerido" só vale quando o campo nasceu com a soma (concluir, com ao menos uma região com preço).
+  const suggestsSum = concludes && income.suggestion?.source === 'REGIONS' && income.suggestedAmountCents !== null
 
   // O campo recebe o foco assim que o valor chega (o diálogo abriu antes, com o valor ainda carregando).
   useEffect(() => {
@@ -84,7 +112,14 @@ function IncomeForm({ appointment, mode, income, onDone, onConflict }) {
     setPending(kind)
 
     try {
-      onDone(await request(), action)
+      const updated = await request()
+
+      // Algum produto do estoque acabou com a consulta: em vez de fechar, o diálogo mostra o resultado.
+      if (updated.stockAlerts?.length > 0) {
+        onResult({ updated, action, withValue: kind === 'save' })
+      } else {
+        onDone(updated, action)
+      }
     } catch (error) {
       if (STALE_CODES.includes(error.code)) {
         onConflict()
@@ -104,16 +139,23 @@ function IncomeForm({ appointment, mode, income, onDone, onConflict }) {
 
   const submit = handleSubmit(({ amount }) =>
     run('save', concludes ? 'complete' : 'reportIncome', async () => {
-      const { appointment: updated } = await saveIncome(appointment.id, { amountCents: parseMoney(amount) })
+      const { appointment: updated, stockAlerts } = await saveIncome(appointment.id, { amountCents: parseMoney(amount) })
 
-      return updated
+      return stockAlerts.length > 0 ? { ...updated, stockAlerts } : updated
     }),
   )
 
   return (
     <form className="income-dialog__form" noValidate onSubmit={submit}>
       <p className="income-dialog__text">{concludes ? content.text : content.correctText}</p>
-      <MoneyField label={content.amountLabel} error={errors.amount?.message} {...register('amount')} />
+      {regions.length > 0 && <RegionsBlock regions={regions} />}
+      <MoneyField
+        label={content.amountLabel}
+        {...(suggestsSum && { hint: content.regions.hint })}
+        error={errors.amount?.message}
+        {...register('amount')}
+      />
+      {withoutPrice.length > 0 && <Notice tone="warning">{content.regions.withoutPrice(withoutPrice)}</Notice>}
       {failure && <Notice tone="error">{failure}</Notice>}
       <div className="income-dialog__actions">
         <Button variant="secondary" disabled={busy} onClick={closeDialog}>
@@ -153,15 +195,34 @@ function IncomeForm({ appointment, mode, income, onDone, onConflict }) {
  * - `mode="correct"`: a consulta já realizada. Cria ou corrige o valor.
  * O campo vem preenchido com o preço do procedimento (ou o valor já informado) e fica vazio quando
  * não há preço. Aceita 0 ("sem cobrança"). Pagamento continua fora do sistema: é registro interno.
- * `onDone(consulta, ação)` com a ação 'complete' (concluiu) ou 'reportIncome' (só o valor);
- * `onConflict()` no 409; `onClose` ao fechar.
+ * `onDone(consulta, ação)` com a ação 'complete' (concluiu) ou 'reportIncome' (só o valor); a consulta vem
+ * com `stockAlerts` se a conclusão deixou algum produto do estoque em zero (nesse caso, o diálogo antes mostra a
+ * tela de resultado, com "Entendi"); `onConflict()` no 409; `onClose` ao fechar.
  */
 export function IncomeDialog({ appointment, mode, onDone, onConflict, onClose }) {
   const income = useApiResource((signal) => fetchIncome(appointment.id, signal), appointment.id)
+  // Com `stockAlerts`, a conclusão mostra o resultado no próprio diálogo. Esc e "Entendi" fecham e entregam a
+  // consulta a quem abriu (`onDone`), como se o diálogo tivesse fechado ao dar certo.
+  const [result, setResult] = useState(null)
 
   return (
-    <ModalDialog title={incomeContent.title} onClose={onClose}>
-      {income.status === 'loading' && (
+    // Um só diálogo para as duas telas: o navegador devolve o foco a quem o abriu quando ele fecha.
+    <ModalDialog
+      title={result ? content.result.title : incomeContent.title}
+      onClose={result ? () => onDone(result.updated, result.action) : onClose}
+    >
+      {result && (
+        <div className="income-dialog__form">
+          <Notice tone="success">{result.withValue ? content.result.doneWithValue : content.result.done}</Notice>
+          <StockAlertsNotice alerts={result.updated.stockAlerts} focus />
+          <div className="income-dialog__actions">
+            <Button variant="primary" onClick={closeDialog}>
+              {content.result.ok}
+            </Button>
+          </div>
+        </div>
+      )}
+      {!result && income.status === 'loading' && (
         <div className="income-dialog__loading" aria-busy="true">
           <output className="visually-hidden">{content.loading}</output>
           <Skeleton size="long" />
@@ -169,7 +230,7 @@ export function IncomeDialog({ appointment, mode, onDone, onConflict, onClose })
         </div>
       )}
 
-      {income.status === 'error' && (
+      {!result && income.status === 'error' && (
         <div className="income-dialog__error">
           <Notice tone="error">{content.loadFailed}</Notice>
           <div className="income-dialog__actions">
@@ -181,12 +242,13 @@ export function IncomeDialog({ appointment, mode, onDone, onConflict, onClose })
         </div>
       )}
 
-      {income.status === 'ready' && (
+      {!result && income.status === 'ready' && (
         <IncomeForm
           appointment={appointment}
           mode={mode}
           income={income.data}
           onDone={onDone}
+          onResult={setResult}
           onConflict={onConflict}
         />
       )}

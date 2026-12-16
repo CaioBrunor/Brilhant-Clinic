@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { parseMoney } from '../../utils/money.js'
 import { MoneyField } from './MoneyField.jsx'
 
 afterEach(cleanup)
@@ -41,14 +42,23 @@ describe('MoneyField', () => {
     expect(input.value).toBe(shown)
   })
 
-  it('texto que não é valor fica como está (o erro é mostrado pelo formulário, sem adivinhar)', () => {
+  it('a máscara tira o que não é número: letras somem enquanto se digita', () => {
     render(<MoneyField label="Valor" />)
     const input = screen.getByLabelText('Valor')
 
     fireEvent.change(input, { target: { value: '12abc' } })
+
+    expect(input.value).toBe('12')
+  })
+
+  it('só letras: o campo fica vazio e o erro de "vazio" é o do formulário', () => {
+    render(<MoneyField label="Valor" />)
+    const input = screen.getByLabelText('Valor')
+
+    fireEvent.change(input, { target: { value: 'abc' } })
     fireEvent.blur(input)
 
-    expect(input.value).toBe('12abc')
+    expect(input.value).toBe('')
   })
 
   it('chama o onBlur de quem usa (o register do formulário) e mostra o erro', () => {
@@ -61,4 +71,60 @@ describe('MoneyField', () => {
     expect(screen.getByLabelText('Valor').getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText('Informe um valor.')).toBeTruthy()
   })
+
+  it.each([
+    ['120', '120'],
+    ['1200', '1.200'],
+    ['120,5', '120,5'],
+    ['R$ 1.234,56', '1.234,56'],
+    ['120.50', '120,50'],
+  ])('enquanto a pessoa digita, a máscara formata: "%s" mostra "%s"', (typed, shown) => {
+    render(<MoneyField label="Valor" />)
+    const input = screen.getByLabelText('Valor')
+
+    fireEvent.change(input, { target: { value: typed } })
+
+    expect(input.value).toBe(shown)
+  })
+
+  it('a máscara roda ANTES do onChange do formulário: ele lê o valor já formatado', () => {
+    const seen = []
+    render(<MoneyField label="Valor" onChange={(event) => seen.push(event.target.value)} />)
+
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '1200' } })
+
+    expect(seen).toEqual(['1.200'])
+  })
+
+  it('ao sair, tira a vírgula solta do fim e completa os centavos', () => {
+    render(<MoneyField label="Valor" />)
+    const input = screen.getByLabelText('Valor')
+
+    fireEvent.change(input, { target: { value: '120,' } })
+    expect(input.value).toBe('120,')
+    fireEvent.blur(input)
+
+    expect(input.value).toBe('120,00')
+  })
+
+  it('digitar 120 vale R$ 120,00 para o formulário (parseMoney lê o que a máscara deixa)', () => {
+    render(<MoneyField label="Valor" />)
+    const input = screen.getByLabelText('Valor')
+
+    fireEvent.change(input, { target: { value: '1200,5' } })
+
+    expect(parseMoney(input.value)).toBe(120050)
+    fireEvent.change(input, { target: { value: '120' } })
+    expect(parseMoney(input.value)).toBe(12000)
+  })
+
+  it('o valor que a tela preenche passa pela máscara sem mudar', () => {
+    render(<MoneyField label="Valor" />)
+    const input = screen.getByLabelText('Valor')
+
+    fireEvent.change(input, { target: { value: '1.234,56' } })
+
+    expect(input.value).toBe('1.234,56')
+  })
 })
+

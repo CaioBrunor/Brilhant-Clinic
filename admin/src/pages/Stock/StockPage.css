@@ -1,16 +1,36 @@
 @layer pages {
-  /* Coluna de painéis; as linhas de estoque ficam na grade de cartões (grid.css, 16.5). */
+  /* Coluna de painéis; os cartões de produto ficam na grade de cartões (grid.css, 16.5). */
   .stock-page {
     display: grid;
     gap: var(--gw-gap);
   }
 
+  /* Celular: título, frase e o botão "Adicionar produto" em largura total. A partir de md, o botão vai para a direita do título. */
   .stock-page__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
     gap: var(--space-3);
+  }
+
+  .stock-page__usage {
+    margin-block-start: var(--space-2);
+    max-width: 60ch;
+    font-size: var(--gw-text-md);
+    color: var(--text-muted);
+  }
+
+  .stock-page__add {
+    width: 100%;
+  }
+
+  @media (min-width: 48rem) {
+    .stock-page__header {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+
+    .stock-page__add {
+      width: auto;
+    }
   }
 
   .stock-page__skeleton {

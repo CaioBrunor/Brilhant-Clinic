@@ -27,7 +27,7 @@ function dashboard(overrides = {}) {
   return {
     month: '2026-11',
     throughDate: '2026-11-29',
-    totals: { revenueCents: 920000, expenseCents: 310000, profitCents: 610000 },
+    totals: { revenueCents: 920000, expenseCents: 310000, profitCents: 610000, fixedExpenseCents: 120000, variableExpenseCents: 190000 },
     daily: [{ date: '2026-11-01', revenueCents: 920000, expenseCents: 310000 }],
     revenueByService: [],
     otherRevenue: { revenueCents: 0, count: 0 },
@@ -47,6 +47,31 @@ function dashboard(overrides = {}) {
 
 const card = (cards, id) => cards.find((item) => item.id === id)
 
+describe('buildTotalsCards: gastos fixos e variáveis', () => {
+  it('o cartão de Gastos separa os fixos e os variáveis, com marcas de forma diferente', () => {
+    const expense = card(buildTotalsCards(dashboard(), false), 'expense')
+
+    expect(plain(expense.value)).toBe('R$ 3.100,00')
+    expect(expense.breakdown.map(({ label, value, marker }) => [label, plain(value), marker])).toEqual([
+      ['Gastos fixos', 'R$ 1.200,00', 'solid'],
+      ['Gastos variáveis', 'R$ 1.900,00', 'hatched'],
+    ])
+  })
+
+  it('sem gasto no mês, as duas linhas mostram R$ 0,00', () => {
+    const empty = dashboard({ totals: { revenueCents: 0, expenseCents: 0, profitCents: 0, fixedExpenseCents: 0, variableExpenseCents: 0 } })
+
+    expect(card(buildTotalsCards(empty, false), 'expense').breakdown.map(({ value }) => plain(value))).toEqual(['R$ 0,00', 'R$ 0,00'])
+  })
+
+  it('só o cartão de Gastos tem a separação', () => {
+    const cards = buildTotalsCards(dashboard(), false)
+
+    expect(card(cards, 'revenue').breakdown).toBeUndefined()
+    expect(card(cards, 'profit').breakdown).toBeUndefined()
+  })
+})
+
 describe('buildTotalsCards: mês fechado', () => {
   it('compara cada total com o mês anterior em palavras', () => {
     const cards = buildTotalsCards(dashboard(), false)
@@ -62,7 +87,7 @@ describe('buildTotalsCards: mês fechado', () => {
 
   it('valor igual ao do mês anterior diz "Igual a outubro."', () => {
     const cards = buildTotalsCards(
-      dashboard({ totals: { revenueCents: 1000000, expenseCents: 400000, profitCents: 600000 } }),
+      dashboard({ totals: { revenueCents: 1000000, expenseCents: 400000, profitCents: 600000, fixedExpenseCents: 0, variableExpenseCents: 400000 } }),
       false,
     )
 
@@ -82,7 +107,7 @@ describe('buildTotalsCards: mês fechado', () => {
   it('lucro negativo: sinal de menos de verdade, frase de prejuízo e diferença com sinal', () => {
     const cards = buildTotalsCards(
       dashboard({
-        totals: { revenueCents: 100000, expenseCents: 150000, profitCents: -50000 },
+        totals: { revenueCents: 100000, expenseCents: 150000, profitCents: -50000, fixedExpenseCents: 0, variableExpenseCents: 150000 },
         months: [...dashboard().months.slice(0, 4), month('2026-10', 200000, 150000), month('2026-11', 100000, 150000)],
       }),
       false,
@@ -154,10 +179,10 @@ describe('linhas dos gráficos de barras', () => {
     const rows = buildExpenseRows(
       dashboard({
         expenseByCategory: [
-          { category: 'Material', marketing: false, expenseCents: 10000, count: 2 },
-          { category: null, marketing: false, expenseCents: 50000, count: 1 },
-          { category: 'Instagram', marketing: true, expenseCents: 20000, count: 1 },
-          { category: 'Luvas', marketing: false, expenseCents: 0, count: 0 },
+          { category: 'Material', marketing: false, expenseCents: 10000, fixedExpenseCents: 0, variableExpenseCents: 10000, count: 2 },
+          { category: null, marketing: false, expenseCents: 50000, fixedExpenseCents: 0, variableExpenseCents: 50000, count: 1 },
+          { category: 'Instagram', marketing: true, expenseCents: 20000, fixedExpenseCents: 15000, variableExpenseCents: 5000, count: 1 },
+          { category: 'Luvas', marketing: false, expenseCents: 0, fixedExpenseCents: 0, variableExpenseCents: 0, count: 0 },
         ],
       }),
     )
@@ -166,12 +191,22 @@ describe('linhas dos gráficos de barras', () => {
     expect(rows.map((row) => row.marketing)).toEqual([false, true, false])
   })
 
+  it('cada categoria traz o quanto é fixo e o quanto é variável', () => {
+    const rows = buildExpenseRows(
+      dashboard({
+        expenseByCategory: [{ category: 'Instagram', marketing: true, expenseCents: 20000, fixedExpenseCents: 15000, variableExpenseCents: 5000, count: 1 }],
+      }),
+    )
+
+    expect(rows[0]).toMatchObject({ valueCents: 20000, fixedCents: 15000, variableCents: 5000 })
+  })
+
   it('a mesma categoria com e sem divulgação gera duas linhas de chaves diferentes', () => {
     const rows = buildExpenseRows(
       dashboard({
         expenseByCategory: [
-          { category: 'Anúncios', marketing: true, expenseCents: 20000, count: 1 },
-          { category: 'Anúncios', marketing: false, expenseCents: 10000, count: 1 },
+          { category: 'Anúncios', marketing: true, expenseCents: 20000, fixedExpenseCents: 0, variableExpenseCents: 20000, count: 1 },
+          { category: 'Anúncios', marketing: false, expenseCents: 10000, fixedExpenseCents: 0, variableExpenseCents: 10000, count: 1 },
         ],
       }),
     )
@@ -182,7 +217,7 @@ describe('linhas dos gráficos de barras', () => {
 
 describe('isEmptyDashboard', () => {
   const empty = dashboard({
-    totals: { revenueCents: 0, expenseCents: 0, profitCents: 0 },
+    totals: { revenueCents: 0, expenseCents: 0, profitCents: 0, fixedExpenseCents: 0, variableExpenseCents: 0 },
     daily: [{ date: '2026-11-01', revenueCents: 0, expenseCents: 0 }],
     months: dashboard().months.map((item) => month(item.month, 0, 0)),
   })

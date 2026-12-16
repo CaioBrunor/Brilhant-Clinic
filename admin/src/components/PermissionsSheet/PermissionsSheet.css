@@ -1,0 +1,17 @@
+@layer components {
+  .permissions-sheet__skeleton {
+    display: grid;
+  }
+
+  .permissions-sheet__skeleton-row {
+    display: flex;
+    align-items: center;
+    min-height: 3.5rem;
+  }
+
+  .permissions-sheet__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+}

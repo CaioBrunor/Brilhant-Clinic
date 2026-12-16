@@ -1,0 +1,66 @@
+@layer components {
+  /* Celular: uma linha por dado (rótulo à esquerda, valor à direita). A partir de md, três colunas. */
+  .stock-summary {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--gw-panel-pad);
+  }
+
+  .stock-summary__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .stock-summary__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .stock-summary__item dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .stock-summary__item dd {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--gw-text-base);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+  }
+
+  .stock-summary__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .stock-summary__left {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .stock-summary__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+
+    .stock-summary__item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .stock-summary__item dd {
+      font-size: var(--text-xl);
+    }
+  }
+}

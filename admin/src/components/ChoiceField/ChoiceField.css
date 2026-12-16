@@ -73,4 +73,18 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: var(--gw-focus-inset);
   }
+
+  /* Com quatro opções (o filtro do Financeiro), abaixo de 48 rem: duas colunas por duas linhas e o texto
+     pode quebrar em duas linhas (docs/design-painel-administrativo.md, 19.3). */
+  @media (max-width: 47.9375rem) {
+    .choice-field__options:has(.choice-field__option:nth-child(4):last-child) {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .choice-field__options:has(.choice-field__option:nth-child(4):last-child) .choice-field__option {
+      padding-block: var(--space-1);
+      line-height: var(--leading-snug);
+    }
+  }
 }

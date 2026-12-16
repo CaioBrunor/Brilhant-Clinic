@@ -1,0 +1,73 @@
+@layer components {
+  .anamnesis-form {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 40rem;
+  }
+
+  .anamnesis-form__privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .anamnesis-form__privacy-icon {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    margin-block-start: 2px;
+  }
+
+  .anamnesis-form__help,
+  .anamnesis-form__progress {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  /* Um painel só, as perguntas separadas por um filete (não um cartão por pergunta). */
+  .anamnesis-form__panel {
+    display: grid;
+    margin: 0;
+    padding: var(--gw-panel-pad, var(--space-4));
+    list-style: none;
+    border-radius: var(--gw-panel-radius);
+    background-color: color-mix(in srgb, var(--gw-panel) var(--gw-panel-mix), transparent);
+    background-image: var(--gw-panel-sheen);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent),
+      0 8px 22px -20px var(--gw-panel-shadow);
+  }
+
+  .anamnesis-form__item {
+    padding-block: var(--space-4);
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .anamnesis-form__item:first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  .anamnesis-form__item:last-child {
+    padding-block-end: 0;
+  }
+
+  .anamnesis-form__footer {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .anamnesis-form__offline {
+    color: var(--alert);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .anamnesis-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}

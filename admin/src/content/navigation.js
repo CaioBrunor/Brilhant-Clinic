@@ -16,6 +16,7 @@ export const routes = {
   sales: '/vendas',
   finance: '/financeiro',
   team: '/equipe',
+  anamnesis: '/anamneses',
   settings: '/configuracoes',
   audit: '/auditoria',
   account: '/conta',
@@ -51,6 +52,13 @@ export const destinations = [
   { id: 'finance', label: 'Financeiro', to: routes.finance, permission: 'finance.view', group: 2 },
   { id: 'team', label: 'Equipe', to: routes.team, permission: 'staff.manage', group: 2 },
   {
+    id: 'anamnesis',
+    label: 'Anamneses',
+    to: routes.anamnesis,
+    permission: 'anamnesis.templates',
+    group: 2,
+  },
+  {
     id: 'settings',
     label: 'Configurações',
     to: routes.settings,
@@ -59,6 +67,21 @@ export const destinations = [
   },
   { id: 'audit', label: 'Auditoria', to: routes.audit, permission: 'audit.view', group: 2 },
 ]
+
+/*
+ * Endereços das telas da anamnese (docs/painel-administrativo.md, 17.10). Só a lista tem item de
+ * menu: a recepção que recebeu a permissão chega às fichas pela folha da consulta. As duas de
+ * impressão ficam fora da casca do painel.
+ */
+export const anamnesisPaths = {
+  newTemplate: `${routes.anamnesis}/modelos/novo`,
+  template: (id) => `${routes.anamnesis}/modelos/${encodeURIComponent(id)}`,
+  printTemplate: (id) => `${routes.anamnesis}/modelos/${encodeURIComponent(id)}/imprimir`,
+  newRecord: (appointmentId) => `${routes.anamnesis}/ficha/nova?consulta=${encodeURIComponent(appointmentId)}`,
+  record: (id) => `${routes.anamnesis}/ficha/${encodeURIComponent(id)}`,
+  editRecord: (id) => `${routes.anamnesis}/ficha/${encodeURIComponent(id)}/editar`,
+  printRecord: (id) => `${routes.anamnesis}/ficha/${encodeURIComponent(id)}/imprimir`,
+}
 
 export const accountDestination = {
   id: 'account',

@@ -34,7 +34,8 @@ function readStaff(data) {
     !isTextOrNull(data.lastLoginAt ?? null) ||
     !Number.isInteger(data.failedLoginsSinceLastLogin ?? 0) ||
     typeof (data.codeLocked ?? false) !== 'boolean' ||
-    !isTextOrNull(data.photoVersion ?? null)
+    !isTextOrNull(data.photoVersion ?? null) ||
+    !(data.permissions === undefined || data.permissions === null || (Array.isArray(data.permissions) && data.permissions.every(isText)))
   ) {
     throw unexpectedResponse()
   }
@@ -50,6 +51,8 @@ function readStaff(data) {
     failedLoginsSinceLastLogin: data.failedLoginsSinceLastLogin ?? 0,
     codeLocked: data.codeLocked ?? false,
     photoVersion: data.photoVersion ?? null,
+    // As permissões ligadas (só da recepção): null na proprietária e quando o servidor não as manda.
+    permissions: data.permissions ?? null,
   }
 }
 
@@ -104,6 +107,27 @@ export async function resetAccess(id, { reauthCode }) {
 /** Desativa a conta e encerra as sessões. A conta fica (a auditoria aponta para ela). */
 export async function disableStaff(id, { reauthCode }) {
   const data = await apiRequest(`${BASE}/${encodeURIComponent(id)}/disable`, { method: 'POST', body: { reauthCode } })
+
+  return { staff: readStaff(data?.staff) }
+}
+
+/** O estado de agora das permissões da pessoa (a folha abre sempre com isto, nunca com um padrão presumido). */
+export async function fetchPermissions(id, signal) {
+  const data = await apiRequest(`${BASE}/${encodeURIComponent(id)}/permissions`, { signal })
+
+  if (!Array.isArray(data?.permissions) || !data.permissions.every(isText)) {
+    throw unexpectedResponse()
+  }
+
+  return data.permissions
+}
+
+/** Grava o conjunto INTEIRO de permissões da pessoa; pede o código do app (`reauthCode`). */
+export async function savePermissions(id, { permissions, reauthCode }) {
+  const data = await apiRequest(`${BASE}/${encodeURIComponent(id)}/permissions`, {
+    method: 'PUT',
+    body: { permissions, reauthCode },
+  })
 
   return { staff: readStaff(data?.staff) }
 }

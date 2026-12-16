@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOW, renderRoute, stubDialog, unstubDialog } from '../../test/agenda.jsx'
 import { apiError, json, OWNER, stubApi } from '../../test/api.js'
@@ -378,6 +378,15 @@ describe('redefinir acesso', () => {
     expect(within(cardOf('Maria Souza')).getByText('Aguardando primeiro acesso')).toBeTruthy()
   })
 
+  it('o campo do código avisa que, se a pessoa acabou de entrar, deve aguardar o próximo código', async () => {
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Redefinir acesso: Maria Souza' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Redefinir o acesso de Maria Souza?' })
+
+    expect(within(dialog).getByText('Digite o código atual do seu app autenticador. Se acabou de entrar, aguarde o próximo código.')).toBeTruthy()
+  })
+
   it('código recusado: o erro aparece no campo e o diálogo continua aberto', async () => {
     renderPage({ [RESET]: () => apiError(401, 'REAUTH_FAILED') })
 
@@ -411,6 +420,36 @@ describe('redefinir acesso', () => {
 
     expect(await screen.findByText('Esta conta não existe mais. A lista foi atualizada.')).toBeTruthy()
     await waitFor(() => expect(api.callsTo(LIST)).toHaveLength(2))
+  })
+})
+
+describe('recarregar a lista', () => {
+  it('depois do 404, a lista segue na tela (aria-busy) até a resposta chegar, sem esqueleto', async () => {
+    let calls = 0
+    let release
+    renderPage({
+      [LIST]: () => {
+        calls += 1
+        return calls === 1
+          ? json({ data: { staff: [owner(), person()] } })
+          : new Promise((resolve) => (release = () => resolve(json({ data: { staff: [owner()] } }))))
+      },
+      [RESET]: () => apiError(404, 'NOT_FOUND'),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Redefinir acesso: Maria Souza' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Código do autenticador'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Redefinir acesso' }))
+
+    await waitFor(() => expect(calls).toBe(2))
+    expect(screen.getByRole('list').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('heading', { level: 3, name: 'Maria Souza' })).toBeTruthy()
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    await waitFor(() => expect(screen.getByRole('list').getAttribute('aria-busy')).toBeNull())
+    expect(screen.queryByRole('heading', { level: 3, name: 'Maria Souza' })).toBeNull()
   })
 })
 

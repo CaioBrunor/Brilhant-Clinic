@@ -31,6 +31,8 @@ const appointment = (overrides = {}) => ({
   patient: { type: 'ACCOUNT', name: 'Maria Silva', phone: '+5583988081231' },
   createdAt: '2026-11-23T21:40:00.000Z',
   createdBy: null,
+  faceRegions: [],
+  faceRegionsDeferred: false,
   allowedActions: ['confirm', 'decline'],
   ...overrides,
 })
@@ -42,6 +44,36 @@ function renderSheet(props = {}) {
   )
   return handlers
 }
+
+describe('AppointmentSheet: regiões do rosto', () => {
+  it('lista os nomes das regiões escolhidas, sem preço nem soma', () => {
+    renderSheet({
+      appointment: appointment({
+        faceRegions: [
+          { key: 'testa', label: 'Testa' },
+          { key: 'nariz', label: 'Nariz' },
+        ],
+      }),
+    })
+    const dialog = screen.getByRole('dialog')
+
+    expect(within(dialog).getByText('Regiões escolhidas')).toBeTruthy()
+    expect(within(dialog).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Testa', 'Nariz'])
+    expect(dialog.textContent).not.toMatch(/R\$|Soma/)
+  })
+
+  it('"Prefiro decidir na consulta" aparece como "A decidir na consulta"', () => {
+    renderSheet({ appointment: appointment({ faceRegionsDeferred: true }) })
+
+    expect(within(screen.getByRole('dialog')).getByText('A decidir na consulta')).toBeTruthy()
+  })
+
+  it('procedimento sem região não mostra o item', () => {
+    renderSheet()
+
+    expect(screen.queryByText('Regiões escolhidas')).toBeNull()
+  })
+})
 
 describe('AppointmentSheet', () => {
   it('abre como folha com o nome do paciente no título', () => {
@@ -140,3 +172,48 @@ describe('AppointmentSheet', () => {
     expect(screen.getByRole('dialog').textContent).not.toMatch(/987654|9\.876|R\$/)
   })
 })
+
+describe('AppointmentSheet: produtos que acabaram com a consulta (stockAlerts)', () => {
+  const alerts = [{ itemId: 'i1', name: 'Ácido hialurônico', unit: 'frasco', quantity: 0, shortfall: 1 }]
+
+  it('o aviso de sucesso fica e o aviso de estoque entra logo abaixo, sem sumir sozinho', () => {
+    renderSheet({ notice: { tone: 'success', text: 'Marcado como realizada.', stockAlerts: alerts } })
+    const dialog = screen.getByRole('dialog')
+
+    expect(within(dialog).getByText('Marcado como realizada.')).toBeTruthy()
+    expect(within(dialog).getByText('Ácido hialurônico acabou: faltou 1 frasco para esta consulta.')).toBeTruthy()
+    expect(within(dialog).getByText('Confira o estoque e use “Repor” quando chegar mais.')).toBeTruthy()
+  })
+
+  it('o foco vai ao aviso de estoque (e não ao de sucesso), para o leitor de tela ouvi-lo', () => {
+    // O aviso chega com a folha já aberta (depois de "Compareceu"): o foco sai do título e vai a ele.
+    const handlers = { onClose: vi.fn(), onDone: vi.fn(), onConflict: vi.fn(), onRetry: vi.fn() }
+    const { rerender } = render(<AppointmentSheet status="ready" appointment={appointment()} staffRole="OWNER" {...handlers} />)
+
+    rerender(
+      <AppointmentSheet
+        status="ready"
+        appointment={appointment()}
+        staffRole="OWNER"
+        notice={{ tone: 'success', text: 'Marcado como realizada.', stockAlerts: alerts }}
+        {...handlers}
+      />,
+    )
+
+    expect(document.activeElement).toBe(document.querySelector('.stock-alerts'))
+  })
+
+  it('sem alerta, o foco continua no aviso de sucesso, como hoje', () => {
+    renderSheet({ notice: { tone: 'success', text: 'Marcado como realizada.' } })
+
+    expect(document.activeElement.textContent).toContain('Marcado como realizada.')
+    expect(document.querySelector('.stock-alerts')).toBeNull()
+  })
+
+  it('a folha não tem dinheiro nem com o aviso de estoque', () => {
+    renderSheet({ notice: { tone: 'success', text: 'ok', stockAlerts: alerts } })
+
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/R\$/)
+  })
+})
+

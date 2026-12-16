@@ -6,6 +6,26 @@
  */
 const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`
 
+/*
+ * O catálogo fixo de 11 regiões do rosto, na ordem do servidor (docs/painel-administrativo.md, 17.4).
+ * As chaves nunca mudam: ficam gravadas nas consultas. `hint` é a observação de uma região só.
+ */
+export const faceRegionCatalog = [
+  { key: 'testa', label: 'Testa' },
+  { key: 'glabela', label: 'Entre as sobrancelhas' },
+  { key: 'pes-de-galinha', label: 'Pés de galinha', hint: 'Os dois lados juntos, um preço só.' },
+  { key: 'olheiras', label: 'Olheiras' },
+  { key: 'nariz', label: 'Nariz' },
+  { key: 'macas-do-rosto', label: 'Maçãs do rosto' },
+  { key: 'bigode-chines', label: 'Bigode chinês' },
+  { key: 'boca', label: 'Boca e lábios' },
+  { key: 'queixo', label: 'Queixo' },
+  { key: 'mandibula', label: 'Mandíbula' },
+  { key: 'pescoco', label: 'Pescoço' },
+]
+
+export const faceRegionLabels = Object.fromEntries(faceRegionCatalog.map(({ key, label }) => [key, label]))
+
 export const settingsContent = {
   pageTitle: 'Configurações',
   retry: 'Tentar novamente',
@@ -22,6 +42,8 @@ export const settingsContent = {
     active: 'Sim',
     inactive: 'Não',
     inactiveTag: 'Desativado',
+    perRegion: (count, withoutPrice) =>
+      `Por região · ${plural(count, 'região', 'regiões')}${withoutPrice ? ' · a confirmar com a clínica' : ''}`,
     edit: 'Editar',
     editLabel: (name) => `Editar: ${name}`,
     saved: (name) => `Procedimento salvo: ${name}.`,
@@ -40,6 +62,17 @@ export const settingsContent = {
     price: 'Preço',
     priceHint: 'Deixe vazio para o site mostrar "a confirmar com a clínica".',
     priceWarning: 'O preço aparece no site para os pacientes.',
+    regions: {
+      master: 'Cobrar por região do rosto',
+      masterHint: 'O paciente escolhe as regiões no site e o preço é a soma delas.',
+      masterError: 'Ligue pelo menos uma região ou desligue o preço por região.',
+      priceFromRegions: 'O preço deste procedimento vem das regiões abaixo.',
+      title: 'Regiões do rosto',
+      help: 'Ligue as regiões deste procedimento e informe o preço de cada uma. Sem preço, o site mostra "a confirmar com a clínica".',
+      counter: (count, total) => `${count} de ${total} regiões ligadas`,
+      priceOf: (region) => `Preço de ${region}`,
+      stateLabels: ['Ligada', 'Desligada'],
+    },
     active: 'Ativo',
     activeHint: 'Desmarque para deixar de oferecer este procedimento.',
     submit: 'Salvar',
@@ -52,6 +85,7 @@ export const settingsContent = {
       durationStep: 'A duração precisa ser de 15 em 15 minutos.',
       priceInvalid: 'Digite um valor, como 150 ou 1.234,56.',
       priceZero: 'Para ainda não informar o preço, deixe o campo vazio.',
+      regionPriceInvalid: 'Informe um valor, como 150,00.',
     },
   },
   hours: {

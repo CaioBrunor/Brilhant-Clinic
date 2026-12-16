@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { json, OWNER, RECEPTION, sessionFor, stubApi } from '../test/api.js'
+import { apiError, json, OWNER, RECEPTION, sessionFor, stubApi } from '../test/api.js'
 import { PendingCountProvider } from './PendingCountContext.jsx'
 import { StaffAuthContext } from './staffAuthContext.js'
 import { usePendingCount } from './usePendingCount.js'
@@ -157,5 +157,62 @@ describe('PendingCountProvider', () => {
     await tick(60_000)
     expect(probe.count).toBe(1)
     expect(api.callsTo(COUNT)).toHaveLength(3)
+  })
+
+  describe('limite de requisições (429)', () => {
+    const limited = (retryAfter) => apiError(429, 'TOO_MANY_REQUESTS', 'Limite.', retryAfter ? { 'Retry-After': String(retryAfter) } : {})
+
+    it('não consulta de novo antes de passar o Retry-After, nem pelo ciclo de 60 s nem ao voltar à aba', async () => {
+      let limit = true
+      const api = stubApi({ [COUNT]: () => (limit ? limited(150) : json({ data: pending })) })
+      renderProvider()
+      await flush()
+      expect(api.callsTo(COUNT)).toHaveLength(1)
+
+      await tick(60_000)
+      await tick(60_000)
+      setVisibility('hidden')
+      setVisibility('visible')
+      await flush()
+      expect(api.callsTo(COUNT)).toHaveLength(1)
+
+      // Passados os 150 s, o ciclo volta a consultar e a contagem aparece.
+      limit = false
+      await tick(60_000)
+      expect(api.callsTo(COUNT)).toHaveLength(2)
+      expect(probe.count).toBe(6)
+    })
+
+    it('o refresh pedido depois de uma ação também espera', async () => {
+      const api = stubApi({ [COUNT]: () => limited(90) })
+      renderProvider()
+      await flush()
+
+      await act(async () => probe.refresh())
+
+      expect(api.callsTo(COUNT)).toHaveLength(1)
+    })
+
+    it('429 sem Retry-After espera ao menos um ciclo (60 s)', async () => {
+      const api = stubApi({ [COUNT]: () => limited() })
+      renderProvider()
+      await flush()
+
+      await act(async () => probe.refresh())
+      expect(api.callsTo(COUNT)).toHaveLength(1)
+
+      await tick(60_000)
+      expect(api.callsTo(COUNT)).toHaveLength(2)
+    })
+
+    it('outra falha (500) não bloqueia o próximo pedido', async () => {
+      const api = stubApi({ [COUNT]: () => apiError(500, 'INTERNAL_ERROR') })
+      renderProvider()
+      await flush()
+
+      await act(async () => probe.refresh())
+
+      expect(api.callsTo(COUNT)).toHaveLength(2)
+    })
   })
 })

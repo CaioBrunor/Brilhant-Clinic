@@ -5,11 +5,14 @@ import { Notice } from '../../components/Notice/Notice.jsx'
 import { PageHeading } from '../../components/PageHeading/PageHeading.jsx'
 import { RequestCard } from '../../components/RequestCard/RequestCard.jsx'
 import { Skeleton } from '../../components/Skeleton/Skeleton.jsx'
+import { StockAlertsNotice } from '../../components/StockAlertsNotice/StockAlertsNotice.jsx'
 import { requestsContent } from '../../content/agenda.js'
 import { usePendingCount } from '../../contexts/usePendingCount.js'
 import { useStaffAuth } from '../../contexts/useStaffAuth.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
+import { useRescueFocus } from '../../hooks/useRescueFocus.js'
 import { fetchPending } from '../../services/appointmentsApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { resolveAction } from '../../utils/appointmentActions.js'
 import './RequestsPage.css'
 
@@ -32,13 +35,13 @@ function GroupSkeleton() {
   )
 }
 
-function RequestGroup({ id, staffRole, items, loading, onDone, onConflict }) {
+function RequestGroup({ id, staffRole, items, loading, refreshing, onDone, onConflict }) {
   const headingId = useId()
   const text = content.groups[id]
   const title = pickByRole(text.title, staffRole)
 
   return (
-    <section className="requests-page__group" aria-labelledby={headingId}>
+    <section className="requests-page__group" aria-labelledby={headingId} aria-busy={refreshing || undefined}>
       <h2 id={headingId}>{loading ? title : `${title} (${items.length})`}</h2>
 
       {loading && <GroupSkeleton />}
@@ -80,6 +83,8 @@ export function RequestsPage() {
   const { staff } = useStaffAuth()
   const { refresh: refreshPending } = usePendingCount()
   const first = useApiResource((signal) => fetchPending({}, signal), 'pending')
+  // Depois de agir, o cartão sai (ou a lista recarrega): se o foco se perdeu, vai ao título da tela.
+  const rescueFocus = useRescueFocus(!first.refreshing)
   const [notice, setNotice] = useState(null)
   const [handled, setHandled] = useState(() => new Set())
   const [more, setMore] = useState({ base: null, pages: [], nextCursor: null, loading: false, failed: false })
@@ -115,14 +120,21 @@ export function RequestsPage() {
 
   function onDone(appointment, action) {
     setHandled((current) => new Set(current).add(appointment.id))
-    setNotice({ tone: 'success', text: resolveAction(action, staff.role).done(appointment.patient.name) })
+    // `stockAlerts`: os produtos que acabaram com a consulta (só quando a ação a concluiu).
+    setNotice({
+      tone: 'success',
+      text: resolveAction(action, staff.role).done(appointment.patient.name),
+      stockAlerts: appointment.stockAlerts,
+    })
     refreshPending()
+    rescueFocus()
   }
 
   function onConflict() {
     setNotice({ tone: 'warning', text: content.conflict })
     first.reload()
     refreshPending()
+    rescueFocus()
   }
 
   const loading = first.status === 'loading'
@@ -137,11 +149,13 @@ export function RequestsPage() {
         </Notice>
       )}
 
+      {notice?.stockAlerts?.length > 0 && <StockAlertsNotice alerts={notice.stockAlerts} />}
+
       {loading && <output className="visually-hidden">{content.loading}</output>}
 
       {first.status === 'error' ? (
         <div className="requests-page__error">
-          <Notice tone="error">{content.loadFailed}</Notice>
+          <Notice tone="error">{describeLoadFailure(first.error, content.loadFailed)}</Notice>
           <Button onClick={first.reload}>{content.retry}</Button>
         </div>
       ) : (
@@ -152,6 +166,7 @@ export function RequestsPage() {
             staffRole={staff.role}
             items={itemsOf(group)}
             loading={loading}
+            refreshing={first.refreshing}
             onDone={onDone}
             onConflict={onConflict}
           />

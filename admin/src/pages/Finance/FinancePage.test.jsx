@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, json, noContent, OWNER, stubApi } from '../../test/api.js'
 import { appointment, NOW, renderRoute, stubDialog, stubViewport, unstubDialog } from '../../test/agenda.jsx'
 import { FinancePage } from './FinancePage.jsx'
 
+// Os diálogos são carregados sob demanda: com a máquina ocupada (suíte inteira em paralelo), o primeiro
+// carregamento passa do 1 s padrão do findBy. O mesmo ajuste dos testes de rota.
+configure({ asyncUtilTimeout: 5000 })
+
 const ENTRIES = 'GET /api/admin/finance/entries'
 const MISSING = 'GET /api/admin/finance/appointments/missing-income'
 const CATEGORIES = 'GET /api/admin/finance/categories'
+const FIXED = 'GET /api/admin/finance/fixed-expenses'
 const CREATE = 'POST /api/admin/finance/entries'
 
 beforeAll(stubDialog)
@@ -67,6 +72,7 @@ function renderFinance({ entries = [manual(), linked()], missing = [done()], rou
     [ENTRIES]: () => json({ data: { entries, nextCursor: null } }),
     [MISSING]: () => json({ data: { appointments: missing, nextCursor: null } }),
     [CATEGORIES]: () => json({ data: { categories: ['Material', 'Aluguel'] } }),
+    [FIXED]: () => json({ data: { currentMonth: '2026-11', fixedExpenses: [] } }),
     ...routes,
   })
   const router = renderRoute(<FinancePage />, { staff: OWNER, path: '/financeiro', entry })
@@ -166,15 +172,30 @@ describe('Financeiro: mês e filtro', () => {
     expect(await screen.findByText('novembro de 2026')).toBeTruthy()
   })
 
-  it('o filtro Ganhos/Gastos pede só aquele tipo', async () => {
+  it('o filtro tem quatro opções e cada uma pede só aquele tipo', async () => {
     const { api } = renderFinance()
     await screen.findByText('Luvas')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Gastos' }))
+    expect(screen.getAllByRole('radio').map((radio) => radio.closest('label').textContent)).toEqual([
+      'Todos',
+      'Ganhos',
+      'Gastos fixos',
+      'Gastos variáveis',
+    ])
 
-    await waitFor(() => expect(query(api, ENTRIES).get('kind')).toBe('EXPENSE'))
+    fireEvent.click(screen.getByRole('radio', { name: 'Ganhos' }))
+    await waitFor(() => expect(query(api, ENTRIES).get('kind')).toBe('INCOME'))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Gastos fixos' }))
+    await waitFor(() => expect(query(api, ENTRIES).get('expenseType')).toBe('FIXED'))
+    expect(query(api, ENTRIES).get('kind')).toBeNull()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Gastos variáveis' }))
+    await waitFor(() => expect(query(api, ENTRIES).get('expenseType')).toBe('VARIABLE'))
+
     fireEvent.click(screen.getByRole('radio', { name: 'Todos' }))
-    await waitFor(() => expect(query(api, ENTRIES).get('kind')).toBeNull())
+    await waitFor(() => expect(query(api, ENTRIES).get('expenseType')).toBeNull())
+    expect(query(api, ENTRIES).get('kind')).toBeNull()
   })
 })
 
@@ -189,7 +210,8 @@ describe('Financeiro: novo lançamento', () => {
     await screen.findByText('Luvas')
     const dialog = await openForm()
 
-    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('radio', { name: 'Ganho' })))
+    // O foco inicial vai à opção marcada ("Gasto" é o padrão), não à primeira do grupo.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('radio', { name: 'Gasto' })))
     expect(within(dialog).getByRole('checkbox', { name: 'Gasto com divulgação' })).toBeTruthy()
     expect(within(dialog).getByText('Entra no custo por paciente novo.')).toBeTruthy()
     expect(within(dialog).getByText('Opcional. Não escreva dados de saúde nem dados de pacientes.')).toBeTruthy()
@@ -471,5 +493,59 @@ describe('Financeiro: mais de uma página', () => {
     expect(screen.getByText('Luvas')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
     expect(api.callsTo(ENTRIES)[1][0]).toContain('cursor=c1')
+  })
+})
+
+describe('Financeiro: foco e lista depois de agir', () => {
+  it('criar um lançamento: a folha some e o foco volta ao botão "Novo lançamento"', async () => {
+    renderFinance({ routes: { [CREATE]: () => json({ data: { entry: manual({ id: 'e3' }) } }, { status: 201 }) } })
+    await screen.findByText('Luvas')
+    const open = screen.getAllByRole('button', { name: 'Novo lançamento' })[0]
+    open.focus()
+    fireEvent.click(open)
+    const dialog = await screen.findByRole('dialog', { name: 'Novo lançamento' })
+    fireEvent.change(within(dialog).getByLabelText('Valor'), { target: { value: '500' } })
+    fireEvent.change(within(dialog).getByLabelText('Data'), { target: { value: '2026-11-20' } })
+    fireEvent.change(within(dialog).getByLabelText('Categoria'), { target: { value: 'Divulgação' } })
+    // O foco estava num campo da folha; sem ela, o jsdom o deixa no <body>.
+    within(dialog).getByLabelText('Descrição').focus()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Criar lançamento' }))
+
+    expect(await screen.findByText('Lançamento criado.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(open))
+  })
+
+  it('apagar: os lançamentos seguem na tela durante o recarregamento (aria-busy) e, sem o botão, o foco vai ao título', async () => {
+    let deleted = false
+    let release
+    renderFinance({
+      routes: {
+        [ENTRIES]: () =>
+          deleted
+            ? new Promise((resolve) => (release = () => resolve(json({ data: { entries: [linked()], nextCursor: null } }))))
+            : json({ data: { entries: [manual(), linked()], nextCursor: null } }),
+        'DELETE /api/admin/finance/entries/e1': () => {
+          deleted = true
+          return noContent()
+        },
+      },
+    })
+    await screen.findByText('Luvas')
+    const remove = screen.getByRole('button', { name: 'Apagar o lançamento: Luvas' })
+    remove.focus()
+
+    fireEvent.click(remove)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Apagar este lançamento?' })).getByRole('button', { name: 'Apagar lançamento' }))
+
+    expect(await screen.findByText('Lançamento apagado.')).toBeTruthy()
+    await waitFor(() => expect(release).toBeTypeOf('function'))
+    expect(remove.isConnected).toBe(true)
+    expect(document.querySelector('#finance-entries').closest('section').getAttribute('aria-busy')).toBe('true')
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    await waitFor(() => expect(remove.isConnected).toBe(false))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Financeiro' })))
   })
 })

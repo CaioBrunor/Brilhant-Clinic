@@ -6,7 +6,7 @@
   /* A linha pequena do cabeçalho da referência (`.gw-greeting`). */
   .page-heading__greeting {
     margin-block-end: 5px;
-    color: var(--text-muted);
+    color: var(--gw-label);
     font-size: var(--gw-text-md);
   }
 

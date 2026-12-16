@@ -10,7 +10,16 @@ import './ServicesList.css'
 
 const content = settingsContent.services
 
-const priceText = ({ priceCents }) => (priceCents === null ? settingsContent.noPrice : formatMoney(priceCents))
+// Procedimento que cobra por região mostra "Por região · 5 regiões" no lugar do preço único.
+function priceText({ priceCents, faceRegions = [] }) {
+  const enabled = faceRegions.filter((region) => region.enabled)
+
+  if (enabled.length > 0) {
+    return content.perRegion(enabled.length, enabled.every((region) => region.priceCents === null))
+  }
+
+  return priceCents === null ? settingsContent.noPrice : formatMoney(priceCents)
+}
 
 function EditButton({ service, disabled, onEdit }) {
   return (

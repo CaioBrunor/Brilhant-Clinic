@@ -11,18 +11,34 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .stock-row__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
   .stock-row__name {
     font-size: var(--gw-text-md);
     font-weight: var(--weight-medium);
     line-height: var(--leading-snug);
     overflow-wrap: anywhere;
+  }
+
+  /* A quantidade é a informação principal: o número grande e a unidade ao lado. */
+  .stock-row__quantity {
+    max-width: none;
+  }
+
+  .stock-row__number {
+    color: var(--heading);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+  }
+
+  .stock-row__unit,
+  .stock-row__check-text {
+    color: var(--text);
+    font-size: var(--gw-text-md);
+  }
+
+  .stock-row__check-text {
+    max-width: none;
+    font-weight: var(--weight-semibold);
   }
 
   .stock-row__situation {
@@ -31,11 +47,26 @@
     align-items: center;
     gap: var(--space-2);
     max-width: none;
-    font-size: var(--gw-text-md);
-    color: var(--text-muted);
   }
 
-  .stock-row__status,
+  .stock-row__usage,
+  .stock-row__price {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .stock-row__price {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stock-row__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gw-gap-sm);
+  }
+
   .stock-row__chip {
     display: inline-flex;
     align-items: center;
@@ -52,6 +83,12 @@
     font-size: var(--gw-text-sm);
     font-weight: var(--weight-semibold);
     line-height: 1.2;
+  }
+
+  /* "Conferir quantidade": borda tracejada, para diferir do "Em falta" sem depender da cor. */
+  .stock-row__chip--check {
+    border-style: dashed;
+    border-color: var(--text-muted);
   }
 
   .stock-row__icon {
@@ -80,25 +117,33 @@
     flex: 1 1 0;
   }
 
-  .stock-row__hint {
-    flex-basis: 100%;
-    font-size: var(--gw-text-sm);
-    color: var(--text-muted);
+
+  /* "Histórico", "Editar" e "Remover": lado a lado, com 8 px entre eles; o recuo do botão sem fundo fica para fora. */
+  .stock-row__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
   }
 
-  /* O recuo do botão sem fundo fica para fora: o texto alinha com o do resto da linha. */
-  .stock-row__undo {
-    justify-self: start;
+  .stock-row__footer .button--ghost {
     margin-inline-start: calc(var(--space-3) * -1);
+  }
+
+  .stock-row__footer .button--ghost + .button--ghost {
+    margin-inline-start: 0;
+  }
+
+  /* Com menos de 20 rem de cartão (320 px), "Repor" e "Corrigir" empilham em largura total. */
+  @container (max-width: 19.99rem) {
+    .stock-row__actions .button {
+      flex-basis: 100%;
+    }
   }
 
   @container (min-width: 28rem) {
     .stock-row__actions .button {
       flex: 0 0 auto;
-    }
-
-    .stock-row__hint {
-      flex-basis: auto;
     }
   }
 }

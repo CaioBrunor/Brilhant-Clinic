@@ -1,0 +1,60 @@
+@layer components {
+  .stock-usage {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .stock-usage__legend {
+    padding: 0;
+    color: var(--text);
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .stock-usage__hint {
+    max-width: none;
+    margin-block-end: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .stock-usage__loading,
+  .stock-usage__error {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .stock-usage__loading {
+    justify-items: stretch;
+  }
+
+  .stock-usage__row {
+    display: grid;
+    border-block-start: 1px solid var(--gw-line);
+  }
+
+  .stock-usage__quantity {
+    padding-block-end: var(--space-3);
+  }
+
+  /* O sufixo com a unidade fica à direita, dentro da caixa. */
+  .stock-usage__suffix {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+    pointer-events: none;
+  }
+
+  .stock-usage__quantity .text-field__input {
+    padding-inline-end: 5.5rem;
+  }
+}

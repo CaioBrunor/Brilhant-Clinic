@@ -19,6 +19,7 @@ import { useAppointmentSheet } from '../../hooks/useAppointmentSheet.js'
 import { useMediaQuery } from '../../hooks/useMediaQuery.js'
 import { usePreloadWhenIdle } from '../../hooks/usePreloadWhenIdle.js'
 import { fetchAppointments, fetchBlocks } from '../../services/appointmentsApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { agendaWindow, clampRange } from '../../utils/agendaWindow.js'
 import { entriesByDay, mergeEntries } from '../../utils/agendaDay.js'
 import { addDays, formatShortDay, formatWeekRange, startOfWeek, todayInClinic, weekDays } from '../../utils/clinicDate.js'
@@ -162,7 +163,7 @@ export function AgendaPage() {
       {agenda.status === 'error' && (
         <div className="agenda-page__error">
           <Notice tone="error">
-            {agenda.error.status === 403 ? content.forbidden : content.loadFailed}
+            {describeLoadFailure(agenda.error, agenda.error.status === 403 ? content.forbidden : content.loadFailed)}
           </Notice>
           <Button onClick={agenda.reload}>
             {content.retry}
@@ -171,7 +172,7 @@ export function AgendaPage() {
       )}
 
       {entries && desktop && (
-        <div className="agenda-page__week">
+        <div className="agenda-page__week" aria-busy={agenda.refreshing || undefined}>
           {days.map((dayKey) => (
             <DayTable key={dayKey} dayKey={dayKey} entries={entries.get(dayKey)} today={dayKey === today} onOpen={detail.open} />
           ))}
@@ -182,6 +183,7 @@ export function AgendaPage() {
         <MobileDay
           entries={entries.get(day)}
           canRegister={canRegister}
+          refreshing={agenda.refreshing}
           onOpen={detail.open}
         />
       )}
@@ -202,12 +204,12 @@ export function AgendaPage() {
   )
 }
 
-function MobileDay({ entries, canRegister, onOpen }) {
+function MobileDay({ entries, canRegister, refreshing, onOpen }) {
   const items = mergeEntries(entries)
   const count = entries.appointments.length
 
   return (
-    <section className="agenda-page__day">
+    <section className="agenda-page__day" aria-busy={refreshing || undefined}>
       <p className="agenda-page__count">{count === 0 ? content.noAppointments : content.appointmentCount(count)}</p>
 
       {items.length > 0 && (

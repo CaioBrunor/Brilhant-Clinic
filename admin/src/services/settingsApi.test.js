@@ -41,7 +41,26 @@ describe('fetchServiceSettings', () => {
     const [first] = await fetchServiceSettings()
 
     expect(mock.mock.calls[0][0]).toBe('/api/admin/settings/services')
-    expect(first).toEqual(service())
+    expect(first).toEqual({ ...service(), faceRegions: [] })
+  })
+
+  it('lê as regiões do rosto (ligada e preço), sem campo desconhecido', async () => {
+    stubFetch({
+      services: [
+        service({
+          priceCents: null,
+          faceRegions: [
+            { key: 'testa', label: 'Testa', enabled: true, priceCents: 90000, extra: 'x' },
+            { key: 'nariz', label: 'Nariz', enabled: false, priceCents: null },
+          ],
+        }),
+      ],
+    })
+
+    expect((await fetchServiceSettings())[0].faceRegions).toEqual([
+      { key: 'testa', enabled: true, priceCents: 90000 },
+      { key: 'nariz', enabled: false, priceCents: null },
+    ])
   })
 
   it('aceita preço nulo (a confirmar com a clínica)', async () => {

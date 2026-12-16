@@ -1,0 +1,48 @@
+@layer pages {
+  .fill-page {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .fill-page__choose,
+  .fill-page__answering,
+  .fill-page__loading {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    max-width: 40rem;
+  }
+
+  .fill-page__choose > *,
+  .fill-page__answering > * {
+    max-width: 100%;
+  }
+
+  .fill-page__patient {
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .fill-page__option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .fill-page__option-title {
+    font-weight: var(--weight-semibold);
+  }
+
+  .fill-page__option-meta {
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
+  .fill-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+}

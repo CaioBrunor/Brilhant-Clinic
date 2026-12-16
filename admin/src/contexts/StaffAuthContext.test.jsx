@@ -86,6 +86,17 @@ describe('StaffAuthProvider: abrir o app', () => {
     await waitFor(() => expect(auth?.status).toBe('authenticated'))
   })
 
+  it('429 ao conferir a sessão: fica "indisponível" e guarda a falha, com o Retry-After, para a tela dizer quanto esperar', async () => {
+    stubApi({
+      'GET /api/admin/auth/me': () => apiError(429, 'TOO_MANY_REQUESTS', 'Limite.', { 'Retry-After': '445' }),
+    })
+    renderProvider()
+
+    await waitFor(() => expect(auth?.status).toBe('unavailable'))
+    expect(auth.failure.status).toBe(429)
+    expect(auth.failure.retryAfter).toBe(445)
+  })
+
   it('não usa localStorage nem sessionStorage', async () => {
     const storage = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
     vi.stubGlobal('localStorage', storage)
@@ -279,6 +290,141 @@ describe('StaffAuthProvider: botão voltar (bfcache)', () => {
     await act(async () => {
       window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }))
     })
+
+    expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(1)
+  })
+})
+
+describe('StaffAuthProvider: permissões que mudam (docs/painel-administrativo.md, 17.2)', () => {
+  const WITH_STOCK = sessionFor(RECEPTION).permissions
+  const WITHOUT_STOCK = WITH_STOCK.filter((permission) => permission !== 'stock.manage')
+
+  async function renderReception(initial = WITH_STOCK) {
+    let current = initial
+    const api = stubApi({
+      'GET /api/admin/auth/me': () => json({ data: { staff: RECEPTION, permissions: current } }),
+      'GET /api/admin/stock/items': () => apiError(403, 'FORBIDDEN'),
+      'POST /api/admin/appointments': () => apiError(403, 'FORBIDDEN_ORIGIN'),
+    })
+    renderProvider()
+    await waitFor(() => expect(auth?.status).toBe('authenticated'))
+
+    return { api, change: (next) => (current = next) }
+  }
+
+  const showTab = (state) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  afterEach(() => showTab('visible'))
+
+  it('usa a lista efetiva do /me: o que não foi liberado não está na lista', async () => {
+    await renderReception(WITHOUT_STOCK)
+
+    expect(auth.permissions).not.toContain('stock.manage')
+    expect(auth.permissions).toContain('agenda.view')
+  })
+
+  it('um 403 de permissão em qualquer chamada relê o /me e o menu acompanha', async () => {
+    const { api, change } = await renderReception()
+    change(WITHOUT_STOCK)
+
+    await act(async () => {
+      await expect(apiRequest('/api/admin/stock/items')).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' })
+    })
+
+    await waitFor(() => expect(auth.permissions).not.toContain('stock.manage'))
+    expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(2)
+  })
+
+  it('o 403 de origem recusada não é falta de permissão: não relê o /me', async () => {
+    const { api } = await renderReception()
+
+    await act(async () => {
+      await expect(apiRequest('/api/admin/appointments', { method: 'POST', body: {} })).rejects.toMatchObject({
+        code: 'FORBIDDEN_ORIGIN',
+      })
+    })
+
+    expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(1)
+  })
+
+  it('vários 403 ao mesmo tempo releem o /me uma vez só', async () => {
+    const { api } = await renderReception()
+
+    await act(async () => {
+      await Promise.allSettled([apiRequest('/api/admin/stock/items'), apiRequest('/api/admin/stock/items')])
+    })
+
+    await waitFor(() => expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(2))
+  })
+
+  it('ao voltar para a aba, relê o /me; ao sair dela, não', async () => {
+    const { api, change } = await renderReception()
+    change(WITHOUT_STOCK)
+
+    act(() => showTab('hidden'))
+    expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(1)
+
+    act(() => showTab('visible'))
+    await waitFor(() => expect(auth.permissions).not.toContain('stock.manage'))
+    expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(2)
+  })
+
+  it('lista igual: a mesma referência (nada se redesenha à toa)', async () => {
+    const { api } = await renderReception()
+    const before = auth.permissions
+
+    act(() => showTab('visible'))
+    await waitFor(() => expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(2))
+
+    expect(auth.permissions).toBe(before)
+  })
+
+  it('sessão vencida na releitura (401): encerra a sessão como qualquer 401', async () => {
+    let valid = true
+    stubApi({
+      'GET /api/admin/auth/me': () => (valid ? json({ data: sessionFor(RECEPTION) }) : apiError(401, 'UNAUTHENTICATED')),
+    })
+    renderProvider()
+    await waitFor(() => expect(auth?.status).toBe('authenticated'))
+
+    valid = false
+    await act(async () => showTab('visible'))
+
+    await waitFor(() => expect(replaceLocation).toHaveBeenCalledWith('/entrar?motivo=sessao'))
+  })
+
+  it('falha de rede na releitura: mantém a lista que já tinha', async () => {
+    let offline = false
+    stubApi({
+      'GET /api/admin/auth/me': () => {
+        if (offline) {
+          throw new TypeError('Failed to fetch')
+        }
+        return json({ data: sessionFor(RECEPTION) })
+      },
+    })
+    renderProvider()
+    await waitFor(() => expect(auth?.status).toBe('authenticated'))
+    const before = auth.permissions
+
+    offline = true
+    await act(async () => showTab('visible'))
+
+    expect(status()).toBe('authenticated')
+    expect(auth.permissions).toBe(before)
+  })
+})
+
+describe('StaffAuthProvider: releitura sem sessão', () => {
+  it('sem sessão (anônimo), voltar para a aba não chama o /me de novo', async () => {
+    const api = stubApi({ 'GET /api/admin/auth/me': () => apiError(401, 'UNAUTHENTICATED') })
+    renderProvider()
+    await waitFor(() => expect(auth?.status).toBe('anonymous'))
+
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
 
     expect(api.callsTo('GET /api/admin/auth/me')).toHaveLength(1)
   })

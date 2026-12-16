@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyMask, maskInput, phoneMask, recoveryMask, totpMask, withMask } from './inputMask.js'
+import {
+  applyMask,
+  dayOfMonthMask,
+  maskInput,
+  moneyMask,
+  monthMask,
+  perAppointmentMask,
+  phoneMask,
+  quantityMask,
+  recoveryMask,
+  totpMask,
+  withMask,
+} from './inputMask.js'
 
 afterEach(cleanup)
 
@@ -468,3 +480,212 @@ describe('recoveryMask: código de recuperação, "ABCDE-FGHJK"', () => {
     expect(result).toEqual({ value: 'ABCDF-G', caret: 4 })
   })
 })
+
+describe('dayOfMonthMask: dia do mês, só números', () => {
+  it.each([
+    ['5', '5'],
+    ['05', '05'],
+    ['31', '31'],
+    ['311', '31'],
+    ['a1b2', '12'],
+    [' 7 ', '7'],
+    ['1/2', '12'],
+  ])('%s vira %s', (typed, expected) => {
+    expect(maskInput(dayOfMonthMask, { value: typed }).value).toBe(expected)
+  })
+
+  it('Backspace apaga um dígito por vez até esvaziar', () => {
+    let value = '28'
+    const steps = []
+
+    while (value) {
+      value = maskInput(dayOfMonthMask, { value: value.slice(0, -1), deleting: 'backward' }).value
+      steps.push(value)
+    }
+
+    expect(steps).toEqual(['2', ''])
+  })
+})
+
+describe('monthMask: mês e ano, "MM/AAAA"', () => {
+  it.each([
+    ['1', '1'],
+    ['12', '12'],
+    ['122', '12/2'],
+    ['1220', '12/20'],
+    ['122026', '12/2026'],
+    ['1220267', '12/2026'],
+  ])('digitar %s mostra %s', (typed, expected) => {
+    expect(maskInput(monthMask, { value: typed }).value).toBe(expected)
+  })
+
+  it.each(['12/2026', '12 2026', '12-2026', '12.2026', ' 122026 ', '12/20/26'])('colar "%s" funciona', (pasted) => {
+    expect(maskInput(monthMask, { value: pasted }).value).toBe('12/2026')
+  })
+
+  it('só aceita números', () => {
+    expect(maskInput(monthMask, { value: '1a2b2c0d2e6' }).value).toBe('12/2026')
+  })
+
+  it('Backspace no fim apaga um dígito por vez, sem travar na barra', () => {
+    let value = '12/2026'
+    const steps = []
+
+    while (value) {
+      value = maskInput(monthMask, { value: value.slice(0, -1), deleting: 'backward' }).value
+      steps.push(value)
+    }
+
+    expect(steps).toEqual(['12/202', '12/20', '12/2', '12', '1', ''])
+  })
+
+  it('Backspace sobre a barra apaga o dígito anterior em vez de travar', () => {
+    // "12/|2026": a barra some, a máscara a recolocaria.
+    const result = maskInput(monthMask, { value: '122026', caret: 2, deleting: 'backward' })
+
+    expect(result).toEqual({ value: '12/026', caret: 1 })
+  })
+
+  it('apagar uma seleção que atravessa a barra não apaga um dígito a mais', () => {
+    // "1|2/|2026" com "2/" selecionado e Backspace.
+    const result = maskInput(monthMask, { value: '12026', caret: 1, deleting: 'backward', removed: 2 })
+
+    expect(result).toEqual({ value: '12/026', caret: 1 })
+  })
+
+  it('digitar no meio mantém o cursor logo depois do dígito', () => {
+    // "1|2/2026" e a pessoa digita 0: passa de 6 dígitos e o último é descartado.
+    const result = maskInput(monthMask, { value: '102/2026', caret: 2 })
+
+    expect(result).toEqual({ value: '10/2202', caret: 2 })
+  })
+
+  it('no campo, digitar 122026 mostra 12/2026 com o cursor no fim', () => {
+    render(<input aria-label="Mês" onChange={(event) => applyMask(monthMask, event)} />)
+    const input = screen.getByLabelText('Mês')
+    input.focus()
+
+    fireEvent.input(input, { target: { value: '122026' } })
+
+    expect(input.value).toBe('12/2026')
+    expect(input.selectionStart).toBe(7)
+  })
+})
+
+describe('quantityMask: quantidade inteira, só números', () => {
+  it.each([
+    ['5', '5'],
+    ['49', '49'],
+    ['99999', '99999'],
+    ['999999', '99999'],
+    ['1a2b3', '123'],
+    ['1.234', '1234'],
+    ['-5', '5'],
+    ['', ''],
+  ])('%s vira %s', (typed, expected) => {
+    expect(maskInput(quantityMask, { value: typed }).value).toBe(expected)
+  })
+
+  it('o "por atendimento" vai até 3 dígitos', () => {
+    expect(maskInput(perAppointmentMask, { value: '9999' }).value).toBe('999')
+    expect(maskInput(perAppointmentMask, { value: '12' }).value).toBe('12')
+  })
+
+  it('Backspace apaga um dígito por vez', () => {
+    expect(maskInput(quantityMask, { value: '4', deleting: 'backward' }).value).toBe('4')
+    expect(maskInput(quantityMask, { value: '12', deleting: 'backward' }).value).toBe('12')
+  })
+})
+
+describe('moneyMask: valor em reais, só números e a vírgula dos centavos', () => {
+  it.each([
+    ['120', '120'],
+    ['1200', '1.200'],
+    ['1234567', '1.234.567'],
+    ['12345678', '1.234.567'],
+    ['120,5', '120,5'],
+    ['120,50', '120,50'],
+    ['120,567', '120,56'],
+    ['120,', '120,'],
+    ['1200,5', '1.200,5'],
+    ['R$ 1.234,56', '1.234,56'],
+    ['R$ 80', '80'],
+    [',5', '0,5'],
+    [',', '0,'],
+    ['abc', ''],
+    ['', ''],
+    ['007', '7'],
+    ['0', '0'],
+    ['00', '0'],
+    ['0,5', '0,5'],
+    ['12,3,4', '12,34'],
+  ])('%j vira %j', (typed, expected) => {
+    expect(maskInput(moneyMask, { value: typed }).value).toBe(expected)
+  })
+
+  it.each([
+    ['120.50', '120,50'],
+    ['120.5', '120,5'],
+    ['1.234', '1.234'],
+    ['1.234.567', '1.234.567'],
+    ['1234.56', '1.234,56'],
+  ])('colado "%s" vira "%s" (o ponto de centavos vale como vírgula; o de milhar continua milhar)', (pasted, expected) => {
+    expect(maskInput(moneyMask, { value: pasted }).value).toBe(expected)
+  })
+
+  it('digitando número a número, o ponto de milhar aparece sozinho e o cursor fica no fim', () => {
+    let value = ''
+    const shown = []
+
+    for (const digit of '12345') {
+      value = maskInput(moneyMask, { value: value + digit }).value
+      shown.push(value)
+    }
+
+    expect(shown).toEqual(['1', '12', '123', '1.234', '12.345'])
+    expect(maskInput(moneyMask, { value: '1234' }).caret).toBe('1.234'.length)
+  })
+
+  it('Backspace no fim de "1.200" não vira centavos: apaga um dígito e mantém o milhar', () => {
+    // O navegador tira o último caractere: "1.20". Numa exclusão, o ponto é sempre de milhar.
+    expect(maskInput(moneyMask, { value: '1.20', deleting: 'backward' }).value).toBe('120')
+    expect(maskInput(moneyMask, { value: '12.34', deleting: 'backward' }).value).toBe('1.234')
+  })
+
+  it('Backspace sobre o ponto apaga o dígito ao lado, em vez de travar', () => {
+    // "1.|234": o ponto some, a máscara o recolocaria.
+    const result = maskInput(moneyMask, { value: '1234', caret: 1, deleting: 'backward' })
+
+    expect(result).toEqual({ value: '234', caret: 0 })
+  })
+
+  it('digitar no meio mantém o cursor depois do dígito (o ponto novo não o desloca)', () => {
+    // "1.2|34" e a pessoa digita 5: "1.2534", com o cursor depois do 5.
+    const result = maskInput(moneyMask, { value: '1.2534', caret: 4 })
+
+    expect(result).toEqual({ value: '12.534', caret: 4 })
+  })
+
+  it('no campo, digitar "1200" mostra "1.200" com o cursor no fim', () => {
+    render(<input aria-label="Valor" onChange={(event) => applyMask(moneyMask, event)} />)
+    const input = screen.getByLabelText('Valor')
+    input.focus()
+
+    fireEvent.input(input, { target: { value: '1200' } })
+
+    expect(input.value).toBe('1.200')
+    expect(input.selectionStart).toBe(5)
+  })
+
+  it('no campo, apagar o último dígito de "1.200" mostra "120", não "1,20"', () => {
+    render(<input aria-label="Valor" onChange={(event) => applyMask(moneyMask, event)} />)
+    const input = screen.getByLabelText('Valor')
+    input.focus()
+    fireEvent.input(input, { target: { value: '1200' } })
+
+    fireEvent.input(input, { target: { value: '1.20', selectionStart: 4, selectionEnd: 4 }, inputType: 'deleteContentBackward' })
+
+    expect(input.value).toBe('120')
+  })
+})
+

@@ -1,4 +1,5 @@
-import { KeyRound, ShieldAlert } from 'lucide-react'
+import { KeyRound, ShieldAlert, SlidersHorizontal } from 'lucide-react'
+import { PERMISSION_KEYS, permissionsContent } from '../../content/permissions.js'
 import { teamContent } from '../../content/team.js'
 import { staffPhotoUrl } from '../../services/adminApi.js'
 import { formatDateTime, formatDayMonthTime } from '../../utils/clinicDate.js'
@@ -13,10 +14,11 @@ const content = teamContent
  * Cartão de uma pessoa da equipe (docs/design-painel-administrativo.md, 7.11 e 15.7): avatar (foto ou inicial), nome, e-mail, perfil,
  * estado, último acesso, quando o primeiro acesso foi concluído (para a proprietária conferir que
  * foi mesmo a pessoa), entradas recusadas e bloqueio por códigos errados. A proprietária e a própria
- * conta não têm ações; as demais têm "Redefinir acesso" (também reativa) e "Desativar". `actionsOff`
+ * conta não têm ações; as demais têm "Permissões" (a folha de 19.2, com "N de 8 permissões ligadas." no
+ * cartão), "Redefinir acesso" (também reativa) e "Desativar". `actionsOff`
  * desabilita as ações (sem conexão, ou entrou com código de recuperação).
  */
-export function StaffCard({ person, canAct, actionsOff, onReset, onDisable }) {
+export function StaffCard({ person, canAct, actionsOff, onPermissions, onReset, onDisable }) {
   const owner = person.role === 'OWNER'
   const disabled = person.status === 'DISABLED'
 
@@ -56,8 +58,22 @@ export function StaffCard({ person, canAct, actionsOff, onReset, onDisable }) {
         </p>
       )}
 
+      {!owner && Array.isArray(person.permissions) && (
+        <p className="staff-card__meta">
+          {permissionsContent.summary(person.permissions.length, PERMISSION_KEYS.length)}
+        </p>
+      )}
+
       {canAct && !owner && (
         <div className="staff-card__actions">
+          <Button
+            icon={SlidersHorizontal}
+            disabled={actionsOff}
+            aria-label={content.label(permissionsContent.button, person.name)}
+            onClick={() => onPermissions(person)}
+          >
+            {permissionsContent.button}
+          </Button>
           <Button
             icon={KeyRound}
             disabled={actionsOff}

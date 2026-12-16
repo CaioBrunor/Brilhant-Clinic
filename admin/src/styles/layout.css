@@ -37,6 +37,13 @@
     background-color: var(--gw-background);
     background-image:
       linear-gradient(var(--gw-shade), var(--gw-shade)),
+      linear-gradient(
+        180deg,
+        var(--gw-wash-top),
+        transparent 38%,
+        transparent 62%,
+        var(--gw-wash-bottom)
+      ),
       radial-gradient(
         38% 52% at 30% 24%,
         var(--gw-spot-1),
@@ -58,6 +65,46 @@
         transparent 70%
       );
     background-repeat: no-repeat;
+  }
+
+  /*
+   * Feixes de luz dourada vindos de cima (tema claro, docs 17.12): quatro raios suaves de um ponto
+   * acima do canto direito, mais o brilho na origem. Camada estática (sem blur, sem animação) que
+   * esvanece para baixo e some em páginas altas. No escuro os tokens são `transparent`, então nada
+   * se vê. `isolation` mantém o `z-index: -1` dentro da raiz; o conteúdo fica por cima.
+   */
+  :is(.admin-layout, .auth-shell) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  :is(.admin-layout, .auth-shell)::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: -1;
+    height: min(100%, 62rem);
+    pointer-events: none;
+    background-image:
+      radial-gradient(46% 30% at 84% 0%, var(--gw-beam-glow), transparent 72%),
+      conic-gradient(
+        from 0deg at 84% -14%,
+        transparent 176deg,
+        var(--gw-beam) 190deg,
+        transparent 203deg,
+        transparent 208deg,
+        var(--gw-beam-soft) 218deg,
+        transparent 230deg,
+        transparent 237deg,
+        var(--gw-beam) 246deg,
+        transparent 257deg,
+        transparent 262deg,
+        var(--gw-beam-soft) 268deg,
+        transparent 278deg
+      );
+    -webkit-mask-image: linear-gradient(to bottom, black 25%, transparent 92%);
+    mask-image: linear-gradient(to bottom, black 25%, transparent 92%);
   }
 
   .workspace {
@@ -134,9 +181,30 @@
     margin-block-end: calc(var(--gw-heading-gap) - var(--gw-gap));
   }
 
+  /*
+   * Dock flutuante (a partir de 701 px): fica sobre o conteúdo, a --dock-offset do fundo da janela. O
+   * navegador só rola um controle focado até a borda da janela, atrás do dock (WCAG 2.2, 2.4.11); por isso
+   * --dock-clearance (altura do dock + afastamento + uma folga) vira o scroll-padding-bottom da raiz
+   * que rola (o documento: nenhum contêiner do painel tem overflow). O fim do conteúdo continua
+   * alcançável: abaixo do último painel sobram o respiro da área principal, o da casca e o próprio dock.
+   * No celular a barra é a segmentada, estática no topo: nada a reservar. A barra de topo não é fixa.
+   */
+  :root {
+    --dock-offset: 19px;
+    --dock-padding: 5px;
+    --dock-height: calc(var(--size-touch) + 2 * var(--dock-padding));
+    --dock-clearance: calc(var(--dock-height) + var(--dock-offset) + var(--space-3));
+  }
+
+  @media not all and (max-width: 43.75rem) {
+    html {
+      scroll-padding-bottom: var(--dock-clearance);
+    }
+  }
+
   .dock {
     position: sticky;
-    inset-block-end: 19px;
+    inset-block-end: var(--dock-offset);
     z-index: var(--layer-nav);
     align-self: center;
     margin-block-start: 0;

@@ -3,12 +3,14 @@ import { detailContent, originContent } from '../../content/agenda.js'
 import { capitalizeFirst, dayKeyOf, formatDayHeading, formatDayMonthTime, formatTime } from '../../utils/clinicDate.js'
 import { needsAction } from '../../utils/agendaDay.js'
 import { AppointmentActions } from '../AppointmentActions/AppointmentActions.jsx'
+import { AppointmentAnamnesis } from '../AppointmentAnamnesis/AppointmentAnamnesis.jsx'
 import { Button } from '../Button/Button.jsx'
 import { ContactButtons } from '../ContactButtons/ContactButtons.jsx'
 import { Notice } from '../Notice/Notice.jsx'
 import { OriginBadge } from '../OriginBadge/OriginBadge.jsx'
 import { Sheet } from '../Sheet/Sheet.jsx'
 import { Skeleton } from '../Skeleton/Skeleton.jsx'
+import { StockAlertsNotice } from '../StockAlertsNotice/StockAlertsNotice.jsx'
 import { StatusChip } from '../StatusChip/StatusChip.jsx'
 import './AppointmentSheet.css'
 
@@ -38,6 +40,22 @@ function Details({ appointment, staffRole }) {
           <dt>{detailContent.fields.service}</dt>
           <dd>{appointment.service.name}</dd>
         </div>
+        {(appointment.faceRegions.length > 0 || appointment.faceRegionsDeferred) && (
+          <div>
+            <dt>{detailContent.fields.regions}</dt>
+            <dd>
+              {appointment.faceRegions.length > 0 ? (
+                <ul className="appointment-sheet__regions" role="list">
+                  {appointment.faceRegions.map((region) => (
+                    <li key={region.key}>{region.label}</li>
+                  ))}
+                </ul>
+              ) : (
+                detailContent.regionsDeferred
+              )}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>{detailContent.fields.professional}</dt>
           <dd>{appointment.professional.name}</dd>
@@ -66,17 +84,21 @@ function Details({ appointment, staffRole }) {
  *
  * - `status`: 'ready', 'loading' (esqueleto) ou 'error' ("Tentar novamente").
  * - `notice`: aviso no topo, anunciado e com o foco (por exemplo, o 409 "Esta consulta foi
- *   atualizada por outra pessoa.").
+ *   atualizada por outra pessoa."). Com `notice.stockAlerts` (os produtos que acabaram com a consulta), o aviso de
+ *   estoque entra logo abaixo, sem sumir sozinho, e é ele que recebe o foco.
  * - `onDone(consultaAtualizada, ação)`, `onConflict()`: vêm das ações; `onClose` fecha a folha.
  */
 export function AppointmentSheet({ status, appointment, staffRole, notice, onClose, onDone, onConflict, onRetry }) {
   const noticeRef = useRef(null)
 
+  const hasStockAlerts = notice?.stockAlerts?.length > 0
+
   useEffect(() => {
-    if (notice) {
+    // Com aviso de estoque, é ele que recebe o foco (o `StockAlertsNotice` o leva ao montar).
+    if (notice && !hasStockAlerts) {
       noticeRef.current?.focus()
     }
-  }, [notice])
+  }, [notice, hasStockAlerts])
 
   return (
     <Sheet title={appointment?.patient.name ?? detailContent.title} onClose={onClose}>
@@ -85,6 +107,7 @@ export function AppointmentSheet({ status, appointment, staffRole, notice, onClo
           <Notice ref={noticeRef} tone={notice.tone} tabIndex={-1}>
             {notice.text}
           </Notice>
+          {hasStockAlerts && <StockAlertsNotice alerts={notice.stockAlerts} focus />}
         </div>
       )}
 
@@ -110,6 +133,7 @@ export function AppointmentSheet({ status, appointment, staffRole, notice, onClo
       {status === 'ready' && appointment && (
         <>
           <Details appointment={appointment} staffRole={staffRole} />
+          <AppointmentAnamnesis appointment={appointment} />
           <AppointmentActions appointment={appointment} staffRole={staffRole} onDone={onDone} onConflict={onConflict} />
         </>
       )}

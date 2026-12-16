@@ -22,12 +22,19 @@
     gap: var(--space-3);
   }
 
-  .finance-page__entries-header {
+  .finance-page__entries-header,
+  .finance-page__fixed-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  .finance-page__hint {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
   }
 
   .finance-page__skeleton,

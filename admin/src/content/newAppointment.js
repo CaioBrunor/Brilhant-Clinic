@@ -11,6 +11,7 @@ export const newAppointmentContent = {
     phoneHint: 'Digite só os números, com DDD.',
     service: 'Procedimento',
     servicePlaceholder: 'Escolha o procedimento',
+    regions: 'Regiões',
     professional: 'Profissional',
     professionalHint: 'Única profissional da clínica.',
     date: 'Data',

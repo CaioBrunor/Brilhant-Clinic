@@ -9,11 +9,13 @@
 @layer components {
   /* 1. Vidro (casca): barra de topo, trilho, área principal, dock e o cartão do login. */
   :is(.topbar, .rail, .admin-layout__main, .dock, .auth-shell__card) {
-    background-color: color-mix(in srgb, var(--gw-surface) calc(var(--gw-opacity) * 100%), transparent);
-    background-image: linear-gradient(
-      color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent),
-      color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent)
-    );
+    background-color: color-mix(in srgb, var(--gw-surface) var(--gw-shell-mix), transparent);
+    background-image:
+      var(--gw-shell-sheen),
+      linear-gradient(
+        color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent),
+        color-mix(in srgb, var(--gw-tint) var(--gw-tint-amount), transparent)
+      );
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 100%), transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 34%), transparent),
@@ -45,11 +47,8 @@
     .services-list__table
   ) {
     border-radius: var(--gw-panel-radius);
-    background-color: color-mix(
-      in srgb,
-      var(--gw-panel) calc((0.16 + var(--gw-opacity) * 0.5) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--gw-panel) var(--gw-panel-mix), transparent);
+    background-image: var(--gw-panel-sheen);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent),
       0 8px 22px -20px var(--gw-panel-shadow);
@@ -66,6 +65,7 @@
     .audit-list__row,
     .services-list__row,
     .finance-page__missing-item,
+    .fixed-expenses-list__item,
     .agenda-page__skeleton,
     .requests-page__skeleton,
     .indicators-page__skeleton,
@@ -77,11 +77,8 @@
     .settings-page__skeleton
   ) {
     border-radius: var(--gw-radius-row);
-    background-color: color-mix(
-      in srgb,
-      var(--gw-panel) calc((0.16 + var(--gw-opacity) * 0.5) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--gw-panel) var(--gw-panel-mix), transparent);
+    background-image: var(--gw-panel-sheen);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent);
   }
 
@@ -161,6 +158,7 @@
       .audit-list__row,
       .services-list__row,
       .finance-page__missing-item,
+      .fixed-expenses-list__item,
       .day-agenda-card__item,
       .blocks-page__conflict,
       .recovery-codes__code,
@@ -178,9 +176,18 @@
       --gw-muted: var(--gw-ink);
       --text-muted: var(--gw-ink);
     }
+
+    /* Os feixes de luz do fundo (layout.css) são só enfeite: somem com mais contraste. */
+    :is(.admin-layout, .auth-shell)::before {
+      display: none;
+    }
   }
 
   @media (forced-colors: active) {
+    :is(.admin-layout, .auth-shell)::before {
+      display: none;
+    }
+
     :is(
       .topbar,
       .rail,
@@ -205,6 +212,7 @@
       .audit-list__row,
       .services-list__row,
       .finance-page__missing-item,
+      .fixed-expenses-list__item,
       .day-agenda-card__item,
       .blocks-page__conflict,
       .recovery-codes__code,

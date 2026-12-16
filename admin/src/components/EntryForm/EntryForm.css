@@ -4,6 +4,14 @@
     gap: var(--space-4);
   }
 
+  /* Logo abaixo do tipo: aproxima a dica do campo a que ela fala. */
+  .entry-form__hint {
+    max-width: none;
+    margin-block-start: calc(var(--space-2) * -1);
+    color: var(--text-muted);
+    font-size: var(--gw-text-sm);
+  }
+
   .entry-form .button--primary {
     justify-self: start;
   }

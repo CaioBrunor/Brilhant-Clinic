@@ -10,6 +10,7 @@ import { indicatorsContent } from '../../content/indicators.js'
 import { useStaffAuth } from '../../contexts/useStaffAuth.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { fetchFinanceIndicators, fetchIndicators } from '../../services/indicatorsApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { currentMonth, isMonthKey } from '../../utils/clinicDate.js'
 import { buildCommercialCards, buildFinancialCards, buildOperationalCards } from '../../utils/indicators.js'
 import { hasPermission } from '../../utils/permissions.js'
@@ -98,7 +99,7 @@ export function IndicatorsPage() {
               <IndicatorCard key={card.id} card={card} />
             ))}
           </div>
-          {finance.status === 'error' && <GroupError message={content.failed.financial} onRetry={finance.reload} />}
+          {finance.status === 'error' && <GroupError message={describeLoadFailure(finance.error, content.failed.financial)} onRetry={finance.reload} />}
         </section>
       )}
 
@@ -110,7 +111,7 @@ export function IndicatorsPage() {
             <IndicatorCard key={card.id} card={card} />
           ))}
         </div>
-        {operational.status === 'error' && <GroupError message={content.failed.operational} onRetry={operational.reload} />}
+        {operational.status === 'error' && <GroupError message={describeLoadFailure(operational.error, content.failed.operational)} onRetry={operational.reload} />}
       </section>
 
       <section className="indicators-page__group" aria-labelledby="indicators-commercial">
@@ -126,7 +127,7 @@ export function IndicatorsPage() {
           ))}
           {waitingForCac && <CardSkeletons count={1} label={content.groups.commercial} />}
         </div>
-        {operational.status === 'error' && <GroupError message={content.failed.operational} onRetry={operational.reload} />}
+        {operational.status === 'error' && <GroupError message={describeLoadFailure(operational.error, content.failed.operational)} onRetry={operational.reload} />}
       </section>
     </div>
   )

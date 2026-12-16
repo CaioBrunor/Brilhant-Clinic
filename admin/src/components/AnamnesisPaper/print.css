@@ -1,0 +1,16 @@
+/*
+ * Regra de página da impressão da anamnese: fica FORA das camadas (é regra da página impressa, não da cascata de
+ * elementos). É uma página NOMEADA ("anamnese"): só o que tem `page: anamnese` (a folha, em AnamnesisPaper.css) usa
+ * este tamanho e estas margens. Sem o nome, o `@page` valeria para toda impressão do painel depois que este pacote
+ * carrega. A caixa de margem não lê `var()` de elemento, por isso não leva cor: sai em preto, a 9 pt. O Chromium
+ * numera "Página X de Y"; o Firefox e o Safari ignoram a caixa de margem, e o rodapé da tabela continua.
+ */
+@page anamnese {
+  size: A4 portrait;
+  margin: 14mm 16mm 18mm;
+
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    font-size: 9pt;
+  }
+}

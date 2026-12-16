@@ -1,5 +1,7 @@
 import { errorMessages } from '../content/errors.js'
+import { faceRegionLabels } from '../content/settings.js'
 import { ApiError, apiRequest } from './apiClient.js'
+import { readStockAlerts } from './stockApi.js'
 
 /*
  * Agenda, pedidos e bloqueios (docs/painel-administrativo.md, seções 8.3 e 8.4). Cada resposta sai
@@ -26,6 +28,17 @@ function unexpectedResponse() {
 const isText = (value) => typeof value === 'string' && value.length > 0
 const isObject = (value) => value !== null && typeof value === 'object'
 
+// Só a chave e o nome da região: o preço copiado no pedido nunca chega às telas da agenda (nem à folha da consulta).
+function readFaceRegions(list) {
+  if (!Array.isArray(list)) {
+    return []
+  }
+
+  return list
+    .filter((region) => isObject(region) && isText(region.key))
+    .map((region) => ({ key: region.key, label: isText(region.label) ? region.label : (faceRegionLabels[region.key] ?? region.key) }))
+}
+
 export function readAppointment(data) {
   if (
     !isObject(data) ||
@@ -51,6 +64,8 @@ export function readAppointment(data) {
     endsAt: data.endsAt,
     service: { id: data.service.id, name: data.service.name },
     professional: { id: data.professional.id, name: data.professional.name },
+    faceRegions: readFaceRegions(data.faceRegions),
+    faceRegionsDeferred: data.faceRegionsDeferred === true,
     patient: { type: data.patient.type, name: data.patient.name, phone: data.patient.phone },
     createdAt: data.createdAt ?? null,
     createdBy: isObject(data.createdBy) ? { id: data.createdBy.id, name: data.createdBy.name } : null,
@@ -128,7 +143,11 @@ export async function fetchPendingCount(signal) {
   }
 }
 
-/** Uma ação de estado (confirmar, recusar, compareceu...). Nunca leva valor. Devolve a consulta nova. */
+/**
+ * Uma ação de estado (confirmar, recusar, compareceu...). Nunca leva valor. Devolve a consulta nova; se a ação
+ * concluiu a consulta e algum produto do estoque acabou, a consulta vem com `stockAlerts` (os produtos que
+ * acabaram, sem dinheiro). Sem produto acabado, a chave não existe.
+ */
 export async function runAppointmentAction(action, id) {
   if (!RUNNABLE_ACTIONS.includes(action)) {
     throw new Error(`Ação desconhecida: ${action}`)
@@ -139,7 +158,10 @@ export async function runAppointmentAction(action, id) {
     method: 'POST',
   })
 
-  return readAppointment(data?.appointment)
+  const appointment = readAppointment(data?.appointment)
+  const stockAlerts = readStockAlerts(data?.stockAlerts)
+
+  return stockAlerts.length > 0 ? { ...appointment, stockAlerts } : appointment
 }
 
 /** Registra uma consulta feita por fora (paciente avulso: só nome e telefone). */
@@ -149,7 +171,7 @@ export async function createAppointment(body) {
   return readAppointment(data?.appointment)
 }
 
-/** Procedimentos para o formulário. Sem preço: o painel da agenda nunca mostra dinheiro. */
+/** Procedimentos para o formulário, com as regiões ligadas (só chave e nome). Sem preço: o painel da agenda nunca mostra dinheiro. */
 export async function fetchServices(signal) {
   const data = await apiRequest(`${BASE}/services`, { signal })
 
@@ -164,6 +186,7 @@ export async function fetchServices(signal) {
       category: service.category,
       durationMinutes: service.durationMinutes,
       active: service.active !== false,
+      faceRegions: readFaceRegions(service.faceRegions),
     }
   })
 }

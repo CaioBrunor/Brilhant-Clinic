@@ -1,4 +1,4 @@
-import { errorMessages } from '../content/errors.js'
+import { conflictMessages, errorMessages } from '../content/errors.js'
 
 function plural(count, singular, pluralForm) {
   return `${count} ${count === 1 ? singular : pluralForm}`
@@ -21,12 +21,23 @@ export function formatWait(seconds) {
   return plural(Math.ceil(seconds / 3600), 'hora', 'horas')
 }
 
-/** Texto do 429: "Muitas tentativas. Tente de novo em 14 minutos." (a espera vem do Retry-After). */
-export function describeRateLimit(error) {
+/**
+ * Texto do 429: "Muitas tentativas. Tente de novo em 14 minutos." (a espera vem do Retry-After).
+ * `lead` troca a frase de abertura (a carga das telas diz "pedidos", não "tentativas").
+ */
+export function describeRateLimit(error, lead = errorMessages.tooManyAttempts) {
   const wait = formatWait(error.retryAfter)
   const retry = wait ? `${errorMessages.retryIn} ${wait}.` : errorMessages.retryLater
 
-  return `${errorMessages.tooManyAttempts} ${retry}`
+  return `${lead} ${retry}`
+}
+
+/**
+ * Mensagem de uma carga que falhou: no 429 (limite de requisições), diz que houve pedidos demais e quanto
+ * esperar; nas outras falhas, o texto da tela (`fallback`). Único lugar: as telas só passam o seu texto.
+ */
+export function describeLoadFailure(error, fallback) {
+  return error?.status === 429 ? describeRateLimit(error, errorMessages.tooManyRequests) : fallback
 }
 
 /**
@@ -52,3 +63,11 @@ export const isForbidden = (error) => error.status === 403 && error.code !== 'FO
 /** Falhas cuja mensagem (`error.message`) já é a que a tela deve mostrar: comunicação e origem recusada. */
 export const hasOwnMessage = (error) =>
   ['NETWORK_ERROR', 'SERVER_UNAVAILABLE', 'FORBIDDEN_ORIGIN'].includes(error.code)
+
+/**
+ * Texto próprio dos códigos novos de 2026-12-07 (gasto fixo, regiões, anamnese, sistema ocupado), ou
+ * null quando o código não é um deles: a tela usa então o texto que já tinha.
+ */
+export function describeConflict(error) {
+  return Object.hasOwn(conflictMessages, error?.code) ? conflictMessages[error.code] : null
+}

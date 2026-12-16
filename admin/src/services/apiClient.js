@@ -16,6 +16,7 @@ export class ApiError extends Error {
 const REQUEST_TIMEOUT_MS = 10_000
 
 let unauthenticatedHandler = null
+let forbiddenHandler = null
 
 /**
  * Registra quem encerra a sessão local quando a API responde 401 UNAUTHENTICATED no meio do
@@ -24,6 +25,15 @@ let unauthenticatedHandler = null
  */
 export function setUnauthenticatedHandler(handler) {
   unauthenticatedHandler = handler
+}
+
+/**
+ * Registra quem relê as permissões quando uma chamada recebe 403 `FORBIDDEN` (falta de permissão: a
+ * proprietária pode ter desligado algo desde o último `/auth/me`). O 403 de origem recusada
+ * (`FORBIDDEN_ORIGIN`) não é isto. Quem registra decide como evitar chamadas repetidas.
+ */
+export function setForbiddenHandler(handler) {
+  forbiddenHandler = handler
 }
 
 // O Retry-After da API é um número de segundos; a forma de data HTTP não é usada.
@@ -145,6 +155,10 @@ async function send(path, { method, body, signal, endsSessionOn401 }) {
 
     if (endsSessionOn401 && error.code === 'UNAUTHENTICATED') {
       unauthenticatedHandler?.()
+    }
+
+    if (error.status === 403 && error.code === 'FORBIDDEN') {
+      forbiddenHandler?.()
     }
 
     throw error

@@ -32,6 +32,24 @@
     overflow-wrap: anywhere;
   }
 
+  .appointment-sheet__regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .appointment-sheet__regions li {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--gw-radius-sm);
+    background: var(--gw-icon-surface);
+    color: var(--gw-ink);
+    font-size: var(--gw-text-sm);
+    font-weight: var(--weight-medium);
+  }
+
   .appointment-sheet__hint {
     color: var(--text-muted);
     font-size: var(--gw-text-md);

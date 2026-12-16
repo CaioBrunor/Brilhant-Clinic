@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, json, OWNER, RECEPTION, stubApi } from '../../test/api.js'
 import { appointment, block, NOW, renderRoute, stubDialog, stubViewport, unstubDialog } from '../../test/agenda.jsx'
@@ -350,5 +350,50 @@ describe('Agenda e dinheiro', () => {
     await screen.findByRole('dialog')
 
     expect(document.body.textContent).not.toMatch(/987654|9\.876|R\$|1000/)
+  })
+})
+
+describe('Agenda: recarregar depois de agir mantém a lista na tela', () => {
+  it.each([
+    ['no celular', false],
+    ['no desktop', true],
+  ])('%s: durante o recarregamento a lista segue montada, com aria-busy e sem esqueleto', async (_where, desktop) => {
+    const started = appointment({
+      status: 'CONFIRMED',
+      startsAt: '2026-11-24T12:00:00.000Z',
+      endsAt: '2026-11-24T13:00:00.000Z',
+      allowedActions: ['complete', 'noShow'],
+    })
+    let calls = 0
+    let release
+    renderAgenda({
+      staff: RECEPTION,
+      desktop,
+      routes: {
+        [APPOINTMENTS]: () => {
+          calls += 1
+          const answer = () => json({ data: { timeZone: 'America/Fortaleza', appointments: [{ ...started, status: 'NO_SHOW', allowedActions: [] }] } })
+
+          return calls === 1
+            ? json({ data: { timeZone: 'America/Fortaleza', appointments: [started] } })
+            : new Promise((resolve) => (release = () => resolve(answer())))
+        },
+        'POST /api/admin/appointments/a1/no-show': () => json({ data: { appointment: { ...started, status: 'NO_SHOW', allowedActions: [] } } }),
+      },
+    })
+    const row = (await screen.findAllByRole('button', { name: desktop ? 'Maria Silva' : /Maria Silva.*Abrir detalhes/ }))[0]
+    fireEvent.click(row)
+    const sheet = await screen.findByRole('dialog', { name: 'Maria Silva' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Faltou' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Marcar falta?' })).getByRole('button', { name: 'Marcar falta' }))
+
+    await waitFor(() => expect(calls).toBe(2))
+    expect(row.isConnected).toBe(true)
+    expect(document.querySelector('.agenda-page [aria-busy="true"]')).not.toBeNull()
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    await waitFor(() => expect(document.querySelector('.agenda-page [aria-busy="true"]')).toBeNull())
   })
 })

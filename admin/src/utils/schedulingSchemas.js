@@ -36,6 +36,8 @@ export function createAppointmentSchema(today) {
       .min(1, { error: messages.phoneRequired, abort: true })
       .refine(isBrazilianPhone, messages.phoneInvalid),
     serviceId: z.string().min(1, messages.serviceRequired),
+    // Regiões do rosto, só pelo nome (opcional): vazio é vazio, sem "decidir na consulta".
+    faceRegions: z.array(z.string()).default([]),
     date: z
       .string()
       .min(1, { error: messages.dateRequired, abort: true })
@@ -48,7 +50,8 @@ export function createAppointmentSchema(today) {
 
 /**
  * Corpo de POST /appointments. O horário vai como "HH:MM" (a API converte pelo fuso da clínica).
- * `outsideHours` só viaja quando a PROPRIETÁRIA marca: a recepção que o enviar leva 422.
+ * `outsideHours` só viaja quando a PROPRIETÁRIA marca: a recepção que o enviar leva 422. `faceRegions` só
+ * viaja se alguma região foi marcada (as chaves do catálogo, nunca preço).
  */
 export function buildAppointmentBody(values, professionalId, role) {
   const body = {
@@ -60,7 +63,9 @@ export function buildAppointmentBody(values, professionalId, role) {
     guestPhone: values.guestPhone,
   }
 
-  return role === 'OWNER' && values.outsideHours ? { ...body, outsideHours: true } : body
+  const withRegions = values.faceRegions?.length > 0 ? { ...body, faceRegions: values.faceRegions } : body
+
+  return role === 'OWNER' && values.outsideHours ? { ...withRegions, outsideHours: true } : withRegions
 }
 
 /** Bloqueio: dia inteiro (de/até, até 31 dias) ou período (um dia, das/às, início antes do fim). */

@@ -91,6 +91,21 @@ describe('Minha conta: dados', () => {
   })
 })
 
+describe('Minha conta: o código do app logo depois de entrar', () => {
+  it('cada campo de código avisa que, se a pessoa acabou de entrar, deve aguardar o próximo código', async () => {
+    await renderAccount()
+
+    const hints = screen.getAllByText('Digite o código atual do app autenticador. Se acabou de entrar, aguarde o próximo código.')
+
+    expect(hints).toHaveLength(3)
+    // A dica está ligada ao campo (leitor de tela a lê junto com o rótulo).
+    for (const field of codeFields()) {
+      const describedBy = field.getAttribute('aria-describedby').split(' ')
+      expect(describedBy.some((id) => document.getElementById(id)?.textContent.includes('aguarde o próximo código'))).toBe(true)
+    }
+  })
+})
+
 describe('Minha conta: trocar a senha', () => {
   const fill = (section, { current = 'antiga-senha-1', next = 'nova-senha-123', code = '654321' } = {}) => {
     fireEvent.change(within(section).getByLabelText('Senha atual'), { target: { value: current } })

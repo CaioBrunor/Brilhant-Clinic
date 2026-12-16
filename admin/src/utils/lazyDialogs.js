@@ -9,3 +9,6 @@ export const pickIncomeDialog = (module) => module.IncomeDialog
 
 export const loadEntryForm = () => import('../components/EntryForm/EntryForm.jsx')
 export const pickEntryForm = (module) => module.EntryForm
+
+export const loadFixedExpenseForm = () => import('../components/FixedExpenseForm/FixedExpenseForm.jsx')
+export const pickFixedExpenseForm = (module) => module.FixedExpenseForm

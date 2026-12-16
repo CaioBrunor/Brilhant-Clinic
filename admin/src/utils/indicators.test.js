@@ -17,6 +17,8 @@ const finance = (overrides = {}) => ({
   revenueCents: 1234567,
   missingIncomeCount: 3,
   expenseCents: 400000,
+  fixedExpenseCents: 150000,
+  variableExpenseCents: 250000,
   profitCents: 834567,
   roiCentsPerReal: 150,
   marketingCents: 85000,
@@ -216,6 +218,13 @@ describe('buildFinancialCards (só da proprietária)', () => {
     expect(cards.expenses.phrase).toBe('Tudo o que saiu no mês, pelos gastos lançados.')
     expect(plain(cards.profit.value)).toBe('R$ 8.345,67')
     expect(cards.profit.phrase).toBe('Receita menos gastos.')
+  })
+
+  it('gastos separam fixos e variáveis (a soma é o total), com marcas de forma diferente', () => {
+    expect(cards.expenses.breakdown.map(({ label, value, marker }) => [label, plain(value), marker])).toEqual([
+      ['Gastos fixos', 'R$ 1.500,00', 'solid'],
+      ['Gastos variáveis', 'R$ 2.500,00', 'hatched'],
+    ])
   })
 
   it('sem gastos lançados, a frase diz isso', () => {

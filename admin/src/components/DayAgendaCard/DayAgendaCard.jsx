@@ -3,6 +3,7 @@ import { newAppointmentContent } from '../../content/newAppointment.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { fetchAppointments, fetchBlocks } from '../../services/appointmentsApi.js'
 import { entriesByDay, mergeEntries } from '../../utils/agendaDay.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { formatShortDay, formatTimeRange } from '../../utils/clinicDate.js'
 import { BlockStrip } from '../BlockStrip/BlockStrip.jsx'
 import { Notice } from '../Notice/Notice.jsx'
@@ -43,7 +44,7 @@ export function DayAgendaCard({ dayKey, reloadToken }) {
         </div>
       )}
 
-      {day.status === 'error' && <Notice tone="error">{content.loadFailed}</Notice>}
+      {day.status === 'error' && <Notice tone="error">{describeLoadFailure(day.error, content.loadFailed)}</Notice>}
 
       {day.status === 'ready' && items.length === 0 && <p className="day-agenda-card__empty">{content.empty}</p>}
 

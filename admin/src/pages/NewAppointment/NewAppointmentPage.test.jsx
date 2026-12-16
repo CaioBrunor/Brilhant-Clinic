@@ -310,3 +310,81 @@ describe('Nova consulta: enviar', () => {
     expect(within(document.querySelector('form')).queryByText(/R\$/)).toBeNull()
   })
 })
+
+describe('Nova consulta: regiões do rosto', () => {
+  const faceServices = [
+    ...services,
+    {
+      id: 's4',
+      name: 'Toxina',
+      category: 'FACIAL_HARMONIZATION',
+      durationMinutes: 60,
+      active: true,
+      faceRegions: [
+        { key: 'testa', label: 'Testa' },
+        { key: 'nariz', label: 'Nariz' },
+      ],
+    },
+  ]
+  const withFace = { [SERVICES]: () => json({ data: { services: faceServices } }) }
+  const created = () => json({ data: { appointment: appointment({ id: 'n1', source: 'OFFSITE', status: 'CONFIRMED' }) } }, { status: 201 })
+
+  it('só procedimento com regiões ligadas mostra "Regiões (opcional)", logo depois do procedimento', async () => {
+    renderPage({ routes: withFace })
+    await ready()
+
+    fireEvent.change(screen.getByLabelText('Procedimento'), { target: { value: 's1' } })
+    expect(screen.queryByRole('group', { name: /Regiões/ })).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Procedimento'), { target: { value: 's4' } })
+    const group = screen.getByRole('group', { name: /^Regiões\s*\(opcional\)/ })
+
+    expect(within(group).getAllByRole('checkbox').map((box) => box.closest('label').textContent)).toEqual(['Testa', 'Nariz'])
+  })
+
+  it('envia as regiões marcadas (só as chaves) e nada quando nenhuma é marcada', async () => {
+    const { api } = renderPage({ routes: { ...withFace, [CREATE]: () => created() } })
+    await ready()
+    fill({ service: 's4' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Nariz' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Testa' }))
+    fireEvent.click(submitButton('Registrar consulta'))
+
+    await waitFor(() => expect(api.callsTo(CREATE)).toHaveLength(1))
+    expect(JSON.parse(api.callsTo(CREATE)[0][1].body).faceRegions).toEqual(['testa', 'nariz'])
+  })
+
+  it('sem nenhuma região marcada o corpo não leva faceRegions (vazio é vazio)', async () => {
+    const { api } = renderPage({ routes: { ...withFace, [CREATE]: () => created() } })
+    await ready()
+    fill({ service: 's4' })
+    fireEvent.click(submitButton('Registrar consulta'))
+
+    await waitFor(() => expect(api.callsTo(CREATE)).toHaveLength(1))
+    expect(JSON.parse(api.callsTo(CREATE)[0][1].body)).not.toHaveProperty('faceRegions')
+  })
+
+  it('as regiões de um procedimento trocado não viajam', async () => {
+    const { api } = renderPage({ routes: { ...withFace, [CREATE]: () => created() } })
+    await ready()
+    fill({ service: 's4' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Testa' }))
+    fireEvent.change(screen.getByLabelText('Procedimento'), { target: { value: 's1' } })
+    fireEvent.click(submitButton('Registrar consulta'))
+
+    await waitFor(() => expect(api.callsTo(CREATE)).toHaveLength(1))
+    expect(JSON.parse(api.callsTo(CREATE)[0][1].body)).not.toHaveProperty('faceRegions')
+  })
+
+  it('409 FACE_REGIONS_CHANGED: avisa, recarrega os procedimentos e limpa a escolha', async () => {
+    const { api } = renderPage({ routes: { ...withFace, [CREATE]: () => apiError(409, 'FACE_REGIONS_CHANGED') } })
+    await ready()
+    fill({ service: 's4' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Testa' }))
+    fireEvent.click(submitButton('Registrar consulta'))
+
+    expect(await screen.findByText('As regiões deste procedimento mudaram. Confira a lista e escolha de novo.')).toBeTruthy()
+    await waitFor(() => expect(api.callsTo(SERVICES)).toHaveLength(2))
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Testa' }).checked).toBe(false))
+  })
+})

@@ -4,6 +4,19 @@ import { appContent } from '../../content/app.js'
 import { Button } from '../Button/Button.jsx'
 import './Sheet.css'
 
+// Num grupo de rádios (mesmo `name`, no mesmo formulário ou documento), a opção marcada; fora dele, o próprio campo.
+function initialFocusOf(field) {
+  if (field?.type !== 'radio' || !field.name) {
+    return field
+  }
+
+  const group = [...field.getRootNode().querySelectorAll('input[type="radio"]')].filter(
+    (radio) => radio.name === field.name && radio.form === field.form,
+  )
+
+  return group.find((radio) => radio.checked) ?? field
+}
+
 /**
  * Folha (docs/design-painel-administrativo.md, 6.10): <dialog> modal que sobe de baixo no
  * celular e entra pela direita a partir de `lg`. O navegador prende o foco, fecha com Esc e
@@ -25,11 +38,13 @@ export function Sheet({ title, onClose, focusFirstField = false, children }) {
       dialog.showModal()
     }
 
-    // Detalhe: o foco vai ao título. Formulário: ao primeiro campo.
+    // Detalhe: o foco vai ao título. Formulário: ao primeiro campo; se for um grupo de opções (radio),
+    // à opção marcada (ou à primeira, se nenhuma estiver marcada): foco numa opção não marcada
+    // seria lido como "não marcado" e a seta do teclado já trocaria o valor.
     const firstField = focusFirst.current
       ? dialog.querySelector('.sheet__body input, .sheet__body select, .sheet__body textarea')
       : null
-    ;(firstField ?? headingRef.current).focus()
+    ;(initialFocusOf(firstField) ?? headingRef.current).focus()
 
     // Clique no fundo escurecido (o próprio <dialog>, fora do conteúdo) fecha a folha. O ouvinte
     // fica aqui, e não no JSX: o fundo não é um controle, e o teclado já fecha com Esc e "Fechar".

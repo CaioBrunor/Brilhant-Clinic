@@ -37,6 +37,21 @@ export const routeConfig = [
       {
         Component: RequireStaff,
         children: [
+          // As folhas de impressão ficam FORA da casca do painel (sem trilho, dock nem barra de topo):
+          // a tela mostra o que sai no papel.
+          {
+            element: <RequirePermission permission="anamnesis.view" />,
+            children: [
+              {
+                path: `${routes.anamnesis}/modelos/:id/imprimir`,
+                ...page(() => import('../pages/Anamnesis/TemplatePrintPage.jsx'), 'TemplatePrintPage'),
+              },
+              {
+                path: `${routes.anamnesis}/ficha/:id/imprimir`,
+                ...page(() => import('../pages/Anamnesis/RecordPrintPage.jsx'), 'RecordPrintPage'),
+              },
+            ],
+          },
           {
             Component: AdminLayout,
             HydrateFallback: AdminLayout,
@@ -63,6 +78,36 @@ export const routeConfig = [
               guarded('finance.view', routes.sales, page(() => import('../pages/Sales/SalesPage.jsx'), 'SalesPage')),
               guarded('finance.view', routes.finance, page(() => import('../pages/Finance/FinancePage.jsx'), 'FinancePage')),
               guarded('staff.manage', routes.team, page(() => import('../pages/Team/TeamPage.jsx'), 'TeamPage')),
+              guarded(
+                'anamnesis.templates',
+                routes.anamnesis,
+                page(() => import('../pages/Anamnesis/AnamnesisPage.jsx'), 'AnamnesisPage'),
+              ),
+              guarded(
+                'anamnesis.templates',
+                `${routes.anamnesis}/modelos/novo`,
+                page(() => import('../pages/Anamnesis/TemplateEditorPage.jsx'), 'TemplateEditorPage'),
+              ),
+              guarded(
+                'anamnesis.templates',
+                `${routes.anamnesis}/modelos/:id`,
+                page(() => import('../pages/Anamnesis/TemplateEditorPage.jsx'), 'TemplateEditorPage'),
+              ),
+              guarded(
+                'anamnesis.fill',
+                `${routes.anamnesis}/ficha/nova`,
+                page(() => import('../pages/Anamnesis/FillPage.jsx'), 'FillPage'),
+              ),
+              guarded(
+                'anamnesis.fill',
+                `${routes.anamnesis}/ficha/:id/editar`,
+                page(() => import('../pages/Anamnesis/EditRecordPage.jsx'), 'EditRecordPage'),
+              ),
+              guarded(
+                'anamnesis.view',
+                `${routes.anamnesis}/ficha/:id`,
+                page(() => import('../pages/Anamnesis/ViewPage.jsx'), 'ViewPage'),
+              ),
               guarded(
                 'settings.manage',
                 routes.settings,

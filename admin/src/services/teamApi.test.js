@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { disableStaff, fetchStaff, inviteStaff, resetAccess } from './teamApi.js'
+import { disableStaff, fetchPermissions, fetchStaff, inviteStaff, resetAccess, savePermissions } from './teamApi.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -45,6 +45,7 @@ describe('fetchStaff', () => {
       'id',
       'lastLoginAt',
       'name',
+      'permissions',
       'photoVersion',
       'role',
       'status',
@@ -145,5 +146,55 @@ describe('resetAccess e disableStaff', () => {
     await disableStaff('a/b', { reauthCode: '123456' })
 
     expect(mock.mock.calls[0][0]).toBe('/api/admin/staff/a%2Fb/disable')
+  })
+})
+
+describe('permissões por pessoa', () => {
+  it('cada pessoa traz a lista de liberações: null na proprietária, a lista na recepção', async () => {
+    stubFetch({
+      staff: [
+        staff({ id: 's1', role: 'OWNER', permissions: null }),
+        staff({ permissions: ['blocks.manage', 'stock.manage'] }),
+        staff({ id: 's3' }),
+      ],
+    })
+
+    const [owner, reception, legacy] = await fetchStaff()
+
+    expect(owner.permissions).toBeNull()
+    expect(reception.permissions).toEqual(['blocks.manage', 'stock.manage'])
+    expect(legacy.permissions).toBeNull()
+  })
+
+  it('uma lista que não é de textos é resposta inesperada', async () => {
+    stubFetch({ staff: [staff({ permissions: [1, 2] })] })
+
+    await expect(fetchStaff()).rejects.toMatchObject({ code: 'UNEXPECTED_ERROR' })
+  })
+
+  it('fetchPermissions lê o estado de agora da pessoa', async () => {
+    const mock = stubFetch({ staffId: 's2', permissions: ['stock.manage'] })
+
+    const result = await fetchPermissions('s2')
+
+    expect(mock.mock.calls[0][0]).toBe('/api/admin/staff/s2/permissions')
+    expect(result).toEqual(['stock.manage'])
+  })
+
+  it('fetchPermissions: resposta sem a lista é inesperada', async () => {
+    stubFetch({ staffId: 's2' })
+
+    await expect(fetchPermissions('s2')).rejects.toMatchObject({ code: 'UNEXPECTED_ERROR' })
+  })
+
+  it('savePermissions envia o conjunto inteiro e o código, por PUT, e devolve a pessoa', async () => {
+    const mock = stubFetch({ staff: staff({ permissions: ['anamnesis.view'] }) })
+
+    const result = await savePermissions('s2', { permissions: ['anamnesis.view'], reauthCode: '123456' })
+
+    expect(mock.mock.calls[0][0]).toBe('/api/admin/staff/s2/permissions')
+    expect(mock.mock.calls[0][1].method).toBe('PUT')
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({ permissions: ['anamnesis.view'], reauthCode: '123456' })
+    expect(result.staff.permissions).toEqual(['anamnesis.view'])
   })
 })

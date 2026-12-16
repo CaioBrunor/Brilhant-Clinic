@@ -11,6 +11,8 @@ const content = salesContent.byCategory
 const TABLE_COLUMNS = [
   { label: content.nameColumn },
   { label: content.marketingColumn },
+  { label: content.fixedColumn, numeric: true },
+  { label: content.variableColumn, numeric: true },
   { label: content.countColumn, numeric: true },
   { label: content.valueColumn, numeric: true },
 ]
@@ -49,7 +51,13 @@ export function CategoryExpenseChart({ dashboard }) {
         rows={categories.map((row) => ({
           key: row.id,
           header: row.name,
-          cells: [row.marketing ? salesContent.yes : salesContent.no, row.count, formatMoney(row.valueCents)],
+          cells: [
+            row.marketing ? salesContent.yes : salesContent.no,
+            formatMoney(row.fixedCents),
+            formatMoney(row.variableCents),
+            row.count,
+            formatMoney(row.valueCents),
+          ],
         }))}
       />
     </ChartCard>

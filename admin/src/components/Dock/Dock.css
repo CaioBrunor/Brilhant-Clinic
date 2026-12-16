@@ -5,7 +5,7 @@
    * posição `sticky` e o desfoque do dock estão em glass.css e layout.css.
    */
   .dock {
-    padding: 5px;
+    padding: var(--dock-padding);
     border-radius: var(--gw-radius-dock);
     white-space: nowrap;
   }

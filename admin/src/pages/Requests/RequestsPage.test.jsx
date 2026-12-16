@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PendingCountContext } from '../../contexts/pendingCountContext.js'
 import { apiError, json, OWNER, RECEPTION, stubApi } from '../../test/api.js'
@@ -126,6 +126,58 @@ describe('Pedidos: agir', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { level: 3, name: 'Maria Silva' })).toBeNull())
     expect(screen.getByRole('heading', { level: 2, name: 'Pedidos do site (1)' })).toBeTruthy()
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it('o cartão confirmado sai da lista e o foco não fica no <body>: vai ao título da página', async () => {
+    renderRequests({
+      data: { ...empty, requested: [site('a', 'Maria Silva'), site('b', 'Joana')] },
+      routes: {
+        'POST /api/admin/appointments/a/confirm': () => json({ data: { appointment: appointment({ id: 'a', status: 'CONFIRMED', allowedActions: [] }) } }),
+      },
+    })
+    await screen.findByText('Maria Silva')
+    const confirm = within(screen.getAllByRole('article')[0]).getByRole('button', { name: 'Confirmar' })
+    confirm.focus()
+
+    fireEvent.click(confirm)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar pedido' }))
+
+    await waitFor(() => expect(confirm.isConnected).toBe(false))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Pedidos' })))
+  })
+
+  it('409: a lista recarregada continua na tela (aria-busy) e, se o cartão saiu, o foco vai ao título', async () => {
+    let release
+    let calls = 0
+    renderRequests({
+      data: { ...empty, requested: [site('a', 'Maria Silva')] },
+      routes: {
+        [PENDING]: () => {
+          calls += 1
+          return calls === 1
+            ? json({ data: { ...empty, requested: [site('a', 'Maria Silva')] } })
+            : new Promise((resolve) => (release = () => resolve(json({ data: empty }))))
+        },
+        'POST /api/admin/appointments/a/confirm': () => apiError(409, 'INVALID_TRANSITION'),
+      },
+    })
+    await screen.findByText('Maria Silva')
+    const confirm = screen.getByRole('button', { name: 'Confirmar' })
+    confirm.focus()
+
+    fireEvent.click(confirm)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar pedido' }))
+
+    await waitFor(() => expect(calls).toBe(2))
+    // Recarregando: o cartão e o botão seguem no documento e a região avisa que está ocupada.
+    expect(confirm.isConnected).toBe(true)
+    expect(document.querySelector('.requests-page [aria-busy="true"]')).not.toBeNull()
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0)
+
+    await act(async () => release())
+
+    expect(await screen.findByText('Nenhum pedido novo do site.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Pedidos' })))
   })
 
   it('recusar pede confirmação, com "Voltar" como opção principal', async () => {
@@ -262,3 +314,37 @@ describe('Pedidos: grade de cartões', () => {
     expect(within(list).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
   })
 })
+
+describe('Pedidos: produtos que acabaram com a consulta (stockAlerts)', () => {
+  const COMPLETE = 'POST /api/admin/appointments/d/complete'
+  const alert = { itemId: 'i1', name: 'Ácido hialurônico', unit: 'frasco', quantity: 0, shortfall: 0 }
+
+  async function markAttended(alerts) {
+    const result = renderRequests({
+      staff: RECEPTION,
+      data: { ...empty, awaitingOutcome: [finished('d', 'Lia')] },
+      routes: {
+        [COMPLETE]: () => json({ data: { appointment: { ...finished('d', 'Lia'), status: 'COMPLETED', allowedActions: [] }, ...(alerts && { stockAlerts: alerts }) } }),
+      },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Compareceu' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Compareceu/ }))
+
+    return result
+  }
+
+  it('com alerta, o aviso de sucesso fica e o aviso de estoque entra abaixo dele, na página', async () => {
+    await markAttended([alert])
+
+    expect(await screen.findByText('Ácido hialurônico acabou com esta consulta.')).toBeTruthy()
+    expect(screen.getByText('Confira o estoque e use “Repor” quando chegar mais.')).toBeTruthy()
+  })
+
+  it('sem alerta, nada muda', async () => {
+    await markAttended(null)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    expect(screen.queryByText(/acabou/)).toBeNull()
+  })
+})
+

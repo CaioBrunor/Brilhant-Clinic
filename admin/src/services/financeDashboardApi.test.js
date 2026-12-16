@@ -17,11 +17,11 @@ function stubFetch(body, status = 200) {
 const dashboard = (overrides = {}) => ({
   month: '2026-11',
   throughDate: '2026-11-29',
-  totals: { revenueCents: 1000, expenseCents: 400, profitCents: 600 },
+  totals: { revenueCents: 1000, expenseCents: 400, profitCents: 600, fixedExpenseCents: 0, variableExpenseCents: 400 },
   daily: [{ date: '2026-11-01', revenueCents: 1000, expenseCents: 400 }],
   revenueByService: [{ serviceId: 's1', name: 'Botox', revenueCents: 1000, count: 1 }],
   otherRevenue: { revenueCents: 0, count: 0 },
-  expenseByCategory: [{ category: null, marketing: false, expenseCents: 400, count: 1 }],
+  expenseByCategory: [{ category: null, marketing: false, expenseCents: 400, fixedExpenseCents: 0, variableExpenseCents: 400, count: 1 }],
   months: [
     { month: '2026-10', revenueCents: 0, expenseCents: 0, profitCents: 0 },
     { month: '2026-11', revenueCents: 1000, expenseCents: 400, profitCents: 600 },
@@ -44,7 +44,7 @@ describe('fetchFinanceDashboard', () => {
   })
 
   it('não repassa campo que o painel não conhece', async () => {
-    stubFetch({ data: dashboard({ secret: 'x', totals: { revenueCents: 1000, expenseCents: 400, profitCents: 600, other: 1 } }) })
+    stubFetch({ data: dashboard({ secret: 'x', totals: { revenueCents: 1000, expenseCents: 400, profitCents: 600, fixedExpenseCents: 0, variableExpenseCents: 400, other: 1 } }) })
 
     const result = await fetchFinanceDashboard({ month: '2026-11' })
 
@@ -56,8 +56,8 @@ describe('fetchFinanceDashboard', () => {
     stubFetch({
       data: dashboard({
         expenseByCategory: [
-          { category: '', marketing: 'sim', expenseCents: 400, count: 1 },
-          { category: 'Instagram', marketing: true, expenseCents: 100, count: 1 },
+          { category: '', marketing: 'sim', expenseCents: 400, fixedExpenseCents: 0, variableExpenseCents: 400, count: 1 },
+          { category: 'Instagram', marketing: true, expenseCents: 100, fixedExpenseCents: 0, variableExpenseCents: 100, count: 1 },
         ],
       }),
     })
@@ -65,8 +65,8 @@ describe('fetchFinanceDashboard', () => {
     const result = await fetchFinanceDashboard({ month: '2026-11' })
 
     expect(result.expenseByCategory).toEqual([
-      { category: null, marketing: false, expenseCents: 400, count: 1 },
-      { category: 'Instagram', marketing: true, expenseCents: 100, count: 1 },
+      { category: null, marketing: false, expenseCents: 400, fixedExpenseCents: 0, variableExpenseCents: 400, count: 1 },
+      { category: 'Instagram', marketing: true, expenseCents: 100, fixedExpenseCents: 0, variableExpenseCents: 100, count: 1 },
     ])
   })
 

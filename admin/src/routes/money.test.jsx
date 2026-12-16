@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { StaffAuthProvider } from '../contexts/StaffAuthContext.jsx'
 import { appointment, block, NOW, stubDialog, stubViewport, unstubDialog } from '../test/agenda.jsx'
 import { apiError, json, OWNER, RECEPTION, sessionFor, stubApi } from '../test/api.js'
+import { stockItem } from '../test/stock.js'
 import { routeConfig } from './routeConfig.jsx'
 
 vi.mock('../utils/navigation.js', async (importOriginal) => ({
@@ -93,7 +94,8 @@ function renderAsReception(path, { desktop = true, routes = {} } = {}) {
     'GET /api/admin/professionals': () => json({ data: { professionals: [{ id: 'p1', name: 'Brunna Emanuelly' }] } }),
     'GET /api/admin/indicators': () => json(taintedIndicators()),
     'GET /api/admin/stock/items': () =>
-      json({ data: { items: [{ id: 'i1', name: 'Toxina', active: true, status: 'NO_RECORD', lastEvent: null, priceCents: CANARY }] } }),
+      // Valor do produto que a recepção NUNCA deve ver (a API não o manda; a tela também não o mostra se vier).
+      json({ data: { items: [stockItem({ id: 'i1', name: 'Toxina', unit: 'ampola', quantity: 7, unitPriceCents: CANARY, priceCents: CANARY })] } }),
     ...routes,
   })
   const router = createMemoryRouter(routeConfig, { initialEntries: [path] })
@@ -192,6 +194,19 @@ describe('recepção: nenhuma tela mostra dinheiro, mesmo com a resposta trazend
     // Espera a tela terminar de carregar os dados antes de olhar o texto.
     await waitFor(() => expect(document.querySelector('.skeleton')).toBeNull())
     await waitFor(() => expect(api.fetchMock.mock.calls.length).toBeGreaterThan(1))
+    expectNoMoney(api)
+  })
+
+  it('Estoque: a recepção vê o produto e a quantidade, e nada de valor, nem no cartão, nem no resumo, nem nas folhas', async () => {
+    const { api } = renderAsReception('/estoque')
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Toxina' })).toBeTruthy()
+    expect(document.querySelector('.stock-row__quantity').textContent).toBe('7 ampolas')
+    expectNoMoney(api)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar produto' }))
+    expect(await screen.findByRole('dialog', { name: 'Adicionar produto' })).toBeTruthy()
+    expect(screen.queryByLabelText('Valor de cada unidade')).toBeNull()
     expectNoMoney(api)
   })
 

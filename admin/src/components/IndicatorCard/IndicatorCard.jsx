@@ -9,7 +9,9 @@ const VISIBLE_ROWS = 3
 
 /**
  * Cartão de indicador (docs/design-painel-administrativo.md, 6.11): título, número grande, frase,
- * aviso opcional (ou um complemento neutro), filete e o valor do mês anterior, sempre nessa ordem. Sem gráfico, sem seta e sem
+ * aviso opcional (ou um complemento neutro), filete e o valor do mês anterior, sempre nessa ordem. `breakdown`
+ * (opcional, docs/design-painel-administrativo.md, 19.3): duas linhas curtas entre a frase e o resto, cada uma com
+ * uma marca de forma diferente (quadrado cheio ou hachurado) e o nome por escrito: a cor nunca é o canal. Sem gráfico, sem seta e sem
  * cor de "bom" ou "ruim". Número sem base aparece como "—" e o leitor de tela lê "Sem dado". Uma
  * lista de mais de 3 linhas mostra 3 e um botão "Mostrar todos (N)".
  */
@@ -38,6 +40,20 @@ export function IndicatorCard({ card }) {
       </p>
 
       <p className="indicator-card__phrase">{card.phrase}</p>
+
+      {card.breakdown && (
+        <dl className="indicator-card__breakdown">
+          {card.breakdown.map((row) => (
+            <div key={row.id} className="indicator-card__breakdown-row">
+              <dt>
+                <span className="indicator-card__marker" data-marker={row.marker} aria-hidden="true" />
+                {row.label}
+              </dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {card.note && (
         <p className="indicator-card__note">

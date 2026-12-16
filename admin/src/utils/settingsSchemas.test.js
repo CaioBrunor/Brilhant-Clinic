@@ -79,3 +79,70 @@ describe('buildServiceChanges', () => {
     expect(buildServiceChanges(values({ price: '450' }), service)).toEqual({})
   })
 })
+
+describe('por região do rosto', () => {
+  const regions = (enabled, price = '') =>
+    Object.fromEntries(
+      ['testa', 'glabela', 'nariz'].map((key) => [key, { enabled: enabled.includes(key), price: key === 'nariz' ? price : '' }]),
+    )
+  const base = { duration: '60', price: 'lixo', active: true, perRegion: true }
+  const on = (enabled, price) => serviceSchema.safeParse({ ...base, regions: regions(enabled, price) })
+
+  it('ligado e sem nenhuma região ligada, o erro vai no interruptor', () => {
+    const result = on([])
+
+    expect(result.success).toBe(false)
+    expect(result.error.issues[0].path).toEqual(['perRegion'])
+    expect(result.error.issues[0].message).toBe('Ligue pelo menos uma região ou desligue o preço por região.')
+  })
+
+  it('o preço único é ignorado (nem validado) e o preço da região vazio vale', () => {
+    expect(on(['testa']).success).toBe(true)
+  })
+
+  it('valida o preço só das regiões ligadas, com o erro na própria região', () => {
+    const result = on(['nariz'], 'abc')
+
+    expect(result.error.issues[0].path).toEqual(['regions', 'nariz', 'price'])
+    expect(result.error.issues[0].message).toBe('Informe um valor, como 150,00.')
+    expect(on(['testa'], 'abc').success).toBe(true)
+    expect(on(['nariz'], '0').success).toBe(false)
+  })
+
+  const plainService = { ...{ durationMinutes: 60, priceCents: 45000, active: true }, faceRegions: [] }
+  const regionValues = (enabled, price = '') => ({ duration: '60', price: '450,00', active: true, perRegion: true, regions: regions(enabled, price) })
+
+  it('ligar o interruptor manda as regiões e priceCents nulo no mesmo PATCH', () => {
+    expect(buildServiceChanges(regionValues(['testa', 'nariz'], '1.200,00'), plainService)).toEqual({
+      faceRegions: [
+        { key: 'testa', priceCents: null },
+        { key: 'nariz', priceCents: 120000 },
+      ],
+      priceCents: null,
+    })
+  })
+
+  it('sem mudança nas regiões, nada é enviado; só a duração muda', () => {
+    const service = {
+      durationMinutes: 60,
+      priceCents: null,
+      active: true,
+      faceRegions: [
+        { key: 'testa', enabled: true, priceCents: null },
+        { key: 'nariz', enabled: true, priceCents: 120000 },
+      ],
+    }
+
+    expect(buildServiceChanges(regionValues(['testa', 'nariz'], '1.200,00'), service)).toEqual({})
+    expect(buildServiceChanges({ ...regionValues(['testa', 'nariz'], '1.200,00'), duration: '90' }, service)).toEqual({ durationMinutes: 90 })
+  })
+
+  it('desligar o interruptor manda faceRegions vazio e o preço único digitado', () => {
+    const service = { ...plainService, priceCents: null, faceRegions: [{ key: 'testa', enabled: true, priceCents: null }] }
+
+    expect(buildServiceChanges({ ...regionValues([]), perRegion: false, price: '300' }, service)).toEqual({
+      faceRegions: [],
+      priceCents: 30000,
+    })
+  })
+})

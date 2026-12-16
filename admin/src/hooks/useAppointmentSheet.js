@@ -73,7 +73,8 @@ export function useAppointmentSheet({ role, initialId = null, initialNotice = nu
   const onDone = useCallback(
     (appointment, action) => {
       const text = resolveAction(action, role).done(appointment.patient.name)
-      setSheet({ status: 'ready', appointment, notice: { tone: 'success', text } })
+      // `stockAlerts`: os produtos que acabaram com a consulta (só quando a ação a concluiu).
+      setSheet({ status: 'ready', appointment, notice: { tone: 'success', text, stockAlerts: appointment.stockAlerts } })
       onChanged?.()
     },
     [role, onChanged],

@@ -1,0 +1,48 @@
+@layer components {
+  /* A receita "linha" do vidro (design 0.5, 3): a mesma cor do painel, só a luz de borda, sem sombra. */
+  .template-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--gw-radius-row);
+    background-color: color-mix(in srgb, var(--gw-panel) var(--gw-panel-mix), transparent);
+    background-image: var(--gw-panel-sheen);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gw-highlight) calc(var(--gw-edge) * 75%), transparent);
+  }
+
+  .template-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .template-card__title {
+    flex: 1 1 8rem;
+    min-width: 0;
+    font-size: var(--gw-text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .template-card__states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .template-card__meta {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .template-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}

@@ -26,7 +26,7 @@ export function dashboardData(overrides = {}) {
   return {
     month: '2026-11',
     throughDate: '2026-11-29',
-    totals: { revenueCents: 920000, expenseCents: 310000, profitCents: 610000 },
+    totals: { revenueCents: 920000, expenseCents: 310000, profitCents: 610000, fixedExpenseCents: 120000, variableExpenseCents: 190000 },
     daily: monthDaily('2026-11', 29),
     revenueByService: [
       { serviceId: 's2', name: 'Botox', revenueCents: 100000, count: 1 },
@@ -35,9 +35,9 @@ export function dashboardData(overrides = {}) {
     ],
     otherRevenue: { revenueCents: 120000, count: 2 },
     expenseByCategory: [
-      { category: 'Material', marketing: false, expenseCents: 100000, count: 2 },
-      { category: 'Instagram', marketing: true, expenseCents: 160000, count: 1 },
-      { category: null, marketing: false, expenseCents: 50000, count: 1 },
+      { category: 'Material', marketing: false, expenseCents: 100000, fixedExpenseCents: 0, variableExpenseCents: 100000, count: 2 },
+      { category: 'Instagram', marketing: true, expenseCents: 160000, fixedExpenseCents: 120000, variableExpenseCents: 40000, count: 1 },
+      { category: null, marketing: false, expenseCents: 50000, fixedExpenseCents: 0, variableExpenseCents: 50000, count: 1 },
     ],
     months: [
       monthTotal('2026-06', 0, 0),
@@ -55,7 +55,7 @@ export function dashboardData(overrides = {}) {
 /** O mesmo mês sem nenhum lançamento, nos seis meses. */
 export function emptyDashboardData(overrides = {}) {
   return dashboardData({
-    totals: { revenueCents: 0, expenseCents: 0, profitCents: 0 },
+    totals: { revenueCents: 0, expenseCents: 0, profitCents: 0, fixedExpenseCents: 0, variableExpenseCents: 0 },
     daily: monthDaily('2026-11', 29, {}),
     revenueByService: [],
     otherRevenue: { revenueCents: 0, count: 0 },

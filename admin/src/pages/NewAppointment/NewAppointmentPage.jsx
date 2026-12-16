@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/Button/Button.jsx'
 import { CheckboxField } from '../../components/CheckboxField/CheckboxField.jsx'
 import { DayAgendaCard } from '../../components/DayAgendaCard/DayAgendaCard.jsx'
 import { Notice } from '../../components/Notice/Notice.jsx'
+import { OptionListField } from '../../components/OptionListField/OptionListField.jsx'
 import { PageHeading } from '../../components/PageHeading/PageHeading.jsx'
 import { SelectField } from '../../components/SelectField/SelectField.jsx'
 import { Skeleton } from '../../components/Skeleton/Skeleton.jsx'
@@ -19,7 +20,14 @@ import { useApiResource } from '../../hooks/useApiResource.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { createAppointment, fetchProfessionals, fetchServices } from '../../services/appointmentsApi.js'
 import { offsiteWindow } from '../../utils/agendaWindow.js'
-import { applyFieldErrors, describeRateLimit, hasOwnMessage, isForbidden } from '../../utils/apiErrors.js'
+import {
+  applyFieldErrors,
+  describeConflict,
+  describeLoadFailure,
+  describeRateLimit,
+  hasOwnMessage,
+  isForbidden,
+} from '../../utils/apiErrors.js'
 import { todayInClinic } from '../../utils/clinicDate.js'
 import { isRealDay } from '../../utils/dayParam.js'
 import { phoneMask, withMask } from '../../utils/inputMask.js'
@@ -32,6 +40,10 @@ const FIELDS = ['guestName', 'guestPhone', 'serviceId', 'date']
 const FIELD_ALIASES = { time: 'hour' }
 
 function describeFailure(error) {
+  if (error.code === 'FACE_REGIONS_CHANGED') {
+    return describeConflict(error)
+  }
+
   if (error.code === 'SLOT_UNAVAILABLE') {
     return content.errors.slotUnavailable
   }
@@ -101,6 +113,7 @@ export function NewAppointmentPage() {
     register,
     handleSubmit,
     setError,
+    setValue,
     control,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -109,6 +122,7 @@ export function NewAppointmentPage() {
       guestName: '',
       guestPhone: '',
       serviceId: '',
+      faceRegions: [],
       date: today,
       hour: '',
       minute: '',
@@ -116,13 +130,21 @@ export function NewAppointmentPage() {
     },
   })
   const date = useWatch({ control, name: 'date' })
+  const serviceId = useWatch({ control, name: 'serviceId' })
+  // As regiões do procedimento escolhido (só as ligadas pela proprietária); sem regiões, o campo nem aparece.
+  const regionOptions = (catalog.data?.services.find((service) => service.id === serviceId)?.faceRegions ?? []).map(({ key, label }) => ({
+    value: key,
+    label,
+  }))
   const dayToShow = isRealDay(date) && date >= window.min && date <= window.max ? date : null
 
   async function onSubmit(values) {
     setFormError(null)
 
     try {
-      const created = await createAppointment(buildAppointmentBody(values, catalog.data.professional.id, role))
+      // Só as regiões do procedimento escolhido valem (as de um procedimento trocado ficam para trás).
+      const faceRegions = values.faceRegions.filter((key) => regionOptions.some((option) => option.value === key))
+      const created = await createAppointment(buildAppointmentBody({ ...values, faceRegions }, catalog.data.professional.id, role))
       navigate(`${routes.agenda}?dia=${values.date}&consulta=${created.id}`, {
         state: { notice: created.status === 'PENDING_APPROVAL' ? 'sent' : 'created' },
       })
@@ -144,6 +166,12 @@ export function NewAppointmentPage() {
       if (error.code === 'SLOT_UNAVAILABLE') {
         setDayReload((count) => count + 1)
       }
+
+      // As regiões do procedimento mudaram: recarrega o catálogo e limpa a escolha, que pode já não valer.
+      if (error.code === 'FACE_REGIONS_CHANGED') {
+        setValue('faceRegions', [])
+        catalog.reload()
+      }
     }
   }
 
@@ -157,7 +185,7 @@ export function NewAppointmentPage() {
         <div className="new-appointment-page__form">
           {(catalog.status === 'error' || (catalog.status === 'ready' && !catalogReady)) && (
             <div className="new-appointment-page__catalog-error">
-              <Notice tone="error">{content.catalogFailed}</Notice>
+              <Notice tone="error">{describeLoadFailure(catalog.error, content.catalogFailed)}</Notice>
               <Button onClick={catalog.reload}>{content.retry}</Button>
             </div>
           )}
@@ -205,6 +233,23 @@ export function NewAppointmentPage() {
                       </optgroup>
                     ))}
                   </SelectField>
+                  {regionOptions.length > 0 && (
+                    <Controller
+                      control={control}
+                      name="faceRegions"
+                      render={({ field }) => (
+                        <OptionListField
+                          legend={content.fields.regions}
+                          name="faceRegions"
+                          options={regionOptions}
+                          multiple
+                          optional
+                          value={field.value.filter((key) => regionOptions.some((option) => option.value === key))}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  )}
                   <TextField
                     label={content.fields.professional}
                     hint={content.fields.professionalHint}

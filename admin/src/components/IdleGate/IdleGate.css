@@ -1,0 +1,9 @@
+@layer components {
+  .idle-gate__warning,
+  .idle-gate__closed {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    margin-block-end: var(--space-4);
+  }
+}

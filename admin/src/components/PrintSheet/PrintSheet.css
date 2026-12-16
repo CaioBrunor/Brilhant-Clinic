@@ -1,0 +1,55 @@
+@layer components {
+  .print-sheet {
+    display: grid;
+    gap: var(--space-4);
+    min-block-size: 100svh;
+    padding: var(--space-4);
+  }
+
+  .print-sheet__toolbar {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: min(210mm, 100%);
+    margin-inline: auto;
+  }
+
+  .print-sheet__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .print-sheet__hint {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--gw-text-md);
+  }
+
+  .print-sheet__warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: none;
+    font-size: var(--gw-text-md);
+  }
+
+  .print-sheet__warning-icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-block-start: 1px;
+  }
+
+  @media print {
+    .print-sheet {
+      display: block;
+      min-block-size: 0;
+      padding: 0;
+    }
+
+    .print-sheet__toolbar {
+      display: none;
+    }
+  }
+}

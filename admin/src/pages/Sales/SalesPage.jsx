@@ -16,6 +16,7 @@ import { salesContent } from '../../content/sales.js'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 import { fetchFinanceDashboard } from '../../services/financeApi.js'
+import { describeLoadFailure } from '../../utils/apiErrors.js'
 import { currentMonth, formatDayMonth, formatMonthTitle, isMonthKey } from '../../utils/clinicDate.js'
 import { buildTotalsCards, hasLaterEntries, isEmptyDashboard } from '../../utils/salesSummary.js'
 import './SalesPage.css'
@@ -170,7 +171,7 @@ export function SalesPage() {
 
         {sales.status === 'error' && (
           <div className="sales-page__error">
-            <Notice tone="error">{online ? content.failed : content.offline}</Notice>
+            <Notice tone="error">{online ? describeLoadFailure(sales.error, content.failed) : content.offline}</Notice>
             <Button icon={RefreshCw} disabled={!online} onClick={sales.reload}>
               {content.retry}
             </Button>

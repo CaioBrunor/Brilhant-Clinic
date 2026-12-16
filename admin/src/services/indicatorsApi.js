@@ -64,6 +64,8 @@ function readFinance(data) {
     revenueCents: isInteger,
     missingIncomeCount: isCount,
     expenseCents: isInteger,
+    fixedExpenseCents: isInteger,
+    variableExpenseCents: isInteger,
     profitCents: isInteger,
     roiCentsPerReal: isIntegerOrNull,
     marketingCents: isInteger,
