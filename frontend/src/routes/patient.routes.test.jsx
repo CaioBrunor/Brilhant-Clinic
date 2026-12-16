@@ -243,6 +243,18 @@ describe('Agendar', () => {
     await click(screen.getByRole('radio', { name: 'Botox' }))
   }
 
+  it('o texto de abertura diz que a clínica confirma o pedido, sem prometer confirmação pelo WhatsApp', async () => {
+    stubApi({})
+    await openScheduling()
+
+    expect(
+      screen.getByText(
+        'Escolha o dia, o procedimento e o horário. A clínica confirma o seu pedido; acompanhe em Minha agenda.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText(/confirm\w+ (pelo|por) WhatsApp|WhatsApp.*confirm/i)).toBeNull()
+  })
+
   it('agrupa os procedimentos só por nome e mostra a profissional com o banner e a foto', async () => {
     stubApi({})
     await openScheduling()
@@ -920,6 +932,29 @@ describe('Histórico', () => {
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
     expect(callsTo('GET', '/api/appointments')[0][0]).toBe('/api/appointments?scope=history')
     expect(callsTo('GET', '/api/appointments')[1][0]).toBe('/api/appointments?scope=history&cursor=c1')
+  })
+
+  it('"Não compareceu" e "Não confirmado pela clínica" aparecem em texto, com ícone, e sem botão de cancelar', async () => {
+    stubApi({
+      'GET /api/appointments': () =>
+        json({
+          data: {
+            appointments: [
+              appointment({ id: 'a4', status: 'NO_SHOW', canCancel: false }),
+              appointment({ id: 'a5', status: 'DECLINED', canCancel: false }),
+            ],
+            nextCursor: null,
+          },
+        }),
+    })
+    renderApp('/minha-conta/historico')
+
+    expect(await screen.findByText('Não compareceu')).toBeTruthy()
+    expect(screen.getByText('Não confirmado pela clínica')).toBeTruthy()
+    expect(document.querySelectorAll('.appointment-card__status svg.lucide-user-x')).toHaveLength(1)
+    expect(document.querySelectorAll('.appointment-card__status svg.lucide-circle-slash')).toHaveLength(1)
+    expect(screen.getAllByText('Fale com a clínica pelo WhatsApp para escolher outro horário.')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Cancelar consulta' })).toBeNull()
   })
 
   it('vazio: informa que não há consultas no histórico', async () => {

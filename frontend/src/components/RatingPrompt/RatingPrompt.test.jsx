@@ -71,6 +71,23 @@ describe('RatingPrompt: o cartão', () => {
     expect(screen.getByText('10 — Recomendaria com certeza')).toBeTruthy()
   })
 
+  it('as 11 opções são rádios nativos do mesmo grupo: o navegador move a escolha com as setas, e nada as intercepta', () => {
+    renderPrompt()
+
+    const options = within(group()).getAllByRole('radio')
+
+    // Mesmo `name` e mesmo formulário: é o que faz as setas andarem de uma opção a outra no navegador.
+    expect(new Set(options.map((option) => option.getAttribute('name'))).size).toBe(1)
+    expect(new Set(options.map((option) => option.form)).size).toBe(1)
+    expect(options.every((option) => option.tagName === 'INPUT' && option.type === 'radio')).toBe(true)
+    expect(options.every((option) => option.getAttribute('tabindex') !== '-1' && !option.disabled)).toBe(true)
+
+    // `fireEvent` devolve false quando alguém chamou preventDefault: nenhuma seta pode ser barrada.
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+      expect(fireEvent.keyDown(options[3], { key }), key).toBe(true)
+    }
+  })
+
   it('não há campo de texto livre', () => {
     renderPrompt()
 

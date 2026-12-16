@@ -152,3 +152,34 @@ describe('login obrigatório para agendar: o destino sobrevive ao desvio pelo ca
     expect(router.state.location.pathname).toBe('/minha-conta')
   })
 })
+
+describe('foco depois de entrar (QA 12.3, M-4)', () => {
+  it('Entrar -> área do paciente: o foco vai ao conteúdo principal, não fica no <body>', async () => {
+    const router = renderApp('/entrar')
+    await screen.findByRole('heading', { level: 1, name: 'Entrar' })
+    type('E-mail', 'maria@example.com')
+    type('Senha', 'uma senha bem longa')
+    const submit = screen.getByRole('button', { name: 'Entrar' })
+    submit.focus()
+
+    await click(submit)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minha agenda' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/minha-conta')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
+  })
+
+  it('Entrar com retorno (/agendar): o foco também vai ao conteúdo principal', async () => {
+    renderApp('/entrar?retorno=%2Fagendar')
+    await screen.findByRole('heading', { level: 1, name: 'Entrar' })
+    type('E-mail', 'maria@example.com')
+    type('Senha', 'uma senha bem longa')
+    const submit = screen.getByRole('button', { name: 'Entrar' })
+    submit.focus()
+
+    await click(submit)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agendar consulta' })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
+  })
+})

@@ -29,6 +29,25 @@ describe('isolamento do painel administrativo', () => {
     expect(offenders).toEqual([])
   })
 
+  describe('arquivos fora de src que o navegador recebe', () => {
+    const read = (relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+
+    it.each(['../index.html', '../public/manifest.webmanifest', '../pwa.config.js'])(
+      '%s não menciona o painel',
+      (file) => {
+        expect(read(file)).not.toMatch(
+          /\/api\/admin|localhost:5174|painel administrativo|painel\.brilhant|\/admin\b|\/painel\b/i,
+        )
+      },
+    )
+
+    it('o manifesto só tem o escopo e o início do próprio site', () => {
+      const manifest = JSON.parse(read('../public/manifest.webmanifest'))
+
+      expect([manifest.scope, manifest.start_url]).toEqual(['/', '/'])
+    })
+  })
+
   describe('proxy do site', () => {
     const routed = (pathname) =>
       Object.keys(config.server.proxy).some((key) => new RegExp(key).test(pathname))
