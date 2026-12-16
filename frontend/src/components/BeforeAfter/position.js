@@ -1,4 +1,5 @@
 // Posição do divisor em porcentagem da largura: 0 = borda esquerda, 100 = borda direita.
+// 100 mostra só o "antes" e 0 mostra só o "depois".
 export const MIN_POSITION = 0
 export const MAX_POSITION = 100
 
@@ -10,15 +11,12 @@ export function clampPosition(value) {
 }
 
 /**
- * Converte a coordenada horizontal do ponteiro em posição do divisor.
- * Retorna null enquanto a moldura não tiver largura (ainda não renderizada).
+ * Converte a coordenada horizontal do ponteiro em porcentagem da largura da moldura.
+ * Não limita o resultado: o arraste usa o excesso além das bordas para o efeito elástico.
+ * A moldura precisa ter largura (o controlador ignora o ponteiro enquanto ela não tiver).
  */
-export function positionFromPointer(clientX, { left, width }) {
-  if (width <= 0) {
-    return null
-  }
-
-  return clampPosition(((clientX - left) / width) * 100)
+export function pointerPercent(clientX, { left, width }) {
+  return ((clientX - left) / width) * 100
 }
 
 /**

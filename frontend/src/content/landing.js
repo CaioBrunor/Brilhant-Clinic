@@ -13,10 +13,19 @@
 export const aboutCopy = {
   eyebrow: 'Sobre a clínica',
   title: 'Sorriso e rosto, pensados juntos',
-  hint: 'Arraste o divisor para ver as duas imagens.',
   // Desde 2026-11-19 o comparador mostra um caso real, com autorização escrita da paciente.
-  // A legenda fica embaixo da imagem e o texto de `notice` é o do usuário (2026-11-30): manter.
-  notice: 'Caso real publicado com autorização da paciente. O resultado varia de pessoa para pessoa.',
+  // Desde 2026-12-14 (decisão do usuário) as duas linhas de instrução e aviso saíram de baixo da
+  // foto: fica o selo curto, e a frase completa do aviso é lida pelo leitor de tela, ligada ao slider.
+  seal: 'Caso real, autorizado',
+  comparison: {
+    beforeLabel: 'Antes',
+    afterLabel: 'Depois',
+    beforeAction: 'Ver o antes',
+    afterAction: 'Ver o depois',
+    slider: 'Divisor entre as fotos de antes e depois',
+    description: 'Antes e depois de um caso real, com autorização da paciente. O resultado varia de pessoa para pessoa.',
+    valueText: (before, after) => `Mostrando ${before}% antes e ${after}% depois`,
+  },
 }
 
 export const proceduresCopy = {

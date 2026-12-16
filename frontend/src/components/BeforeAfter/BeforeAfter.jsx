@@ -1,108 +1,83 @@
-import { ChevronsLeftRight } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { MAX_POSITION, MIN_POSITION, positionFromKey, positionFromPointer } from './position.js'
+import { useEffect, useId, useRef } from 'react'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
+import { createBeforeAfterController } from './beforeAfterController.js'
+import { INITIAL_POSITION } from './motion.js'
+import { MAX_POSITION, MIN_POSITION } from './position.js'
 import './BeforeAfter.css'
 
 /**
- * Comparador de antes e depois com divisor arrastável.
+ * Comparador de antes e depois com divisor arrastável na horizontal.
  *
- * - Ponteiro: arraste (ou toque) em qualquer ponto da moldura.
- * - Teclado: setas movem o divisor; Shift + seta, PageUp e PageDown movem
- *   mais; Home e End vão aos extremos.
+ * - Ponteiro: arraste (ou toque) a foto ou a escala logo abaixo dela. O fio do divisor desce da
+ *   foto e vira a agulha da escala; nada fica sobre o rosto.
+ * - Teclado: o controle é um <input type="range"> invisível. Setas movem 2%; Shift + seta, PageUp
+ *   e PageDown movem 10%; Home e End vão aos extremos.
+ * - "Antes" e "Depois" são botões: levam o divisor ao extremo correspondente.
+ * - Na primeira vez que a foto aparece, o divisor faz uma varredura curta para mostrar o gesto.
  *
- * O controle é um <input type="range"> invisível: teclado e leitores de tela
- * usam o slider nativo, enquanto o ponteiro é tratado pela moldura inteira.
- *
- * `before` e `after` recebem o conteúdo de cada lado (imagem ou ilustração).
- * O "antes" aparece à esquerda do divisor e o "depois", à direita.
+ * O movimento fica em `beforeAfterController.js`, sem re-render por quadro. O "antes" aparece à
+ * esquerda do divisor e o "depois", à direita. Todos os textos vêm de `copy` (conteúdo da página):
+ * `beforeLabel`, `afterLabel`, `beforeAction`, `afterAction`, `slider`, `description` e `valueText`.
  */
-export function BeforeAfter({
-  before,
-  after,
-  beforeLabel = 'Antes',
-  afterLabel = 'Depois',
-  initialPosition = 50,
-  children,
-}) {
-  const [position, setPosition] = useState(initialPosition)
+export function BeforeAfter({ before, after, copy }) {
+  const rootRef = useRef(null)
   const frameRef = useRef(null)
   const rangeRef = useRef(null)
-  const draggingRef = useRef(false)
+  const controllerRef = useRef(null)
+  const reducedMotion = usePrefersReducedMotion()
+  const reducedMotionRef = useRef(reducedMotion)
+  const descriptionId = useId()
 
-  const moveToPointer = (clientX) => {
-    const next = positionFromPointer(clientX, frameRef.current.getBoundingClientRect())
+  // O controlador lê a preferência a cada uso, então ela fica numa ref e não recria o controlador.
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion
+  }, [reducedMotion])
 
-    if (next !== null) {
-      setPosition(next)
+  useEffect(() => {
+    const controller = createBeforeAfterController({
+      root: rootRef.current,
+      frame: frameRef.current,
+      range: rangeRef.current,
+      isReducedMotion: () => reducedMotionRef.current,
+      valueText: copy.valueText,
+    })
+
+    controllerRef.current = controller
+
+    return () => {
+      controller.destroy()
+      controllerRef.current = null
     }
-  }
+  }, [copy.valueText])
 
-  const handlePointerDown = (event) => {
-    // Só o botão principal do mouse arrasta; toque e caneta sempre arrastam.
-    if (event.pointerType === 'mouse' && event.button !== 0) {
-      return
-    }
-
-    draggingRef.current = true
-    // Mantém o arraste mesmo que o ponteiro saia da moldura.
-    event.currentTarget.setPointerCapture(event.pointerId)
-    // Depois de arrastar, as setas do teclado continuam do mesmo ponto.
-    rangeRef.current.focus({ preventScroll: true })
-    moveToPointer(event.clientX)
-  }
-
-  const handlePointerMove = (event) => {
-    if (draggingRef.current) {
-      moveToPointer(event.clientX)
-    }
-  }
-
-  const handlePointerEnd = () => {
-    draggingRef.current = false
-  }
-
-  // Sem isto, o clique levaria o foco para a seção ao redor (e selecionaria
-  // texto ao arrastar), tirando o foco do slider.
+  // Sem isto, o clique levaria o foco para a seção ao redor (e selecionaria texto ao arrastar),
+  // tirando o foco do slider.
   const keepFocusOnRange = (event) => {
-    event.preventDefault()
-  }
-
-  // Passos iguais em todos os navegadores (o padrão do range varia).
-  const handleKeyDown = (event) => {
-    const next = positionFromKey(event.key, position, { large: event.shiftKey })
-
-    if (next !== null) {
+    if (event.target.closest('[data-grip]')) {
       event.preventDefault()
-      setPosition(next)
     }
   }
-
-  const roundedPosition = Math.round(position)
 
   return (
     <div
-      ref={frameRef}
+      ref={rootRef}
       className="before-after"
-      // A moldura só amplia a área de arraste para mouse e toque; o controle
+      // A raiz só amplia a área de arraste para mouse e toque (foto e escala); o controle
       // acessível é o <input type="range"> logo abaixo.
       role="presentation"
-      // Estilo inline justificado: a posição muda a cada movimento do
-      // ponteiro e chega ao CSS por uma variável.
-      style={{ '--before-after-position': `${position}%` }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
+      onPointerDown={(event) => controllerRef.current?.pointerDown(event)}
+      onPointerMove={(event) => controllerRef.current?.pointerMove(event)}
+      onPointerUp={(event) => controllerRef.current?.pointerUp(event)}
+      onPointerCancel={(event) => controllerRef.current?.pointerUp(event)}
+      onLostPointerCapture={(event) => controllerRef.current?.pointerUp(event)}
       onMouseDown={keepFocusOnRange}
+      onDragStart={(event) => event.preventDefault()}
     >
-      {/* Cada rótulo pertence à sua camada e some junto com ela. */}
-      <div className="before-after__layer">
-        <div className="before-after__media">{after}</div>
-        <span className="before-after__label before-after__label--after">{afterLabel}</span>
-      </div>
-      <div className="before-after__layer before-after__layer--before">
-        <div className="before-after__media">{before}</div>
-        <span className="before-after__label before-after__label--before">{beforeLabel}</span>
+      <div ref={frameRef} className="before-after__frame" data-grip>
+        <div className="before-after__after">{after}</div>
+        <div className="before-after__sheet">
+          <div className="before-after__sheet-image">{before}</div>
+        </div>
       </div>
 
       <input
@@ -112,19 +87,45 @@ export function BeforeAfter({
         min={MIN_POSITION}
         max={MAX_POSITION}
         step="1"
-        value={roundedPosition}
-        aria-label="Divisor entre antes e depois"
-        aria-valuetext={`${roundedPosition}% da imagem mostra o antes`}
-        onChange={(event) => setPosition(Number(event.target.value))}
-        onKeyDown={handleKeyDown}
+        defaultValue={INITIAL_POSITION}
+        aria-label={copy.slider}
+        aria-valuetext={copy.valueText(INITIAL_POSITION, MAX_POSITION - INITIAL_POSITION)}
+        aria-describedby={descriptionId}
+        // VoiceOver e TalkBack mudam o valor sem teclas: o evento leva a foto junto. O onChange do
+        // React cobre os eventos input e change do slider.
+        onChange={(event) => controllerRef.current?.setPosition(Number(event.target.value))}
+        onKeyDown={(event) => controllerRef.current?.keyDown(event)}
       />
-      <div className="before-after__divider" aria-hidden="true">
-        <span className="before-after__handle">
-          <ChevronsLeftRight strokeWidth={1.75} />
-        </span>
+      <p id={descriptionId} className="visually-hidden">
+        {copy.description}
+      </p>
+
+      <div className="before-after__ruler" data-grip aria-hidden="true">
+        <div className="before-after__ticks" />
+        <div className="before-after__near">
+          <div className="before-after__near-ticks" />
+        </div>
+        <div className="before-after__needle" />
       </div>
 
-      {children}
+      <div className="before-after__legend">
+        <button
+          type="button"
+          className="before-after__label before-after__label--before"
+          aria-label={copy.beforeAction}
+          onClick={() => controllerRef.current?.goTo(MAX_POSITION)}
+        >
+          <span className="before-after__word">{copy.beforeLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="before-after__label before-after__label--after"
+          aria-label={copy.afterAction}
+          onClick={() => controllerRef.current?.goTo(MIN_POSITION)}
+        >
+          <span className="before-after__word">{copy.afterLabel}</span>
+        </button>
+      </div>
     </div>
   )
 }

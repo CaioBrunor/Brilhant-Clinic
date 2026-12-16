@@ -52,6 +52,7 @@ export function About() {
 
         <figure className="about__media" {...revealProps('left')}>
           <BeforeAfter
+            copy={aboutCopy.comparison}
             before={
               <CasePhoto
                 src720={`${CASE_DIR}/antes-720.webp`}
@@ -67,10 +68,7 @@ export function About() {
               />
             }
           />
-          <figcaption className="about__caption">
-            <p className="about__caption-hint">{aboutCopy.hint}</p>
-            <p className="about__caption-note">{aboutCopy.notice}</p>
-          </figcaption>
+          <figcaption className="about__caption">{aboutCopy.seal}</figcaption>
         </figure>
       </div>
     </section>

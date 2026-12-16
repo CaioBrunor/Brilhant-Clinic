@@ -37,19 +37,23 @@ describe('LandingPage', () => {
   })
 
   // Desde 2026-11-19: caso real, com autorização escrita da paciente (CLAUDE.md, seção 2).
-  it('mostra o caso real do antes e depois, com o aviso de autorização', () => {
+  it('mostra o caso real do antes e depois, com o selo e o aviso de autorização', () => {
     renderLanding()
 
     const about = screen.getByRole('region', { name: 'Sobre a clínica' })
+    const slider = within(about).getByRole('slider', { name: 'Divisor entre as fotos de antes e depois' })
 
     expect(within(about).queryByText('Imagem demonstrativa')).toBeNull()
-    expect(within(about).getByText(/publicado com autorização da paciente/)).toBeTruthy()
-    expect(within(about).getByText(/O resultado varia de pessoa para pessoa/)).toBeTruthy()
+    expect(within(about).getByText('Caso real, autorizado')).toBeTruthy()
+    expect(document.getElementById(slider.getAttribute('aria-describedby')).textContent).toBe(
+      'Antes e depois de um caso real, com autorização da paciente. O resultado varia de pessoa para pessoa.',
+    )
     expect(within(about).getByRole('img', { name: /^Antes:/ }).getAttribute('src')).toMatch(/antes-1320/)
     expect(within(about).getByRole('img', { name: /^Depois:/ }).getAttribute('src')).toMatch(/depois-1320/)
   })
 
-  // 2026-11-30: no celular a ordem é título e texto, depois o comparador e, colada nele, a legenda.
+  // 2026-11-30: no celular a ordem é título e texto, depois o comparador e, colada nele, a legenda
+  // (desde 2026-12-14, só o selo curto).
   describe('ordem e legenda do comparador', () => {
     const aboutSection = () => screen.getByRole('region', { name: 'Sobre a clínica' })
 
@@ -64,17 +68,13 @@ describe('LandingPage', () => {
       expect(within(figure).getByRole('slider')).toBeTruthy()
     })
 
-    it('a legenda fica dentro da figura do comparador, com a instrução e o aviso', () => {
+    it('a legenda é o selo curto, dentro da figura do comparador', () => {
       renderLanding()
       const figure = within(aboutSection()).getByRole('figure')
       const caption = figure.querySelector('figcaption')
 
-      expect(caption.querySelector('.about__caption-hint').textContent).toBe(
-        'Arraste o divisor para ver as duas imagens.',
-      )
-      expect(caption.querySelector('.about__caption-note').textContent).toBe(
-        'Caso real publicado com autorização da paciente. O resultado varia de pessoa para pessoa.',
-      )
+      expect(caption.textContent).toBe('Caso real, autorizado')
+      expect(figure.querySelectorAll('figcaption')).toHaveLength(1)
     })
 
     it('o texto de apresentação não leva mais a instrução nem o aviso', () => {

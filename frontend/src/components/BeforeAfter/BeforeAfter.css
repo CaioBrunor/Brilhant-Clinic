@@ -1,115 +1,260 @@
 @layer components {
   .before-after {
-    --before-after-position: 50%;
+    /* Escritas pelo controlador a cada quadro (px); ver beforeAfterController.js. */
+    --before-after-sheet: 0px;
+    --before-after-image: 0px;
+    --before-after-needle: 0px;
+    --before-after-width: 0px;
+    --before-after-tick: color-mix(in srgb, var(--color-champagne) 70%, transparent);
 
     position: relative;
-    overflow: hidden;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xl);
-    aspect-ratio: 5 / 4;
-    cursor: ew-resize;
-    /* Arrastar na horizontal move o divisor; na vertical, a página rola. */
-    touch-action: pan-y;
-    -webkit-user-select: none;
-    user-select: none;
   }
 
-  .before-after__layer {
+  .before-after__frame {
+    position: relative;
+    /* A proporção das fotos (1320 x 1171): a moldura mostra a imagem inteira. */
+    aspect-ratio: 1320 / 1171;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius-sm);
+    cursor: ew-resize;
+    /* Arrastar na horizontal move o divisor; na vertical, a página rola; a pinça continua dando zoom. */
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Moldura de 1 px por cima da foto, sem ocupar espaço: a escala abaixo fica alinhada ao divisor. */
+  .before-after__frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, var(--color-champagne) 35%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .before-after__after,
+  .before-after__sheet,
+  .before-after__sheet-image {
     position: absolute;
     inset: 0;
   }
 
-  /* O "antes" fica por cima e é recortado até a posição do divisor. */
-  .before-after__layer--before {
-    clip-path: inset(0 calc(100% - var(--before-after-position)) 0 0);
-  }
-
-  .before-after__media,
-  .before-after__media > * {
+  .before-after__after > *,
+  .before-after__sheet-image > * {
     width: 100%;
     height: 100%;
-  }
-
-  .before-after__media > * {
     object-fit: cover;
     pointer-events: none;
+    -webkit-user-drag: none;
   }
 
-  .before-after__label {
+  /*
+   * O "antes" é uma folha que mostra a parte esquerda até o divisor. A folha anda e a imagem
+   * dentro dela recebe a contra-translação, então a foto fica parada: só `translate`, sem repintar.
+   */
+  .before-after__sheet {
+    overflow: hidden;
+    translate: var(--before-after-sheet) 0;
+    will-change: translate;
+  }
+
+  .before-after__sheet-image {
+    translate: var(--before-after-image) 0;
+    will-change: translate;
+  }
+
+  /* O fio do divisor: 1 px na borda direita da folha. */
+  .before-after__sheet::after {
+    content: '';
     position: absolute;
-    top: var(--space-4);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    background-color: color-mix(in srgb, var(--color-espresso-950) 72%, transparent);
-    color: var(--color-ivory);
-    font-size: var(--text-sm);
-    line-height: 1.4;
-    pointer-events: none;
-  }
-
-  .before-after__label--before {
-    left: var(--space-4);
-  }
-
-  .before-after__label--after {
-    right: var(--space-4);
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--color-ivory);
   }
 
   /* Slider nativo: invisível, mas focável e lido por leitores de tela. */
   .before-after__range {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
     width: 100%;
-    height: 100%;
+    height: var(--size-touch);
     margin: 0;
     opacity: 0;
     pointer-events: none;
   }
 
-  .before-after__divider {
-    position: absolute;
-    inset: 0 auto 0 var(--before-after-position);
-    width: 2px;
-    margin-left: -1px;
-    background-color: var(--color-champagne);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-espresso-950) 25%, transparent);
-    pointer-events: none;
+  .before-after[data-keyboard='true']:has(.before-after__range:focus) .before-after__frame {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
   }
 
-  .before-after__handle {
+  /* ---------- escala: o fio desce da foto e vira agulha ---------- */
+
+  .before-after__ruler {
+    position: relative;
+    height: 28px;
+    cursor: ew-resize;
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Tiques a cada 8 px (10 px de altura) e um de destaque a cada 40 px (18 px), sem números. */
+  .before-after__ticks {
     position: absolute;
-    top: 50%;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--before-after-tick) 1px, transparent 1px) 0 0 / 8px 10px repeat-x,
+      linear-gradient(90deg, var(--before-after-tick) 1px, transparent 1px) 0 10px / 40px 8px repeat-x;
+  }
+
+  /*
+   * Os tiques perto da agulha crescem: uma camada de tiques altos fica numa janela que anda com a
+   * agulha (a imagem interna recebe a contra-translação) e uma máscara elíptica faz o tique ficar
+   * mais longo quanto mais perto da agulha.
+   */
+  .before-after__near {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 18px;
+    overflow: hidden;
+    pointer-events: none;
+    translate: calc(var(--before-after-needle) - 22px) 0;
+    will-change: translate;
+    mask-image: radial-gradient(ellipse 22px 18px at 50% 0, #000 0 45%, transparent 100%);
+  }
+
+  .before-after__near-ticks {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--before-after-width);
+    height: 18px;
+    background: linear-gradient(90deg, var(--color-champagne) 1px, transparent 1px) 0 0 / 8px 18px repeat-x;
+    translate: calc(22px - var(--before-after-needle)) 0;
+    will-change: translate;
+  }
+
+  .before-after__needle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 21px;
+    margin-left: -1px;
+    background-color: var(--color-ivory);
+    pointer-events: none;
+    translate: var(--before-after-needle) 0;
+    will-change: translate;
+  }
+
+  /* Caret sólido 10 x 7 sob a agulha: a pista de "pegar aqui". */
+  .before-after__needle::after {
+    content: '';
+    position: absolute;
+    top: 21px;
     left: 50%;
+    margin-left: -5px;
+    border-right: 5px solid transparent;
+    border-bottom: 7px solid var(--color-champagne);
+    border-left: 5px solid transparent;
+  }
+
+  .before-after[data-keyboard='true']:has(.before-after__range:focus) .before-after__ruler {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* ---------- rótulos ---------- */
+
+  /* A margem põe os rótulos a 12 px dos tiques (que terminam em 18 px; a escala tem 28 px). */
+  .before-after__legend {
     display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--radius-pill);
+    grid-template-columns: 1fr 1fr;
+    margin-top: 2px;
+  }
+
+  /*
+   * Rótulos editoriais em Bodoni. O tamanho óptico fixo deixa os traços finos mais encorpados, para
+   * a versão esmaecida não sumir. Só a opacidade troca com a posição (não o peso da fonte).
+   */
+  .before-after__label {
+    display: flex;
+    align-items: flex-start;
+    min-height: var(--size-touch);
+    padding: 0 var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 400;
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 18;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .before-after__label--before {
+    justify-self: start;
+  }
+
+  .before-after__label--after {
+    justify-self: end;
+  }
+
+  .before-after__label:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -4px;
+    border-radius: 2px;
+  }
+
+  .before-after__word {
+    position: relative;
+    display: inline-block;
+  }
+
+  /* O lado à mostra também ganha sublinhado: o estado não depende só de cor. */
+  .before-after__word::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -4px;
+    left: 0;
+    height: 1px;
     background-color: var(--color-champagne);
-    box-shadow: var(--shadow-md);
-    color: var(--color-espresso-900);
-    transform: translate(-50%, -50%);
+    transform: scaleX(0);
     transition: transform var(--duration-fast) var(--ease-standard);
   }
 
-  .before-after__handle svg {
-    width: var(--size-icon);
-    height: var(--size-icon);
+  .before-after[data-side='even'] .before-after__label {
+    opacity: 0.8;
   }
 
-  .before-after:active .before-after__handle {
-    transform: translate(-50%, -50%) scale(0.94);
+  .before-after[data-side='before'] .before-after__label--before,
+  .before-after[data-side='after'] .before-after__label--after {
+    opacity: 1;
   }
 
-  /* O anel de foco contorna a alça, que é a parte visível do controle. */
-  .before-after__range:focus-visible ~ .before-after__divider .before-after__handle {
-    outline: 2px solid var(--color-ivory);
-    outline-offset: 3px;
+  .before-after[data-side='before'] .before-after__label--before .before-after__word::after,
+  .before-after[data-side='after'] .before-after__label--after .before-after__word::after {
+    transform: scaleX(1);
   }
 
-  @media (max-width: 47.99rem) {
-    .before-after {
-      aspect-ratio: 1;
+  @media (prefers-reduced-motion: reduce) {
+    .before-after__label,
+    .before-after__word::after {
+      transition: none;
     }
   }
 }

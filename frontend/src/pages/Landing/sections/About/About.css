@@ -24,9 +24,7 @@
     position: relative;
   }
 
-  .about__media .before-after {
-    border-color: var(--border-strong);
-    border-radius: var(--radius-lg);
+  .about__media .before-after__frame {
     box-shadow: var(--shadow-frame);
   }
 
@@ -52,25 +50,13 @@
     font-size: var(--text-md);
   }
 
-  /* Legenda da figura: colada na moldura, sem caixa nem filete. A instrução tem o peso maior. */
+  /* Selo do caso real: pequeno, centralizado, logo abaixo dos rótulos do comparador. */
   .about__caption {
-    display: grid;
-    gap: var(--space-1);
-    max-width: 56ch;
-    margin-top: var(--space-4);
-  }
-
-  .about__caption-hint {
-    color: var(--text);
+    margin-top: var(--space-3);
+    color: color-mix(in srgb, var(--text) 80%, transparent);
     font-size: var(--text-sm);
-    font-weight: 500;
-    line-height: 1.45;
-  }
-
-  .about__caption-note {
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    line-height: 1.5;
+    line-height: 1.2;
+    text-align: center;
   }
 
   @media (min-width: 64rem) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampPosition, positionFromKey, positionFromPointer } from './position.js'
+import { clampPosition, pointerPercent, positionFromKey } from './position.js'
 
 describe('clampPosition', () => {
   it('mantém valores dentro do intervalo de 0 a 100', () => {
@@ -9,21 +9,17 @@ describe('clampPosition', () => {
   })
 })
 
-describe('positionFromPointer', () => {
+describe('pointerPercent', () => {
   const frame = { left: 100, width: 200 }
 
   it('converte a posição do ponteiro em porcentagem da largura', () => {
-    expect(positionFromPointer(150, frame)).toBe(25)
-    expect(positionFromPointer(200, frame)).toBe(50)
+    expect(pointerPercent(150, frame)).toBe(25)
+    expect(pointerPercent(200, frame)).toBe(50)
   })
 
-  it('limita o valor quando o ponteiro sai da moldura', () => {
-    expect(positionFromPointer(20, frame)).toBe(0)
-    expect(positionFromPointer(900, frame)).toBe(100)
-  })
-
-  it('retorna null quando a moldura ainda não tem largura', () => {
-    expect(positionFromPointer(150, { left: 0, width: 0 })).toBeNull()
+  it('não limita o valor quando o ponteiro sai da moldura (o arraste usa o excesso)', () => {
+    expect(pointerPercent(0, frame)).toBe(-50)
+    expect(pointerPercent(400, frame)).toBe(150)
   })
 })
 
