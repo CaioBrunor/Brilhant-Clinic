@@ -1,7 +1,9 @@
+import { ScanFace } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookingSuccess } from '../../components/BookingSuccess/BookingSuccess.jsx'
 import { Button } from '../../components/Button/Button.jsx'
 import { Calendar } from '../../components/Calendar/Calendar.jsx'
+import { FaceRegionPicker } from '../../components/FaceRegionPicker/FaceRegionPicker.jsx'
 import { FormNotice } from '../../components/FormNotice/FormNotice.jsx'
 import { GlowCard } from '../../components/GlowCard/GlowCard.jsx'
 import { PatientPage } from '../../components/PatientPage/PatientPage.jsx'
@@ -30,6 +32,11 @@ import {
   toDateKey,
   todayInClinic,
 } from '../../utils/clinicDate.js'
+import {
+  describeChosenRegions,
+  reconcileRegionChoice,
+  summarizeRegions,
+} from '../../utils/faceRegions.js'
 import { describeSchedulingError } from '../../utils/schedulingErrors.js'
 import { describeMissingChoices, stepStates } from '../../utils/schedulingSummary.js'
 import { SlotsSection } from './SlotsSection/SlotsSection.jsx'
@@ -37,6 +44,9 @@ import './SchedulingPage.css'
 
 const content = schedulingContent
 const SUGGESTION_COUNT = 3
+const NO_REGIONS_CHOSEN = { keys: [], deferred: false }
+
+const hasChosenRegions = (choice) => choice.keys.length > 0 || choice.deferred
 
 // Intervalo a consultar para o mês exibido: só a parte dentro da janela de agendamento.
 function monthRange({ year, month }, today, maxDate) {
@@ -56,6 +66,11 @@ function loadCatalog(signal) {
  * Agendar: dia, procedimento e horário, nessa ordem (CLAUDE.md, seção 3.4). A disponibilidade
  * mostrada é informativa: quem decide é o servidor, que valida de novo ao registrar o pedido.
  * Sem conexão nada é enviado e o botão fica desabilitado.
+ *
+ * Procedimento com regiões do rosto ligadas ganha um painel "Região" entre o procedimento e o
+ * horário (docs/design-area-do-paciente.md, 4.12): o horário só abre depois da decisão (uma ou
+ * mais regiões, ou "decidir na consulta") e, aberto, não trava de novo. O pedido leva só as
+ * chaves das regiões e o total mostrado, para conferência; o preço quem copia é o servidor.
  */
 export function SchedulingPage() {
   const online = useOnlineStatus()
@@ -72,9 +87,13 @@ export function SchedulingPage() {
   const [created, setCreated] = useState(null)
   const calendarRef = useRef(null)
   const focusChosenDay = useRef(false)
-  // Títulos dos passos 2 e 3 e a última tecla do formulário, para a revelação dos passos.
-  const titleRefs = useMemo(() => [{ current: null }, { current: null }], [])
+  // Títulos dos painéis revelados e a última tecla do formulário, para a revelação dos passos.
+  const serviceTitleRef = useRef(null)
+  const timeTitleRef = useRef(null)
   const lastKeyRef = useRef(null)
+  const [regionChoice, setRegionChoice] = useState(NO_REGIONS_CHOSEN)
+  // Procedimentos recarregados depois de um 409 de regiões; valem no lugar do catálogo inicial.
+  const [refreshedServices, setRefreshedServices] = useState(null)
 
   const catalog = useApiResource(loadCatalog, 'catalog')
 
@@ -101,7 +120,15 @@ export function SchedulingPage() {
         .slice(0, SUGGESTION_COUNT)
     : null
 
-  const canSubmit = Boolean(date && serviceId && slot) && online && !sending
+  const catalogReady = catalog.status === 'ready'
+  const services = refreshedServices ?? (catalogReady ? catalog.data.services : null)
+  const selectedService = services?.find((service) => service.id === serviceId) ?? null
+  const regions = selectedService?.faceRegions ?? []
+  const hasRegions = regions.length > 0
+  const regionSummary = summarizeRegions(regions, regionChoice.keys)
+  const regionMissing = hasRegions && !hasChosenRegions(regionChoice)
+
+  const canSubmit = Boolean(date && serviceId && slot) && !regionMissing && online && !sending
 
   function chooseDate(next) {
     setDate(next)
@@ -126,7 +153,41 @@ export function SchedulingPage() {
   function chooseService(next) {
     setServiceId(next)
     setSlot(null)
+    setRegionChoice(NO_REGIONS_CHOSEN)
     setSubmitError(null)
+  }
+
+  function chooseRegions(next) {
+    setRegionChoice(next)
+    setSubmitError(null)
+  }
+
+  // O servidor recusou porque as regiões ou os preços mudaram: busca os procedimentos de novo e
+  // fica com as escolhas que ainda valem. Dia e horário não se perdem. Devolve se deu certo.
+  async function refreshServices() {
+    try {
+      const fresh = await fetchServices()
+      const current = fresh.find((service) => service.id === serviceId)
+
+      setRefreshedServices(fresh)
+
+      if (!current) {
+        chooseService(null)
+        return true
+      }
+
+      const kept = reconcileRegionChoice(regionChoice, current.faceRegions)
+
+      setRegionChoice(kept)
+
+      return true
+    } catch (error) {
+      if (error.code === 'UNAUTHENTICATED') {
+        expireSession()
+      }
+
+      return false
+    }
   }
 
   function refreshAvailability() {
@@ -150,17 +211,26 @@ export function SchedulingPage() {
           serviceId,
           professionalId: slot.professionalId,
           startsAt: slot.startsAt,
+          ...(hasRegions && {
+            faceRegions: regionChoice.deferred ? undefined : regionSummary.chosen.map(({ key }) => key),
+            faceRegionsDeferred: regionChoice.deferred,
+            displayedTotalCents: regionSummary.totalCents,
+          }),
         }),
       )
     } catch (error) {
+      let message = describeSchedulingError(error)
+
       if (error.code === 'UNAUTHENTICATED') {
         expireSession()
       } else if (error.code === 'SLOT_UNAVAILABLE') {
         // Alguém reservou antes: o horário some da escolha e a lista é buscada de novo.
         setSlot(null)
         refreshAvailability()
+      } else if (error.code === 'FACE_REGIONS_CHANGED' && !(await refreshServices())) {
+        message = content.errors.regionsRefreshFailed
       }
-      setSubmitError(describeSchedulingError(error))
+      setSubmitError(message)
     } finally {
       setSending(false)
     }
@@ -172,21 +242,28 @@ export function SchedulingPage() {
     refreshAvailability()
   }
 
-  const catalogReady = catalog.status === 'ready'
-  const selectedService = catalogReady
-    ? (catalog.data.services.find((service) => service.id === serviceId) ?? null)
-    : null
-  const missing = describeMissingChoices({ date, service: serviceId, slot })
+  const missing = describeMissingChoices({ date, service: serviceId, slot, regionMissing })
   // Enquanto o catálogo carrega, os três passos esperam; depois seguem as escolhas.
   const [dateState, serviceState, timeState] = catalogReady
     ? stepStates({ date, service: serviceId, slot })
     : ['todo', 'todo', 'todo']
 
   // Os passos se revelam a cada escolha. O 1 nunca trava; o 2 espera o dia; o 3 espera o
-  // procedimento. Dia e procedimento não se desmarcam: o que abriu fica aberto. Se o catálogo
-  // ainda não chegou, o passo 2 abre (por escolha do dia) com o esqueleto da lista.
+  // procedimento. Dia e procedimento não se desmarcam: o que abriu fica aberto. A região não
+  // trava o horário: ela só segura o botão Agendar. Se o catálogo ainda não chegou, o passo 2
+  // abre (por escolha do dia) com o esqueleto da lista.
   const serviceLocked = !date
   const timeLocked = !(date && serviceId)
+  const regionState = hasChosenRegions(regionChoice) ? 'done' : 'current'
+  let regionMeta
+  if (regionChoice.deferred) {
+    regionMeta = content.faceRegions.metaDeferred
+  } else if (regionSummary.count > 0) {
+    regionMeta = content.faceRegions.meta(regionSummary.count)
+  }
+
+  // Foco e rolagem da revelação vão para o procedimento e o horário, nunca para a região.
+  const titleRefs = useMemo(() => [serviceTitleRef, timeTitleRef], [])
   useStepReveal(1 + Number(!serviceLocked) + Number(!timeLocked), { titleRefs, lastKeyRef })
 
   if (created) {
@@ -221,6 +298,7 @@ export function SchedulingPage() {
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <form
         className="scheduling"
+        data-regions={hasRegions || undefined}
         data-action-notice={Boolean(submitError) || !online || undefined}
         noValidate
         onSubmit={handleSubmit}
@@ -271,23 +349,24 @@ export function SchedulingPage() {
           title={content.steps.service}
           state={serviceState}
           locked={serviceLocked}
-          titleRef={titleRefs[0]}
+          titleRef={serviceTitleRef}
           className="scheduling__service patient-enter patient-enter--2"
         >
           <ServicePicker
             legend={content.steps.service}
-            services={catalogReady ? catalog.data.services : null}
+            services={services}
             value={serviceId}
             onChange={chooseService}
           />
         </StepPanel>
+
 
         <StepPanel
           number={3}
           title={content.steps.time}
           state={timeState}
           locked={timeLocked}
-          titleRef={titleRefs[1]}
+          titleRef={timeTitleRef}
           meta={date ? capitalizeFirst(formatShortDayLabel(date)) : undefined}
           className="scheduling__time patient-enter patient-enter--3"
         >
@@ -301,8 +380,38 @@ export function SchedulingPage() {
               onPickDate={pickSuggestedDate}
             />
           )}
-          <ServiceSummary service={selectedService} />
+          <ServiceSummary
+            service={selectedService}
+            regionChoice={
+              hasRegions
+                ? {
+                    deferred: regionChoice.deferred,
+                    count: regionSummary.count,
+                    totalCents: regionSummary.totalCents,
+                  }
+                : undefined
+            }
+          />
         </StepPanel>
+
+        {hasRegions && (
+          <StepPanel
+            icon={ScanFace}
+            title={content.faceRegions.title}
+            state={regionState}
+            locked={false}
+            meta={regionMeta}
+            className="scheduling__region"
+          >
+            <FaceRegionPicker
+              key={serviceId}
+              regions={regions}
+              serviceName={selectedService.name}
+              choice={regionChoice}
+              onChange={chooseRegions}
+            />
+          </StepPanel>
+        )}
 
         <GlowCard
           className="scheduling__action glass-card patient-enter patient-enter--4"
@@ -322,7 +431,11 @@ export function SchedulingPage() {
                 <strong>
                   {formatShortDayLabel(date)} · {slot.time}
                 </strong>
-                <span className="scheduling__summary-service">{selectedService?.name}</span>
+                <span className="scheduling__summary-service">
+                  {hasRegions
+                    ? describeChosenRegions(selectedService.name, regionSummary.chosen, regionChoice.deferred)
+                    : selectedService?.name}
+                </span>
               </span>
             )}
           </output>

@@ -24,6 +24,17 @@ function readList(data, key, isValidItem) {
   return list
 }
 
+// Região do pedido guardado: só chave e nome. O preço não volta depois do pedido.
+const isStoredRegion = (item) => isObject(item) && isText(item.key) && isText(item.label)
+
+// Região ligada a um procedimento: o preço é público, e nulo enquanto a clínica não informar.
+const isCatalogRegion = (item) =>
+  isStoredRegion(item) &&
+  (item.priceCents === null || (Number.isInteger(item.priceCents) && item.priceCents > 0))
+
+const isOptionalList = (value, isValidItem) =>
+  value === undefined || (Array.isArray(value) && value.every(isValidItem))
+
 function readAppointment(value) {
   ensure(
     isObject(value) &&
@@ -35,9 +46,17 @@ function readAppointment(value) {
       isText(value.service.name) &&
       isObject(value.professional) &&
       isText(value.professional.name) &&
-      typeof value.canCancel === 'boolean',
+      typeof value.canCancel === 'boolean' &&
+      isOptionalList(value.faceRegions, isStoredRegion) &&
+      (value.faceRegionsDeferred === undefined || typeof value.faceRegionsDeferred === 'boolean'),
   )
-  return value
+
+  // Pedidos antigos e procedimentos sem rosto vêm sem regiões: sempre uma lista e um booleano.
+  return {
+    ...value,
+    faceRegions: value.faceRegions ?? [],
+    faceRegionsDeferred: value.faceRegionsDeferred ?? false,
+  }
 }
 
 const isService = (item) =>
@@ -48,7 +67,8 @@ const isService = (item) =>
   isText(item.category) &&
   Number.isInteger(item.durationMinutes) &&
   item.durationMinutes > 0 &&
-  (item.priceCents === null || (Number.isInteger(item.priceCents) && item.priceCents >= 0))
+  (item.priceCents === null || (Number.isInteger(item.priceCents) && item.priceCents >= 0)) &&
+  isOptionalList(item.faceRegions, isCatalogRegion)
 
 const isProfessional = (item) => isObject(item) && isText(item.id) && isText(item.name)
 
@@ -62,11 +82,13 @@ const isSlot = (item) =>
   typeof item.available === 'boolean'
 
 /**
- * Procedimentos ativos: [{ id, slug, name, category, durationMinutes, priceCents }].
- * `priceCents` é nulo enquanto a clínica não informar o valor.
+ * Procedimentos ativos: [{ id, slug, name, category, durationMinutes, priceCents, faceRegions }].
+ * `priceCents` é nulo enquanto a clínica não informar o valor. `faceRegions` são as regiões do
+ * rosto ligadas ao procedimento, `[{ key, label, priceCents }]` (`[]` = sem rosto no agendamento).
  */
 export async function fetchServices(signal) {
-  return readList(await apiRequest('/api/services', { signal }), 'services', isService)
+  const services = readList(await apiRequest('/api/services', { signal }), 'services', isService)
+  return services.map((service) => ({ ...service, faceRegions: service.faceRegions ?? [] }))
 }
 
 export async function fetchProfessionals(signal) {
@@ -96,10 +118,31 @@ export async function fetchAvailability({ date, serviceId }, signal) {
   return readList(data, 'slots', isSlot)
 }
 
-export async function createAppointment({ serviceId, professionalId, startsAt }) {
+/**
+ * Pede o agendamento. Em procedimento com regiões, vai `faceRegions` (chaves, sem preço: o
+ * servidor copia o preço dele) ou `faceRegionsDeferred: true`, nunca os dois. `displayedTotalCents`
+ * é o total que a tela mostrou (nulo quando nenhuma região escolhida tem preço), só para o
+ * servidor conferir: se o preço mudou, ele responde 409 `FACE_REGIONS_CHANGED` e nada é registrado.
+ */
+export async function createAppointment({
+  serviceId,
+  professionalId,
+  startsAt,
+  faceRegions,
+  faceRegionsDeferred,
+  displayedTotalCents,
+}) {
   const data = await apiRequest('/api/appointments', {
     method: 'POST',
-    body: { serviceId, professionalId, startsAt },
+    body: {
+      serviceId,
+      professionalId,
+      startsAt,
+      // O servidor exige o total junto com as regiões (nulo quando nenhuma tem preço) e o recusa
+      // sem elas.
+      ...(faceRegions && { faceRegions, displayedTotalCents: displayedTotalCents ?? null }),
+      ...(faceRegionsDeferred && { faceRegionsDeferred: true }),
+    },
   })
   return readAppointment(data?.appointment)
 }
@@ -113,10 +156,7 @@ export async function fetchAppointments({ scope, cursor }, signal) {
   }
 
   const data = await apiRequest(`/api/appointments?${query}`, { signal })
-  const appointments = readList(data, 'appointments', (item) => {
-    readAppointment(item)
-    return true
-  })
+  const appointments = readList(data, 'appointments', isObject).map(readAppointment)
   const nextCursor = data.nextCursor ?? null
   ensure(nextCursor === null || isText(nextCursor))
 

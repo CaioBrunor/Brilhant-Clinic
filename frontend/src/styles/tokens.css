@@ -153,13 +153,28 @@
     --shadow-day:
       0 10px 15px -3px color-mix(in srgb, var(--color-amber) 40%, transparent),
       0 4px 6px -4px color-mix(in srgb, var(--color-amber) 40%, transparent);
-    /* Altura mínima do passo 3 completo (3 colunas): a grade nasce no tamanho final e não pula. */
-    --time-panel-min: 30.25rem;
+    /* Altura mínima da linha dos três cartões (3 colunas): cobre o maior conteúdo (8 procedimentos, 8 horários); a grade nasce no tamanho final e não pula. */
+    --time-panel-min: 34rem;
     /* Passo atual do agendamento e horário escolhido. */
     --ring-step-current:
       0 0 0 1px color-mix(in srgb, var(--color-champagne) 34%, transparent),
       0 20px 40px -24px color-mix(in srgb, var(--color-amber) 70%, transparent);
     --ring-slot-selected: 0 0 0 3px color-mix(in srgb, var(--slot-selected) 28%, transparent);
+
+    /*
+     * Rosto com regiões (agendamento): uma imagem com as regiões desenhadas por cima. De início só
+     * um véu marfim; ao passar o mouse a região fica âmbar e ganha o nome; escolhida, âmbar mais
+     * forte e contorno (o check fica na lista). Verde fica para horário escolhido.
+     */
+    --face-veil: color-mix(in srgb, var(--color-ivory) 10%, transparent);
+    --face-veil-stroke: color-mix(in srgb, var(--color-ivory) 70%, transparent);
+    --face-region-hover: color-mix(in srgb, var(--color-amber) 32%, transparent);
+    --face-region-selected: color-mix(in srgb, var(--color-amber) 44%, transparent);
+    --face-region-stroke: var(--color-amber-700);
+    --face-label-bg: color-mix(in srgb, var(--color-espresso-900) 90%, transparent);
+    --face-label-border: color-mix(in srgb, var(--color-champagne) 45%, transparent);
+    --face-label-ink: var(--color-ivory);
+    --face-width: 17rem;
 
     /*
      * Breakpoints. Variáveis CSS não funcionam dentro de @media, então as
@@ -210,6 +225,19 @@
   @media (max-width: 47.9375rem) {
     :root {
       --glass-blur: 16px;
+    }
+  }
+
+  /* Rosto do agendamento: coluna estreita no desktop (80 rem), e menor ainda em tela baixa. */
+  @media (min-width: 80rem) {
+    :root {
+      --face-width: 15rem;
+    }
+  }
+
+  @media (min-width: 80rem) and (max-height: 47rem) {
+    :root {
+      --face-width: 12.5rem;
     }
   }
 

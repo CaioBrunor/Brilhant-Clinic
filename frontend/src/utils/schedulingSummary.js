@@ -6,12 +6,16 @@ const listFormat = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunct
 
 /**
  * Frase do que ainda falta escolher, só com o que falta e na ordem do fluxo
- * ("Falta escolher: dia e horário."). Sem pendência, devolve null.
+ * ("Falta escolher: dia e horário."). `regionMissing` vale quando o procedimento tem regiões e
+ * nenhuma decisão foi tomada. Sem pendência, devolve null.
  */
-export function describeMissingChoices({ date, service, slot }) {
-  const pending = [!date && missing.date, !service && missing.service, !slot && missing.time].filter(
-    Boolean,
-  )
+export function describeMissingChoices({ date, service, slot, regionMissing = false }) {
+  const pending = [
+    !date && missing.date,
+    !service && missing.service,
+    regionMissing && missing.region,
+    !slot && missing.time,
+  ].filter(Boolean)
 
   return pending.length === 0 ? null : `${missingPrefix} ${listFormat.format(pending)}.`
 }

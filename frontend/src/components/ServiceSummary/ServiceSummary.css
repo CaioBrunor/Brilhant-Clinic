@@ -19,7 +19,7 @@
     display: grid;
   }
 
-  /* Faixa larga (o painel mede 40 rem ou mais): duração e valor lado a lado. */
+  /* Faixa larga (o painel mede 40 rem ou mais): duração e valor lado a lado, cada um empilhado. */
   @container (min-width: 40rem) {
     .service-summary__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -27,34 +27,38 @@
     }
   }
 
+  /* Rótulo em cima e valor embaixo, alinhados à esquerda: o rótulo nunca quebra em duas linhas. */
   .service-summary__item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 1.75rem;
+    display: grid;
+    row-gap: 2px;
+    justify-content: start;
+    padding-block: var(--space-1);
   }
 
   .service-summary__term {
+    flex: none;
     color: var(--text-muted);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .service-summary__value {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--space-2);
     color: var(--heading);
     font-family: var(--font-display);
     font-size: var(--text-lg);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    /* Texto ("a confirmar", "Escolha as regiões") e número têm a mesma altura: a linha não pula. */
+    min-height: calc(var(--text-lg) * 1.2);
     overflow-wrap: anywhere;
-    text-align: end;
+    text-align: start;
   }
 
   .service-summary__value--pending {

@@ -10,6 +10,12 @@ describe('describeSchedulingError', () => {
     expect(describeSchedulingError(apiError(409, 'SLOT_UNAVAILABLE'))).toMatch(/acabou de ser reservado/)
   })
 
+  it('avisa que os valores das regiões foram atualizados, para conferir antes de agendar', () => {
+    expect(describeSchedulingError(apiError(409, 'FACE_REGIONS_CHANGED'))).toBe(
+      'Os valores das regiões foram atualizados. Confira antes de agendar.',
+    )
+  })
+
   it('explica o limite de agendamentos ativos', () => {
     expect(describeSchedulingError(apiError(409, 'APPOINTMENT_LIMIT'))).toMatch(/limite/)
   })

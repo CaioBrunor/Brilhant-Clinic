@@ -6,6 +6,8 @@
    */
   .step {
     scroll-margin-top: var(--space-3);
+    /* Cartão esticado pela linha da grade: o conteúdo fica no topo e o vazio sobra embaixo. */
+    align-content: start;
   }
 
   .step__body {

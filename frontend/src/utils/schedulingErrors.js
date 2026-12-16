@@ -11,6 +11,7 @@ const MESSAGES_BY_CODE = {
   CANCEL_WINDOW_CLOSED: errors.cancelWindowClosed,
   NOT_CANCELLABLE: errors.notCancellable,
   NOT_FOUND: errors.notFound,
+  FACE_REGIONS_CHANGED: errors.regionsChanged,
 }
 
 /**

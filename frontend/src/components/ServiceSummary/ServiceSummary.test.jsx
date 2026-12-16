@@ -76,4 +76,46 @@ describe('ServiceSummary', () => {
       screen.getByText('O pagamento é feito direto com a clínica, presencialmente ou pelo WhatsApp.'),
     ).toBeTruthy()
   })
+
+  describe('em procedimento com regiões', () => {
+    it('o valor é o total das regiões escolhidas', () => {
+      render(
+        <ServiceSummary service={botox} regionChoice={{ deferred: false, count: 2, totalCents: 105000 }} />,
+      )
+
+      expect(normalize(valueOf('Valor').textContent)).toBe('R$ 1.050,00')
+    })
+
+    it('sem preço nas regiões escolhidas, fica "a confirmar com a clínica"', () => {
+      render(
+        <ServiceSummary service={botox} regionChoice={{ deferred: false, count: 1, totalCents: null }} />,
+      )
+
+      expect(valueOf('Valor').textContent).toBe('a confirmar com a clínica')
+    })
+
+    it('com nenhuma região escolhida, pede para escolher em vez de dizer "a confirmar"', () => {
+      render(
+        <ServiceSummary service={botox} regionChoice={{ deferred: false, count: 0, totalCents: null }} />,
+      )
+
+      expect(valueOf('Valor').textContent).toBe('Escolha as regiões')
+    })
+
+    it('ao decidir na consulta, o valor é "a definir na consulta"', () => {
+      render(
+        <ServiceSummary service={botox} regionChoice={{ deferred: true, count: 0, totalCents: null }} />,
+      )
+
+      expect(valueOf('Valor').textContent).toBe('a definir na consulta')
+    })
+
+    it('continua sem região viva', () => {
+      const { container } = render(
+        <ServiceSummary service={botox} regionChoice={{ deferred: false, count: 1, totalCents: 60000 }} />,
+      )
+
+      expect(container.querySelector('[aria-live], output')).toBeNull()
+    })
+  })
 })

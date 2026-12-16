@@ -1,0 +1,123 @@
+@layer components {
+  /*
+   * A imagem (decorativa) ocupa o quadro e o SVG com as regiões fica por cima, na mesma caixa.
+   * Enquanto a imagem carrega, o fundo marfim e a proporção já reservam o espaço.
+   */
+  .face-map__frame {
+    position: relative;
+    aspect-ratio: 800 / 1040;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-ivory);
+    line-height: 0;
+  }
+
+  .face-map__image {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .face-map__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Regiões (larguras em pixels de tela: `vector-effect: non-scaling-stroke`) ---------- */
+
+  .face-map__shape {
+    fill: none;
+    stroke: none;
+    pointer-events: all;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Contorno invisível que alarga o alvo de toque das regiões pequenas (valor em pixels de tela). */
+  .face-map__hit {
+    fill: none;
+    stroke: transparent;
+    pointer-events: stroke;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .face-map__hit[data-hit='12'] {
+    stroke-width: 12px;
+  }
+
+  .face-map__hit[data-hit='24'] {
+    stroke-width: 24px;
+  }
+
+  .face-map__hit[data-hit='28'] {
+    stroke-width: 28px;
+  }
+
+  /*
+   * Indisponível: nada. Sem preenchimento, sem contorno e sem cursor. O elemento só existe para o
+   * toque explicar, na legenda, que a região não está disponível para o procedimento.
+   */
+  .face-map__region[data-state='off'] .face-map__shape {
+    fill: transparent;
+  }
+
+  .face-map__region[data-state='available'],
+  .face-map__region[data-state='selected'] {
+    cursor: pointer;
+  }
+
+  /* Em repouso, só um leve destaque: véu marfim e um fio fino. Nenhuma cor de marca. */
+  .face-map__region[data-state='available'] .face-map__shape {
+    fill: var(--face-veil);
+    stroke: var(--face-veil-stroke);
+    stroke-width: 1.2px;
+  }
+
+  /* Ativa (mouse na região ou na linha da lista, foco na caixa): fica colorida. */
+  .face-map__region[data-state='available'][data-active='true'] .face-map__shape {
+    fill: var(--face-region-hover);
+    stroke: var(--face-region-stroke);
+    stroke-width: 1.8px;
+  }
+
+  .face-map__region[data-state='selected'] .face-map__shape {
+    fill: var(--face-region-selected);
+    stroke: var(--face-region-stroke);
+    stroke-width: 2.6px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .face-map__shape {
+      transition:
+        fill var(--duration-fast) var(--ease-standard),
+        stroke var(--duration-fast) var(--ease-standard),
+        stroke-width var(--duration-fast) var(--ease-standard);
+    }
+  }
+
+  /* Contraste maior: contornos da ativa e da escolhida mais grossos. */
+  @media (prefers-contrast: more) {
+    .face-map__region[data-state='available'][data-active='true'] .face-map__shape {
+      stroke-width: 2.2px;
+    }
+
+    .face-map__region[data-state='selected'] .face-map__shape {
+      stroke-width: 3px;
+    }
+  }
+
+  /* Alto contraste do Windows: o preenchimento é anulado; o contorno grosso diz o estado (o check fica na lista). */
+  @media (forced-colors: active) {
+    .face-map__region[data-state='available'] .face-map__shape {
+      stroke: CanvasText;
+    }
+
+    .face-map__region[data-state='available'][data-active='true'] .face-map__shape,
+    .face-map__region[data-state='selected'] .face-map__shape {
+      stroke: Highlight;
+    }
+  }
+}

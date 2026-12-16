@@ -24,6 +24,11 @@
     container-type: inline-size;
   }
 
+  /* O painel de região mede a própria largura: o rosto fica ao lado da lista a partir de 36 rem. */
+  .scheduling__region {
+    container-type: inline-size;
+  }
+
   .scheduling__calendar[data-days-failed] .calendar {
     opacity: 0.5;
   }
@@ -33,13 +38,39 @@
     scroll-margin-block: var(--space-4) var(--action-bar-height);
   }
 
-  /* ---------- Área de confirmação ---------- */
+  /* ---------- Barra de ação ---------- */
 
-  /* Um cartão de vidro (GlowCard + glass-card); o padding é menor que o dos passos. */
+  /*
+   * Uma barra só, em todas as larguras: vidro flutuante no pé, sticky. Cobre conteúdo que rola,
+   * então o vidro é mais escuro e o holofote menor. É um cartão de vidro (GlowCard + glass-card);
+   * o padding é menor que o dos passos.
+   */
   .scheduling__action {
+    --glass-fill: var(--glass-fill-strong);
+    --spotlight-size: 14rem;
+
+    position: sticky;
+    bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    z-index: var(--z-action-bar);
     display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: var(--space-3);
     padding: var(--space-3);
+  }
+
+  .scheduling__action .form-notice {
+    grid-column: 1 / -1;
+  }
+
+  .scheduling__action .button {
+    min-width: 7.5rem;
+  }
+
+  /* Com um aviso da PWA no pé da tela, a barra deixa de ser fixa para os dois não se cobrirem. */
+  body:has(.pwa-notice) .scheduling__action {
+    position: static;
   }
 
   .scheduling__summary {
@@ -89,44 +120,23 @@
     }
   }
 
-  /* ---------- Abaixo de 80 rem: a ação é uma barra flutuante de vidro ---------- */
-
-  @media (max-width: 79.9375rem) {
-    /* Barra flutuante: cobre conteúdo que rola, então o vidro é mais escuro e o holofote menor. */
-    .scheduling__action {
-      --glass-fill: var(--glass-fill-strong);
-      --spotlight-size: 14rem;
-
-      position: sticky;
-      bottom: max(var(--space-3), env(safe-area-inset-bottom));
-      z-index: var(--z-action-bar);
-      grid-column: 1 / -1;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-    }
-
-    .scheduling__action .form-notice {
-      grid-column: 1 / -1;
-    }
-
-    .scheduling__action .button {
-      min-width: 7.5rem;
-    }
-
-    /* Com um aviso da PWA no pé da tela, a barra deixa de ser fixa para os dois não se cobrirem. */
-    body:has(.pwa-notice) .scheduling__action {
-      position: static;
-    }
-  }
-
-  /* ---------- Tablet e notebook estreito (48 a 79,99 rem): duas colunas e o passo 3 em faixa ---------- */
+  /* ---------- Tablet e notebook estreito (48 a 79,99 rem): duas colunas, o horário em faixa ---------- */
 
   @media (min-width: 48rem) {
+    /* Dia e procedimento na mesma linha, com a mesma altura (o grid estica os dois). */
     .scheduling {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas:
         'date service'
         'time time'
+        'action action';
+    }
+
+    .scheduling[data-regions] {
+      grid-template-areas:
+        'date service'
+        'time time'
+        'region region'
         'action action';
     }
 
@@ -142,53 +152,68 @@
       grid-area: time;
     }
 
+    .scheduling__region {
+      grid-area: region;
+    }
+
     .scheduling__action {
       grid-area: action;
     }
+
+    .scheduling__action .button {
+      min-width: 12rem;
+    }
+
+    /* O resumo cabe numa linha: o dia e a hora e, ao lado, o procedimento (com as regiões). */
+    .scheduling__summary-chosen {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px var(--space-3);
+    }
   }
 
-  /* ---------- Desktop (80 rem ou mais): três colunas, um passo por coluna ---------- */
+  /* ---------- Desktop (80 rem ou mais): três cartões de mesma altura numa linha ---------- */
 
   @media (min-width: 80rem) {
+    /*
+     * Dia, procedimento e horário ficam numa linha só, com a mesma altura sempre: a da linha,
+     * que já nasce no tamanho final. Escolher um procedimento com região só acrescenta uma linha
+     * embaixo; a de cima não muda.
+     */
     .scheduling {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: 1fr auto;
+      grid-template-rows: minmax(var(--time-panel-min), auto);
       grid-template-areas:
         'date service time'
-        'date service action';
-      align-items: stretch;
+        'action action action';
     }
 
-    /* O passo 3 já nasce na altura que terá completo: a grade não pula quando ele é revelado. */
-    .scheduling__time {
-      min-height: var(--time-panel-min);
+    .scheduling[data-regions] {
+      grid-template-areas:
+        'date service time'
+        'region region region'
+        'action action action';
     }
 
-    /* O cartão de ação fecha a terceira coluna e acompanha a rolagem. */
+    /* Compacta e à direita, embaixo do Horário. */
     .scheduling__action {
-      position: sticky;
       bottom: var(--space-3);
-      align-self: end;
+      justify-self: end;
+      width: min(100%, 44rem);
+      column-gap: var(--space-5);
     }
 
-    /*
-     * O resumo ocupa sempre duas linhas ("Falta escolher..." quebra em duas; escolhido, são a
-     * data e a hora e, embaixo, o procedimento): o cartão não muda de altura a cada escolha e a
-     * grade não pula.
-     */
-    .scheduling__summary {
-      min-height: 2.625rem;
-    }
-
-    .scheduling__summary-chosen {
-      align-content: start;
+    /* Com a faixa de região a barra sticky cobriria as regiões: ela fecha a faixa, estática. */
+    .scheduling[data-regions] .scheduling__action {
+      position: static;
     }
   }
 
-  /* Notebook baixo: o passo 3 completo mede menos e o cartão de ação perde 8 px de padding. */
+  /* Notebook baixo: a linha dos três cartões mede menos e a barra perde 8 px de padding. */
   @media (min-width: 80rem) and (max-height: 47rem) {
     .scheduling {
-      --time-panel-min: 25.75rem;
+      --time-panel-min: 31rem;
     }
 
     .scheduling__action {

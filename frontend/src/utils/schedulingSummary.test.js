@@ -17,6 +17,18 @@ describe('describeMissingChoices', () => {
     )
   })
 
+  it('com regiões a escolher, a região entra entre o procedimento e o horário', () => {
+    expect(
+      describeMissingChoices({ date: false, service: false, slot: false, regionMissing: true }),
+    ).toBe('Falta escolher: dia, procedimento, região e horário.')
+    expect(
+      describeMissingChoices({ date: true, service: true, slot: false, regionMissing: true }),
+    ).toBe('Falta escolher: região e horário.')
+    expect(
+      describeMissingChoices({ date: true, service: true, slot: true, regionMissing: true }),
+    ).toBe('Falta escolher: região.')
+  })
+
   it('devolve null quando nada falta', () => {
     expect(describeMissingChoices({ date: true, service: true, slot: true })).toBeNull()
   })

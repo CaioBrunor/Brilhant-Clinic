@@ -11,7 +11,8 @@ const content = schedulingContent.success
 
 /**
  * Resultado do pedido. O agendamento nasce "solicitado": a tela diz isso e que a clínica
- * confirma pelo WhatsApp, e nunca fala de confirmação nem de pagamento.
+ * confirma pelo WhatsApp, e nunca fala de confirmação nem de pagamento. As regiões do rosto vêm
+ * da resposta do servidor (o pedido guardado), só pelo nome: o preço não volta depois do pedido.
  */
 export function BookingSuccess({ appointment, onScheduleAnother }) {
   const titleRef = useRef(null)
@@ -22,6 +23,8 @@ export function BookingSuccess({ appointment, onScheduleAnother }) {
   }, [])
 
   const { summary } = content
+  const { faceRegions = [], faceRegionsDeferred = false } = appointment
+  const hasRegions = faceRegions.length > 0 || faceRegionsDeferred
 
   return (
     <GlowCard
@@ -53,6 +56,22 @@ export function BookingSuccess({ appointment, onScheduleAnother }) {
           <dt className="visually-hidden">{summary.professional}</dt>
           <dd>{appointment.professional.name}</dd>
         </div>
+        {hasRegions && (
+          <div className="booking-success__regions">
+            <dt className="visually-hidden">{summary.regions}</dt>
+            <dd>
+              {faceRegionsDeferred ? (
+                summary.regionsDeferred
+              ) : (
+                <ul role="list" className="booking-success__regions-list">
+                  {faceRegions.map((region) => (
+                    <li key={region.key}>{region.label}</li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
 
       <div className="booking-success__state">

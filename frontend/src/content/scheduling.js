@@ -57,6 +57,44 @@ export const schedulingContent = {
     priceToConfirm: 'a confirmar com a clínica',
     payment: 'O pagamento é feito direto com a clínica, presencialmente ou pelo WhatsApp.',
   },
+  /*
+   * Rosto com regiões (docs/design-area-do-paciente.md, 4.12). O preço é informação da escolha,
+   * não transação: nada aqui fala em pagar. Sem preço cadastrado, "a confirmar com a clínica".
+   */
+  faceRegions: {
+    title: 'Região',
+    // Texto só para leitor de tela, depois do título do painel (que não é um passo numerado).
+    complement: ', complemento do passo 2 de 3',
+    legend: 'Regiões deste procedimento',
+    instruction: 'Toque no rosto ou marque na lista as regiões que você quer tratar.',
+    priceToConfirm: 'a confirmar com a clínica',
+    deferredOption: 'Prefiro decidir na consulta',
+    none: 'Nenhuma região escolhida.',
+    total: 'Total das regiões',
+    totalDeferred: 'a definir na consulta',
+    // Valor do resumo do horário enquanto nenhuma região foi escolhida.
+    choose: 'Escolha as regiões',
+    meta: (count) => (count === 1 ? '1 escolhida' : `${count} escolhidas`),
+    metaDeferred: 'Na consulta',
+    unpriced: (count) =>
+      count === 1
+        ? 'Mais 1 região a confirmar com a clínica.'
+        : `Mais ${count} regiões a confirmar com a clínica.`,
+    unavailable: (name, service) => `${name} não está disponível para ${service}.`,
+    count: (count) => (count === 1 ? '1 região' : `${count} regiões`),
+    // Observação de uma região, ligada pela chave do catálogo (a API só manda a chave e o nome).
+    notes: { 'pes-de-galinha': 'Os dois lados juntos' },
+    actionChoiceDeferred: 'regiões na consulta',
+    announce: {
+      chosen: (name) => `${name} escolhida.`,
+      removed: (name) => `${name} removida.`,
+      clearedDeferred: 'Decisão na consulta desmarcada.',
+      deferred: 'Decisão na consulta escolhida.',
+      clearedRegions: 'Regiões desmarcadas.',
+      deferredRemoved: 'Decisão na consulta removida.',
+      total: (price) => `total ${price}`,
+    },
+  },
   professional: {
     label: 'Profissional',
     // Registros da Brunna Emanuelly, a única profissional da clínica (decisão do usuário em
@@ -97,7 +135,7 @@ export const schedulingContent = {
     submitting: 'Enviando',
     // "Falta escolher: dia, procedimento e horário." (só o que falta, ver utils/schedulingSummary.js).
     missingPrefix: 'Falta escolher:',
-    missing: { date: 'dia', service: 'procedimento', time: 'horário' },
+    missing: { date: 'dia', service: 'procedimento', region: 'região', time: 'horário' },
   },
   success: {
     title: 'Pedido enviado',
@@ -108,6 +146,8 @@ export const schedulingContent = {
       day: 'Dia',
       time: 'Horário',
       professional: 'Profissional',
+      regions: 'Regiões',
+      regionsDeferred: 'A definir na consulta',
     },
     seeAgenda: 'Ver minha agenda',
     another: 'Agendar outra consulta',
@@ -125,6 +165,10 @@ export const schedulingContent = {
       'O prazo de 24 horas para cancelar pelo site já passou. Fale com a clínica pelo WhatsApp.',
     notCancellable: 'Esta consulta não pode mais ser cancelada.',
     notFound: 'Não encontramos esta consulta.',
+    // O servidor recusou porque as regiões ou os preços mudaram desde que a tela os mostrou.
+    regionsChanged: 'Os valores das regiões foram atualizados. Confira antes de agendar.',
+    regionsRefreshFailed:
+      'Os valores das regiões mudaram e não foi possível atualizá-los agora. Tente novamente.',
   },
 }
 
@@ -149,6 +193,9 @@ export const agendaContent = {
     service: 'Procedimento',
     professional: 'Profissional',
   },
+  // Só os nomes: o preço da região aparece na escolha e não volta depois do pedido.
+  regions: (names) => `Regiões: ${names}`,
+  regionsDeferred: 'Regiões: a definir na consulta',
   dialog: {
     title: 'Cancelar esta consulta?',
     keep: 'Manter consulta',

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import { ScanFace } from 'lucide-react'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StepPanel } from './StepPanel.jsx'
@@ -32,6 +33,35 @@ describe('StepPanel', () => {
     expect(badge.getAttribute('aria-hidden')).toBe('true')
     expect(badge.querySelector('svg')).toBeTruthy()
     expect(badge.textContent).toBe('')
+  })
+
+  it('com ícone no lugar do número, é um complemento do passo 2 e não um passo numerado', () => {
+    const { container } = render(
+      <StepPanel icon={ScanFace} title="Região" state="current">
+        x
+      </StepPanel>,
+    )
+
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
+      'Região, complemento do passo 2 de 3',
+    )
+    const badge = container.querySelector('.step__badge')
+    expect(badge.querySelector('svg.lucide-scan-face')).toBeTruthy()
+    expect(badge.textContent).toBe('')
+  })
+
+  it('o complemento feito diz "concluído" e troca o ícone por um check', () => {
+    const { container } = render(
+      <StepPanel icon={ScanFace} title="Região" state="done">
+        x
+      </StepPanel>,
+    )
+
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
+      'Região, complemento do passo 2 de 3, concluído',
+    )
+    expect(container.querySelector('.step__badge svg.lucide-scan-face')).toBeNull()
+    expect(container.querySelector('.step__badge svg')).toBeTruthy()
   })
 
   it('passo por fazer mostra o número e mostra o texto de apoio do cabeçalho', () => {

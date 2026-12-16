@@ -66,6 +66,17 @@
     font-size: var(--text-md);
   }
 
+  /* Regiões do rosto: uma por linha, em texto menor que o procedimento. */
+  .booking-success__regions {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .booking-success__regions-list {
+    display: grid;
+    gap: 2px;
+  }
+
   /* Lado a lado, com um ponto no meio; no celular, um embaixo do outro. */
   @media (min-width: 30rem) {
     .booking-success__what {

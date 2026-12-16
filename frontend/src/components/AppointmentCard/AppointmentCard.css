@@ -70,6 +70,14 @@
     font-size: var(--text-sm);
   }
 
+  /* Regiões do rosto pedidas: uma linha pequena abaixo do procedimento, só nomes. */
+  .appointment-card__regions {
+    margin-top: calc(var(--space-2) * -1);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
   /* Etiqueta de estado: ícone e texto sempre; a cor da borda só reforça. */
   .appointment-card__status {
     --status-color: var(--color-amber);

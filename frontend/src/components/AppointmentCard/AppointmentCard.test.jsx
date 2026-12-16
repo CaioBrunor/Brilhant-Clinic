@@ -69,3 +69,51 @@ describe('AppointmentCard: estados da fase 4', () => {
     },
   )
 })
+
+describe('AppointmentCard: regiões do rosto', () => {
+  const withRegions = (extra) => ({ ...appointment('REQUESTED'), ...extra })
+
+  it('lista só os nomes das regiões pedidas, sem preço', () => {
+    render(
+      <AppointmentCard
+        appointment={withRegions({
+          faceRegions: [
+            { key: 'testa', label: 'Testa' },
+            { key: 'boca', label: 'Boca e lábios' },
+          ],
+          faceRegionsDeferred: false,
+        })}
+      />,
+    )
+
+    expect(screen.getByText('Regiões: Testa, Boca e lábios')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('R$')
+  })
+
+  it('diz que as regiões ficam para a consulta quando a paciente preferiu decidir lá', () => {
+    render(<AppointmentCard appointment={withRegions({ faceRegions: [], faceRegionsDeferred: true })} />)
+
+    expect(screen.getByText('Regiões: a definir na consulta')).toBeTruthy()
+  })
+
+  it('pedidos antigos, sem regiões, não mostram a linha', () => {
+    render(<AppointmentCard appointment={appointment('REQUESTED')} />)
+
+    expect(screen.queryByText(/^Regiões:/)).toBeNull()
+  })
+
+  it('a linha também aparece no histórico (cartão só de leitura)', () => {
+    render(
+      <AppointmentCard
+        flat
+        appointment={withRegions({
+          status: 'COMPLETED',
+          faceRegions: [{ key: 'testa', label: 'Testa' }],
+          faceRegionsDeferred: false,
+        })}
+      />,
+    )
+
+    expect(screen.getByText('Regiões: Testa')).toBeTruthy()
+  })
+})

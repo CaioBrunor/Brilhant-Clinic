@@ -38,9 +38,11 @@ const DECLINED_WHATSAPP_URL = buildWhatsAppUrl(clinic.whatsapp, agendaContent.de
  * data é decorativo (ajuda a varrer a lista pelo número do dia): o texto completo está no
  * <time>. Com `onCancel`, mostra a ação "Cancelar" quando o servidor permite (`canCancel`) e,
  * senão, a orientação de falar com a clínica pelo WhatsApp. Sem `onCancel` (histórico), o
- * cartão é só leitura. `flat` tira o desfoque do vidro (o Histórico pode ter dezenas de cartões).
+ * cartão é só leitura. As regiões do rosto vão só pelo nome (o preço não volta depois do
+ * pedido); pedidos antigos, sem regiões, não ganham a linha. `flat` tira o desfoque do vidro (o Histórico pode ter dezenas de cartões).
  */
 export function AppointmentCard({ appointment, onCancel, flat = false }) {
+  const { faceRegions = [], faceRegionsDeferred = false } = appointment
   const StatusIcon = STATUS_ICONS[appointment.status] ?? Clock
   const block = formatDateBlock(appointment.startsAt)
 
@@ -68,6 +70,14 @@ export function AppointmentCard({ appointment, onCancel, flat = false }) {
           <dt className="visually-hidden">{agendaContent.fields.professional}</dt>
           <dd className="appointment-card__professional">{appointment.professional.name}</dd>
         </dl>
+
+        {(faceRegions.length > 0 || faceRegionsDeferred) && (
+          <p className="appointment-card__regions">
+            {faceRegionsDeferred
+              ? agendaContent.regionsDeferred
+              : agendaContent.regions(faceRegions.map((region) => region.label).join(', '))}
+          </p>
+        )}
       </div>
 
       <p className="appointment-card__status">

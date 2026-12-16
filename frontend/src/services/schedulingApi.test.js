@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './apiClient.js'
 import {
@@ -79,7 +80,7 @@ describe('schedulingApi: chamadas', () => {
       startsAt: appointment.startsAt,
     })
 
-    expect(created).toEqual(appointment)
+    expect(created).toEqual({ ...appointment, faceRegions: [], faceRegionsDeferred: false })
     const [path, options] = mock.mock.calls[0]
     expect(path).toBe('/api/appointments')
     expect(options.method).toBe('POST')
@@ -90,12 +91,125 @@ describe('schedulingApi: chamadas', () => {
     })
   })
 
+  it('envia só as chaves das regiões escolhidas, nunca o preço', async () => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['testa', 'boca'],
+    })
+
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['testa', 'boca'],
+      displayedTotalCents: null,
+    })
+  })
+
+  it('envia o total mostrado na tela, só para o servidor conferir', async () => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['testa'],
+      displayedTotalCents: 60000,
+    })
+
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['testa'],
+      displayedTotalCents: 60000,
+    })
+  })
+
+  it('sem preço em nenhuma região, o total vai como null (o servidor exige o campo)', async () => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['boca'],
+      displayedTotalCents: null,
+    })
+
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegions: ['boca'],
+      displayedTotalCents: null,
+    })
+  })
+
+  it('sem regiões, o total nunca vai (o servidor o recusa)', async () => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegionsDeferred: true,
+      displayedTotalCents: 60000,
+    })
+
+    expect(JSON.parse(mock.mock.calls[0][1].body)).not.toHaveProperty('displayedTotalCents')
+  })
+
+  it('envia faceRegionsDeferred quando a paciente prefere decidir na consulta', async () => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegionsDeferred: true,
+    })
+
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({
+      serviceId: 's1',
+      professionalId: 'p1',
+      startsAt: appointment.startsAt,
+      faceRegionsDeferred: true,
+    })
+  })
+
+  it('devolve as regiões do pedido guardado, só com chave e nome', async () => {
+    stubFetch(
+      json({
+        data: {
+          appointment: {
+            ...appointment,
+            faceRegions: [{ key: 'testa', label: 'Testa' }],
+            faceRegionsDeferred: false,
+          },
+        },
+      }),
+    )
+
+    const created = await createAppointment({ serviceId: 's1', professionalId: 'p1', startsAt: 'x' })
+
+    expect(created.faceRegions).toEqual([{ key: 'testa', label: 'Testa' }])
+    expect(created.faceRegionsDeferred).toBe(false)
+  })
+
   it('pagina o histórico com o cursor', async () => {
     const mock = stubFetch(json({ data: { appointments: [appointment], nextCursor: 'abc' } }))
 
     const page = await fetchAppointments({ scope: 'history', cursor: 'xyz' })
 
-    expect(page).toEqual({ appointments: [appointment], nextCursor: 'abc' })
+    expect(page).toEqual({
+      appointments: [{ ...appointment, faceRegions: [], faceRegionsDeferred: false }],
+      nextCursor: 'abc',
+    })
     expect(mock.mock.calls[0][0]).toBe('/api/appointments?scope=history&cursor=xyz')
   })
 
@@ -135,7 +249,40 @@ describe('schedulingApi: procedimentos', () => {
   ])('aceita procedimento %s', async (_label, extra) => {
     stubFetch(json({ data: { services: [{ ...service, ...extra }] } }))
 
-    await expect(fetchServices()).resolves.toEqual([{ ...service, ...extra }])
+    await expect(fetchServices()).resolves.toEqual([{ ...service, ...extra, faceRegions: [] }])
+  })
+
+  it('devolve as regiões ligadas, com o preço ou nulo, e [] quando a API não manda a lista', async () => {
+    const regions = [
+      { key: 'testa', label: 'Testa', priceCents: 60000 },
+      { key: 'boca', label: 'Boca e lábios', priceCents: null },
+    ]
+    stubFetch(json({ data: { services: [{ ...service, faceRegions: regions }, service] } }))
+
+    const [withRegions, without] = await fetchServices()
+
+    expect(withRegions.faceRegions).toEqual(regions)
+    expect(without.faceRegions).toEqual([])
+  })
+
+  it.each([
+    ['região sem chave', { key: '', label: 'Testa', priceCents: null }],
+    ['região sem nome', { key: 'testa', label: '', priceCents: null }],
+    ['preço de região zero', { key: 'testa', label: 'Testa', priceCents: 0 }],
+    ['preço de região fracionado', { key: 'testa', label: 'Testa', priceCents: 10.5 }],
+    ['preço de região ausente', { key: 'testa', label: 'Testa' }],
+  ])('rejeita procedimento com %s', async (_label, region) => {
+    stubFetch(json({ data: { services: [{ ...service, faceRegions: [region] }] } }))
+
+    const error = await captureError(fetchServices())
+    expect(error.code).toBe('UNEXPECTED_ERROR')
+  })
+
+  it('rejeita procedimento cuja lista de regiões não é uma lista', async () => {
+    stubFetch(json({ data: { services: [{ ...service, faceRegions: 'testa' }] } }))
+
+    const error = await captureError(fetchServices())
+    expect(error.code).toBe('UNEXPECTED_ERROR')
   })
 
   it.each([
@@ -183,6 +330,11 @@ describe('schedulingApi: formato da resposta', () => {
       () => json({ data: { appointments: [{}], nextCursor: null } }),
       () => fetchAppointments({ scope: 'history' }),
     ],
+    [
+      'agendamento com regiões inválidas',
+      () => json({ data: { appointment: { ...appointment, faceRegions: [{ key: 'testa' }] } } }, 201),
+      () => createAppointment({ serviceId: 's', professionalId: 'p', startsAt: 'x' }),
+    ],
     ['cancelamento sem agendamento', () => json({ data: {} }), () => cancelAppointment('a1')],
     ['nota pendente sem a chave appointment', () => json({ data: {} }), () => fetchPendingRating()],
     [
@@ -203,6 +355,17 @@ describe('schedulingApi: formato da resposta', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error.code).toBe('UNEXPECTED_ERROR')
+  })
+
+  it('repassa o 409 de regiões que mudaram', async () => {
+    stubFetch(json({ error: { code: 'FACE_REGIONS_CHANGED', message: 'Mudou.' } }, 409))
+
+    const error = await captureError(
+      createAppointment({ serviceId: 's', professionalId: 'p', startsAt: 'x', faceRegions: ['testa'] }),
+    )
+
+    expect(error.status).toBe(409)
+    expect(error.code).toBe('FACE_REGIONS_CHANGED')
   })
 
   it('repassa o erro da API, como o 409 de horário ocupado', async () => {
@@ -261,5 +424,53 @@ describe('schedulingApi: nota do paciente', () => {
 
     expect(error.status).toBe(status)
     expect(error.code).toBe(code)
+  })
+})
+
+/*
+ * Formato que o backend aceita no corpo de POST /api/appointments, copiado de
+ * backend/src/modules/appointments/appointments.validator.js (campos de regiões do rosto). Se o
+ * validator mudar, este contrato de referência e o corpo montado pelo site precisam mudar juntos.
+ */
+const backendBody = z
+  .object({
+    serviceId: z.string(),
+    professionalId: z.string(),
+    startsAt: z.string(),
+    faceRegions: z.array(z.string()).min(1).max(11).optional(),
+    faceRegionsDeferred: z.boolean().optional(),
+    displayedTotalCents: z.number().int().min(0).nullable().optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message })
+    if (value.faceRegions !== undefined && value.faceRegionsDeferred === true) {
+      issue('faceRegionsDeferred', 'os dois')
+    }
+    if (value.faceRegions !== undefined && value.displayedTotalCents === undefined) {
+      issue('displayedTotalCents', 'falta o total')
+    }
+    if (value.faceRegions === undefined && value.displayedTotalCents !== undefined) {
+      issue('displayedTotalCents', 'total sem regiões')
+    }
+  })
+
+describe('schedulingApi: o corpo do pedido bate com o que o backend aceita', () => {
+  const base = { serviceId: 's1', professionalId: 'p1', startsAt: '2026-11-20T12:00:00.000Z' }
+
+  it.each([
+    ['sem regiões', {}],
+    ['regiões com preço', { faceRegions: ['testa'], displayedTotalCents: 60000 }],
+    ['regiões sem nenhum preço', { faceRegions: ['boca'], displayedTotalCents: null }],
+    ['regiões sem informar o total', { faceRegions: ['boca'] }],
+    ['decidir na consulta', { faceRegionsDeferred: true }],
+    ['decidir na consulta com total por engano', { faceRegionsDeferred: true, displayedTotalCents: 5 }],
+  ])('%s', async (_label, extra) => {
+    const mock = stubFetch(json({ data: { appointment } }, 201))
+
+    await createAppointment({ ...base, ...extra })
+
+    const body = JSON.parse(mock.mock.calls[0][1].body)
+    expect(backendBody.safeParse(body).success).toBe(true)
   })
 })
