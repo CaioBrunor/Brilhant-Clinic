@@ -1,5 +1,6 @@
 // Modo producao de ponta a ponta. Cada arquivo de teste tem seu proprio registro de modulos,
 // entao definir o ambiente aqui, antes dos imports dinamicos, nao afeta os demais arquivos.
+import { randomBytes } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,6 +18,8 @@ describe("modo producao", () => {
       APP_ORIGIN: ORIGIN,
       ADMIN_ORIGIN: "https://painel.clinica.example",
       TRUST_PROXY_HOPS: "0",
+      // Em producao a API recusa a chave de anamnese dos testes: uma chave sorteada so deste arquivo.
+      ANAMNESIS_KEY: randomBytes(32).toString("base64url"),
     });
     // Limpeza completa, na ordem das chaves estrangeiras (um arquivo anterior pode ter deixado
     // consultas, bloqueios, contas da equipe...). Importado depois de definir o ambiente.

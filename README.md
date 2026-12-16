@@ -57,6 +57,27 @@ Preparação, uma única vez:
 1. Copie `backend/.env.example` para `backend/.env` e preencha as variáveis. Os nomes e o
    significado de cada uma estão em [docs/arquitetura.md](docs/arquitetura.md), na seção
    "Backend". O `.env` nunca vai para o Git.
+
+   Desde 2026-12-07 duas variáveis novas são **obrigatórias em todo ambiente** (sem elas a API,
+   o `admin:create-owner` e o `admin:reset-access` não iniciam, inclusive com um `.env` antigo):
+   `ANAMNESIS_KEY` (a chave que cifra as fichas de anamnese, que são dado de saúde) e
+   `ANAMNESIS_KEY_ID` (o nome da chave, como `k1`). Para o desenvolvimento, gere a chave e cole no
+   `backend/.env`:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+   ```text
+   ANAMNESIS_KEY="<o valor gerado>"
+   ANAMNESIS_KEY_ID="k1"
+   ```
+
+   A chave tem de ser diferente da `AUTH_HMAC_KEY` e da `ADMIN_TOTP_KEY`. **A chave de produção é
+   outra**, gerada só para a produção: em produção a API recusa o placeholder do `.env.example`, a
+   chave dos testes e chaves de baixa entropia. Guarde uma cópia dela **separada da cópia de
+   segurança do banco**: sem a chave nenhuma ficha é legível, e quem tiver a chave e o banco juntos
+   lê as fichas. A troca de chave está explicada no `.env.example` (`admin:anamnesis-rekey`).
 2. Com um usuário administrador do MariaDB, execute `backend/prisma/setup-dev-db.sql`, trocando
    `__SENHA__` pela senha usada no `DATABASE_URL`. O script cria os bancos de desenvolvimento,
    de testes e de sombra, e o usuário da aplicação.

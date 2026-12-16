@@ -1,14 +1,20 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ENV_EXAMPLE_ANAMNESIS_KEY, TEST_ANAMNESIS_KEY } from "./anamnesisKeys.js";
 import { parseEnv } from "./env.js";
 
 const KEY = Buffer.alloc(32, 7).toString("base64url");
 const ADMIN_KEY = Buffer.alloc(32, 9).toString("base64url");
-const dev = { NODE_ENV: "development", AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY };
+// Chave da anamnese sorteada (a de producao precisa de pelo menos 16 valores de byte distintos).
+const ANAMNESIS = randomBytes(32).toString("base64url");
+const ANAMNESIS_VARS = { ANAMNESIS_KEY: ANAMNESIS, ANAMNESIS_KEY_ID: "k1" };
+const dev = { NODE_ENV: "development", AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY, ...ANAMNESIS_VARS };
 const prod = {
   NODE_ENV: "production",
   AUTH_HMAC_KEY: KEY,
   ADMIN_TOTP_KEY: ADMIN_KEY,
+  ...ANAMNESIS_VARS,
   BCRYPT_COST: "12",
   APP_ORIGIN: "https://clinica.example",
   ADMIN_ORIGIN: "https://painel.clinica.example",
@@ -28,11 +34,11 @@ describe("parseEnv", () => {
   });
 
   it("exige NODE_ENV explicito, sem valor padrao", () => {
-    expect(() => parseEnv({ AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY })).toThrow(/NODE_ENV/);
+    expect(() => parseEnv({ AUTH_HMAC_KEY: KEY, ADMIN_TOTP_KEY: ADMIN_KEY, ...ANAMNESIS_VARS })).toThrow(/NODE_ENV/);
   });
 
   it("exige AUTH_HMAC_KEY", () => {
-    expect(() => parseEnv({ NODE_ENV: "development", ADMIN_TOTP_KEY: ADMIN_KEY })).toThrow(
+    expect(() => parseEnv({ NODE_ENV: "development", ADMIN_TOTP_KEY: ADMIN_KEY, ...ANAMNESIS_VARS })).toThrow(
       /AUTH_HMAC_KEY/,
     );
   });
@@ -274,6 +280,128 @@ describe("parseEnv", () => {
 
     it("aceita 32 bytes em base64url diferentes da AUTH_HMAC_KEY", () => {
       expect(parseEnv(dev).ADMIN_TOTP_KEY).toBe(ADMIN_KEY);
+    });
+  });
+
+  describe("chaveiro da anamnese (ANAMNESIS_KEY, ANAMNESIS_KEY_ID, ANAMNESIS_PREVIOUS_KEYS)", () => {
+    const message = (source) => {
+      try {
+        parseEnv(source);
+      } catch (error) {
+        return error.message;
+      }
+      return "";
+    };
+    const fresh = () => randomBytes(32).toString("base64url");
+
+    it("sao obrigatorias em todos os ambientes", () => {
+      for (const base of [dev, prod]) {
+        const { ANAMNESIS_KEY: _key, ...withoutKey } = base;
+        const { ANAMNESIS_KEY_ID: _kid, ...withoutKid } = base;
+        expect(() => parseEnv(withoutKey)).toThrow(/ANAMNESIS_KEY/);
+        expect(() => parseEnv(withoutKid)).toThrow(/ANAMNESIS_KEY_ID/);
+      }
+    });
+
+    it.each([
+      ["31 bytes", Buffer.alloc(31, 9).toString("base64url")],
+      ["33 bytes", Buffer.alloc(33, 9).toString("base64url")],
+      ["com preenchimento", `${fresh()}=`],
+      ["texto qualquer", "troque-esta-chave"],
+    ])("recusa ANAMNESIS_KEY com formato errado (%s), sem imprimir o valor", (_label, value) => {
+      const text = message({ ...dev, ANAMNESIS_KEY: value });
+      expect(text).toMatch(/ANAMNESIS_KEY/);
+      expect(text).not.toContain(value);
+    });
+
+    it.each(["1", "k", "K1", "k1000", "k-1", "kk1", "k1 ", ""])("recusa ANAMNESIS_KEY_ID %j", (kid) => {
+      expect(() => parseEnv({ ...dev, ANAMNESIS_KEY_ID: kid })).toThrow(/ANAMNESIS_KEY_ID/);
+    });
+
+    it.each(["k1", "k9", "k12", "k123"])("aceita ANAMNESIS_KEY_ID %s", (kid) => {
+      expect(parseEnv({ ...dev, ANAMNESIS_KEY_ID: kid }).ANAMNESIS_KEY_ID).toBe(kid);
+    });
+
+    it("recusa chave igual a ADMIN_TOTP_KEY, a AUTH_HMAC_KEY ou a outra do chaveiro, sem imprimir o valor", () => {
+      for (const same of [ADMIN_KEY, KEY]) {
+        const text = message({ ...dev, ANAMNESIS_KEY: same });
+        expect(text).toMatch(/ANAMNESIS_KEY/);
+        expect(text).not.toContain(same);
+      }
+      const previous = fresh();
+      expect(() => parseEnv({ ...dev, ANAMNESIS_KEY: previous, ANAMNESIS_PREVIOUS_KEYS: `k0:${previous}` })).toThrow(
+        /ANAMNESIS_PREVIOUS_KEYS/,
+      );
+    });
+
+    it("aceita chaves anteriores e recusa kid repetido, inclusive o da chave atual", () => {
+      const old = fresh();
+      expect(parseEnv({ ...dev, ANAMNESIS_KEY_ID: "k2", ANAMNESIS_PREVIOUS_KEYS: `k1:${old}` })).toMatchObject({
+        ANAMNESIS_KEY_ID: "k2",
+      });
+      expect(parseEnv({ ...dev, ANAMNESIS_KEY_ID: "k3", ANAMNESIS_PREVIOUS_KEYS: `k1:${old},k2:${fresh()}` })).toBeTruthy();
+      expect(() => parseEnv({ ...dev, ANAMNESIS_PREVIOUS_KEYS: `k1:${old}` })).toThrow(/ANAMNESIS_PREVIOUS_KEYS/);
+      expect(() =>
+        parseEnv({ ...dev, ANAMNESIS_KEY_ID: "k3", ANAMNESIS_PREVIOUS_KEYS: `k1:${old},k1:${fresh()}` }),
+      ).toThrow(/ANAMNESIS_PREVIOUS_KEYS/);
+      expect(() =>
+        parseEnv({ ...dev, ANAMNESIS_KEY_ID: "k3", ANAMNESIS_PREVIOUS_KEYS: `k1:${old},k2:${old}` }),
+      ).toThrow(/ANAMNESIS_PREVIOUS_KEYS/);
+    });
+
+    it.each(["lixo", "k1", "k1:", ":abc", "x1:curta", "k1:curta"])("recusa ANAMNESIS_PREVIOUS_KEYS malformada %j", (value) => {
+      const text = message({ ...dev, ANAMNESIS_KEY_ID: "k2", ANAMNESIS_PREVIOUS_KEYS: value });
+      expect(text).toMatch(/ANAMNESIS_PREVIOUS_KEYS/);
+      expect(text).not.toContain("curta");
+    });
+
+    it("variavel anterior vazia conta como nao definida", () => {
+      expect(() => parseEnv({ ...dev, ANAMNESIS_PREVIOUS_KEYS: "" })).not.toThrow();
+    });
+
+    describe("em producao simulada", () => {
+      it("aceita uma chave sorteada", () => {
+        expect(() => parseEnv(prod)).not.toThrow();
+      });
+
+      it("recusa a chave do .env.example e a de test/setup.js (as chaves publicas)", () => {
+        const example = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
+        expect(example.match(/^ANAMNESIS_KEY="([^"]+)"/m)?.[1]).toBe(ENV_EXAMPLE_ANAMNESIS_KEY);
+
+        for (const publicKey of [ENV_EXAMPLE_ANAMNESIS_KEY, TEST_ANAMNESIS_KEY]) {
+          expect(() => parseEnv({ ...prod, ANAMNESIS_KEY: publicKey })).toThrow(/ANAMNESIS_KEY/);
+        }
+        // O conjunto de teste e o MESMO que a producao recusa: a chave de producao nunca e a de teste.
+        expect(process.env.ANAMNESIS_KEY).toBe(TEST_ANAMNESIS_KEY);
+        expect(() => parseEnv({ ...dev, ANAMNESIS_KEY: TEST_ANAMNESIS_KEY })).not.toThrow();
+        expect(prod.ANAMNESIS_KEY).not.toBe(TEST_ANAMNESIS_KEY);
+      });
+
+      it("recusa tambem a chave publica numa chave anterior", () => {
+        expect(() =>
+          parseEnv({ ...prod, ANAMNESIS_KEY_ID: "k2", ANAMNESIS_PREVIOUS_KEYS: `k1:${TEST_ANAMNESIS_KEY}` }),
+        ).toThrow(/ANAMNESIS_PREVIOUS_KEYS/);
+      });
+
+      it.each([
+        ["zeros", Buffer.alloc(32, 0)],
+        ["byte repetido", Buffer.alloc(32, 0xab)],
+        ["dois bytes alternados", Buffer.from(Array.from({ length: 32 }, (_, i) => (i % 2 ? 7 : 9)))],
+        ["15 valores distintos", Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 37 + 5) % 15))],
+      ])("recusa chave de baixa entropia (%s) sem imprimir o valor", (_label, bytes) => {
+        const value = bytes.toString("base64url");
+        const text = message({ ...prod, ANAMNESIS_KEY: value });
+        expect(text).toMatch(/ANAMNESIS_KEY/);
+        expect(text).not.toContain(value);
+        // Fora de producao a baixa entropia passa (o desenvolvimento local nao e o alvo).
+        expect(() => parseEnv({ ...dev, ANAMNESIS_KEY: value })).not.toThrow();
+      });
+
+      it("aceita 16 valores de byte distintos (o limite)", () => {
+        const sixteen = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 1) % 16));
+        expect(new Set(sixteen).size).toBe(16);
+        expect(() => parseEnv({ ...prod, ANAMNESIS_KEY: sixteen.toString("base64url") })).not.toThrow();
+      });
     });
   });
 });

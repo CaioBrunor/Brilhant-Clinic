@@ -18,7 +18,8 @@ import { AppError } from "../utils/errors.js";
 
 // Rotas do painel da equipe, sob /api/admin (cadeia propria em app.js). Cada modulo novo do painel
 // (financeiro, indicadores, estoque, equipe, auditoria, configuracoes) entra aqui.
-// Devolve { router, staffService }: o servidor usa o service na limpeza horaria.
+// Devolve { router, staffService, requireStaff }: o servidor usa o service na limpeza horaria e o
+// app.js usa o requireStaff na cadeia propria da anamnese (montada antes desta).
 export function createAdminRouter(limiters, { now, background }) {
   const router = Router({ caseSensitive: true });
   const staffService = createStaffService({ now, background });
@@ -42,5 +43,5 @@ export function createAdminRouter(limiters, { now, background }) {
   // 404 proprio: uma rota inexistente em /api/admin nunca cai na cadeia do paciente.
   router.use((req, res, next) => next(new AppError(404, "NOT_FOUND", "Recurso não encontrado.")));
 
-  return { router, staffService };
+  return { router, staffService, requireStaff };
 }

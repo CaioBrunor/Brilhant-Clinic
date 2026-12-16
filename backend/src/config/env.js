@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveAnamnesisKeys } from "./anamnesisKeys.js";
 
 const DEFAULT_APP_ORIGIN = "http://localhost:5173";
 const DEFAULT_ADMIN_ORIGIN = "http://localhost:5174";
@@ -44,6 +45,13 @@ const envSchema = z
     ADMIN_TOTP_KEY: z.string().refine(isAdminKeyFormat, {
       message: "deve ser base64url de exatamente 32 bytes (43 caracteres)",
     }),
+    // Chaveiro da anamnese (dado de saude, cifrado em repouso com AES-256-GCM): a chave atual (base64url
+    // de 32 bytes), o identificador dela (k1, k2...) e, so durante uma troca, as anteriores para ler
+    // fichas antigas ("k1:<chave>,k2:<chave>"). As regras estao em anamnesisKeys.js; os valores nunca
+    // aparecem em mensagem de erro nem em log.
+    ANAMNESIS_KEY: z.string().min(1),
+    ANAMNESIS_KEY_ID: z.string().min(1),
+    ANAMNESIS_PREVIOUS_KEYS: optional(z.string().max(2000)),
     // Segredo do HMAC dos identificadores de login: base64url de 32 bytes ou mais.
     AUTH_HMAC_KEY: z
       .string()
@@ -92,6 +100,17 @@ const envSchema = z
     ) {
       require("ADMIN_TOTP_KEY", "deve ser diferente de AUTH_HMAC_KEY");
     }
+
+    // Chaveiro da anamnese: formato, kid, repeticao e diferenca das outras chaves em todos os
+    // ambientes; chave publica e de baixa entropia so em producao. Cita so o nome da variavel.
+    const anamnesis = resolveAnamnesisKeys(value, {
+      production: value.NODE_ENV === "production",
+      others: [
+        { name: "ADMIN_TOTP_KEY", value: value.ADMIN_TOTP_KEY },
+        { name: "AUTH_HMAC_KEY", value: value.AUTH_HMAC_KEY },
+      ],
+    });
+    for (const { variable, message } of anamnesis.problems) require(variable, message);
 
     if (value.NODE_ENV !== "production") return;
 

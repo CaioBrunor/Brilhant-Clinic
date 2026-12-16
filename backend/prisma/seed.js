@@ -1,7 +1,9 @@
-// Dados iniciais da fase 3 (profissional, procedimentos e horario de atendimento).
+// Dados iniciais da fase 3 (profissional, procedimentos e horario de atendimento) e, desde 2026-12-07,
+// os dois modelos prontos de anamnese (provisorios ate a proprietaria revisar).
 // Idempotente: roda quantas vezes quiser e nunca sobrescreve o que a clinica ja ajustou
 // (duracao, preco, ativo): so cria o que falta. Uso: npm run db:seed (banco de desenvolvimento).
 import { prisma } from "../src/database/prisma.js";
+import { syncBuiltinTemplates } from "../src/modules/anamnesis/anamnesis.seed.js";
 
 const PROFESSIONAL_NAME = "Brunna Emanuelly";
 
@@ -81,6 +83,7 @@ async function seed() {
 
 try {
   await seed();
+  await syncBuiltinTemplates(prisma);
   process.stdout.write("Seed concluido.\n");
 } finally {
   await prisma.$disconnect();

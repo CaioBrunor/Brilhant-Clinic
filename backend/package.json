@@ -21,7 +21,9 @@
     "db:seed": "node --env-file-if-exists=.env prisma/seed.js",
     "admin:create-owner": "node --env-file-if-exists=.env scripts/create-owner.js",
     "admin:reset-access": "node --env-file-if-exists=.env scripts/reset-access.js",
-    "admin:audit-retention": "node --env-file-if-exists=.env scripts/audit-retention.js"
+    "admin:audit-retention": "node --env-file-if-exists=.env scripts/audit-retention.js",
+    "admin:anamnesis-rekey": "node --env-file-if-exists=.env scripts/anamnesis-rekey.js",
+    "admin:anamnesis-delete": "node --env-file-if-exists=.env scripts/anamnesis-delete.js"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",

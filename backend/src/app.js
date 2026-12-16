@@ -9,6 +9,10 @@ import { requestId } from "./middlewares/requestId.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { requireJson, requireJsonExceptPhotoUpload } from "./middlewares/requireJson.js";
 import { verifyAdminOrigin, verifyOrigin } from "./middlewares/verifyOrigin.js";
+import { createAnamnesisRouter } from "./modules/anamnesis/anamnesis.routes.js";
+import { createKeyCheck } from "./modules/anamnesis/anamnesis.keycheck.js";
+import { keyringFromEnv } from "./modules/anamnesis/anamnesis.keyring.js";
+import * as anamnesisRepository from "./modules/anamnesis/anamnesis.repository.js";
 import { createMailer } from "./modules/notifications/mailer.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { createApiRouter } from "./routes/index.js";
@@ -21,7 +25,15 @@ import { createLogger, silentLogger } from "./utils/logger.js";
 // SMTP do ambiente, ou null se nao houver; os testes injetam um falso, nunca um SMTP real).
 // `app.locals.background` expoe as tarefas pos-resposta para o encerramento e os testes
 // esperarem; `app.locals.staffService` expoe a limpeza horaria da equipe ao servidor.
-export function createApp({ limits, logger, now = () => new Date(), mailer = createMailer() } = {}) {
+// `anamnesisKeyring` troca o chaveiro da anamnese (padrao: o do ambiente; os testes injetam o seu);
+// `app.locals.anamnesisKeyCheck` expoe a verificacao das chaves, que o servidor inicia ao subir.
+export function createApp({
+  limits,
+  logger,
+  now = () => new Date(),
+  mailer = createMailer(),
+  anamnesisKeyring = keyringFromEnv(env),
+} = {}) {
   const log = logger ?? (env.NODE_ENV === "test" ? silentLogger : createLogger());
   const limiters = createRateLimiters(limits);
   const background = createBackgroundTasks(log);
@@ -55,6 +67,34 @@ export function createApp({ limits, logger, now = () => new Date(), mailer = cre
   // termina no proprio 404 (nunca cai nas rotas do paciente). Sem CORS.
   const admin = createAdminRouter(limiters, { now, background });
   app.locals.staffService = admin.staffService;
+
+  // Anamnese (dado de saude): cadeia PROPRIA, montada ANTES da geral. O express.json de 10 kB da
+  // cadeia geral nunca roda aqui: o roteador le o corpo (ate 128 kB) so depois de sessao, permissao e
+  // limitador. O roteador termina no proprio 404.
+  const anamnesisKeyCheck = createKeyCheck({
+    keyring: anamnesisKeyring,
+    loadSamples: () => anamnesisRepository.sampleRecordPerKid(),
+    logger: log,
+  });
+  app.locals.anamnesisKeyCheck = anamnesisKeyCheck;
+  // Verificacao na subida (uma ficha de amostra por kid). Nos testes ela roda sob demanda, na
+  // primeira requisicao da anamnese, para nao tocar no banco ao criar cada app.
+  if (env.NODE_ENV !== "test") anamnesisKeyCheck.start();
+  app.use(
+    "/api/admin/anamnesis",
+    limiters.adminApi,
+    verifyAdminOrigin,
+    requireJson,
+    cookieParser(),
+    createAnamnesisRouter({
+      limiters,
+      requireStaff: admin.requireStaff,
+      now,
+      keyring: anamnesisKeyring,
+      keyCheck: anamnesisKeyCheck,
+    }),
+  );
+
   app.use(
     "/api/admin",
     limiters.adminApi,
