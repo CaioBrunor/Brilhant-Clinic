@@ -1,17 +1,18 @@
 import { sendData } from "../../utils/response.js";
 import * as service from "./stock.service.js";
 import {
+  parseCorrection,
   parseCreateItem,
-  parseEvent,
   parseIdParam,
   parseListQuery,
   parsePatchItem,
+  parseRestock,
 } from "./stock.validator.js";
 
 export function createStockController({ now }) {
   return {
     async list(req, res) {
-      sendData(res, await service.listItems(parseListQuery(req.query)));
+      sendData(res, await service.listItems({ staff: req.staff, ...parseListQuery(req.query) }));
     },
 
     async create(req, res) {
@@ -25,14 +26,24 @@ export function createStockController({ now }) {
       sendData(res, await service.updateItem({ staff: req.staff, id, patch, now: now() }));
     },
 
-    async record(req, res) {
-      const id = parseIdParam(req.params);
-      const { kind } = parseEvent(req.body);
-      sendData(res, await service.recordEvent({ staff: req.staff, id, kind, now: now() }), 201);
+    async remove(req, res) {
+      sendData(res, await service.removeItem({ staff: req.staff, id: parseIdParam(req.params), now: now() }));
     },
 
-    async undo(req, res) {
-      sendData(res, await service.undoEvent({ staff: req.staff, id: parseIdParam(req.params), now: now() }));
+    async restock(req, res) {
+      const id = parseIdParam(req.params);
+      const input = parseRestock(req.body);
+      sendData(res, await service.restockItem({ staff: req.staff, id, input, now: now() }), 201);
+    },
+
+    async correct(req, res) {
+      const id = parseIdParam(req.params);
+      const input = parseCorrection(req.body);
+      sendData(res, await service.correctItem({ staff: req.staff, id, input, now: now() }), 201);
+    },
+
+    async movements(req, res) {
+      sendData(res, await service.listMovements({ id: parseIdParam(req.params) }));
     },
   };
 }

@@ -58,8 +58,8 @@ export function computeOperational(raw, { monthEnd, now }) {
   };
 }
 
-// raw: incomeCents (ganhos do mes), expenseCents (todos os gastos), marketingCents (gastos de
-// divulgacao), missingIncomeCount (realizadas sem valor), patients { attended, returning }.
+// raw: incomeCents (ganhos do mes), expenseCents (todos os gastos), fixedExpenseCents (os gerados
+// por gasto fixo; o resto e variavel), marketingCents (gastos de divulgacao, fixos ou nao), missingIncomeCount (realizadas sem valor), patients { attended, returning }.
 // Formato F da secao 8.5. So a proprietaria recebe (finance.view).
 export function computeFinancial(raw) {
   const profitCents = raw.incomeCents - raw.expenseCents;
@@ -70,6 +70,8 @@ export function computeFinancial(raw) {
     revenueCents: raw.incomeCents,
     missingIncomeCount: raw.missingIncomeCount,
     expenseCents: raw.expenseCents,
+    fixedExpenseCents: raw.fixedExpenseCents,
+    variableExpenseCents: raw.expenseCents - raw.fixedExpenseCents,
     profitCents,
     // Lucro x 100 / gastos: 150 = "R$ 1,50 de lucro para cada R$ 1 gasto". Sem gastos, nao ha conta.
     roiCentsPerReal: raw.expenseCents > 0 ? round((profitCents * 100) / raw.expenseCents) : null,

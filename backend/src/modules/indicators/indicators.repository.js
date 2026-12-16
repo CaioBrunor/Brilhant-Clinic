@@ -115,10 +115,17 @@ export const countMissingIncome = ({ from, to }) =>
 // Totais do mes COM dinheiro (finance.view: so a proprietaria). `firstDate` e `nextDate` sao Date
 // UTC de meia-noite (coluna DATE).
 export async function loadFinancialTotals({ firstDate, nextDate, from, to }) {
-  const [groups, missingIncomeCount, patients] = await Promise.all([
+  const inMonth = { gte: firstDate, lt: nextDate };
+  const [groups, fixedExpenses, missingIncomeCount, patients] = await Promise.all([
     prisma.financeEntry.groupBy({
       by: ["kind", "marketing"],
-      where: { occurredOn: { gte: firstDate, lt: nextDate } },
+      where: { occurredOn: inMonth },
+      _sum: { amountCents: true },
+    }),
+    // Gastos gerados por gasto fixo (o resto dos gastos e variavel). A divulgacao do fixo ja esta
+    // em `marketing` do lancamento gerado, entao entra no CAC pelo grupo acima.
+    prisma.financeEntry.aggregate({
+      where: { kind: "EXPENSE", fixedExpenseId: { not: null }, occurredOn: inMonth },
       _sum: { amountCents: true },
     }),
     countMissingIncome({ from, to }),
@@ -130,6 +137,7 @@ export async function loadFinancialTotals({ firstDate, nextDate, from, to }) {
   return {
     incomeCents: sum((group) => group.kind === "INCOME"),
     expenseCents: sum((group) => group.kind === "EXPENSE"),
+    fixedExpenseCents: fixedExpenses._sum.amountCents ?? 0,
     marketingCents: sum((group) => group.kind === "EXPENSE" && group.marketing),
     missingIncomeCount,
     patients,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseWith } from "../../utils/validate.js";
+import { FACE_REGION_KEYS, isFaceRegionKey } from "../faceRegions/faceRegions.catalog.js";
 
 // Duracao do procedimento: de 15 min a 8 h, em multiplos de 15 (o mesmo passo da agenda por fora).
 export const MIN_DURATION_MINUTES = 15;
@@ -14,6 +15,17 @@ const idField = z.uuid();
 
 // Todos os esquemas sao estritos: nome e slug do procedimento NAO se editam aqui (estao ligados
 // aos textos do site), e campo a mais da 422.
+// Regioes do rosto ligadas ao procedimento (17.4): o conjunto INTEIRO (0 a 11; vazio = sem rosto),
+// chave do catalogo sem repeticao, preco de 1 centavo a R$ 1.000.000,00 ou nulo (a confirmar).
+const faceRegionSchema = z.strictObject({
+  key: z.string().refine(isFaceRegionKey, { message: "Região desconhecida." }),
+  priceCents: z.number().int().min(1).max(MAX_PRICE_CENTS).nullable(),
+});
+const faceRegionsField = z
+  .array(faceRegionSchema)
+  .max(FACE_REGION_KEYS.length)
+  .refine((rows) => new Set(rows.map((row) => row.key)).size === rows.length, { message: "Região repetida." });
+
 const patchServiceSchema = z
   .strictObject({
     durationMinutes: z
@@ -27,6 +39,7 @@ const patchServiceSchema = z
       .optional(),
     priceCents: z.number().int().min(1).max(MAX_PRICE_CENTS).nullable().optional(),
     active: z.boolean().optional(),
+    faceRegions: faceRegionsField.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: "Informe ao menos um campo." });
 

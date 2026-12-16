@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireSameOriginFetch } from "../../middlewares/requireSameOriginFetch.js";
 import { requirePermission } from "../staff/staff.middleware.js";
 import { createIndicatorsController } from "./indicators.controller.js";
 
@@ -15,6 +16,13 @@ export function createIndicatorsRouter({ requireStaff, now }) {
 export function createFinanceIndicatorsRouter({ requireStaff, now }) {
   const router = Router({ caseSensitive: true });
   const controller = createIndicatorsController({ now });
-  router.get("/", requireStaff(), requirePermission("finance.view"), controller.financeIndicators);
+  // GET que pode gerar os meses dos gastos fixos: Sec-Fetch-Site estrito (17.3).
+  router.get(
+    "/",
+    requireStaff(),
+    requirePermission("finance.view"),
+    requireSameOriginFetch,
+    controller.financeIndicators,
+  );
   return router;
 }

@@ -9,7 +9,7 @@ export function createIndicatorsController({ now }) {
     },
 
     async financeIndicators(req, res) {
-      sendData(res, await service.getFinanceIndicators(parseQuery(req.query)));
+      sendData(res, await service.getFinanceIndicators({ ...parseQuery(req.query), now: now() }));
     },
   };
 }

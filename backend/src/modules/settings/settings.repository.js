@@ -14,6 +14,8 @@ const serviceSelect = {
   durationMinutes: true,
   priceCents: true,
   active: true,
+  // Regioes do rosto ligadas, com preco (so a proprietaria le esta rota).
+  faceRegions: { select: { regionKey: true, priceCents: true } },
 };
 
 export function listServices() {
@@ -26,6 +28,28 @@ export function listServices() {
 export const findService = (db, id) => db.service.findUnique({ where: { id }, select: serviceSelect });
 
 export const updateService = (db, id, data) => db.service.update({ where: { id }, data, select: serviceSelect });
+
+// Trava a linha do procedimento: dois PATCH juntos viram um depois do outro (a regra "regioes ou
+// preco unico" le o estado atual).
+export async function lockService(db, id) {
+  const rows = await db.$queryRaw`SELECT id FROM services WHERE id = ${id} FOR UPDATE`;
+  return rows.length > 0;
+}
+
+// Troca o conjunto INTEIRO de regioes ligadas: apaga as que sairam e grava (cria ou atualiza o preco
+// das) outras. No maximo 11 linhas.
+export async function replaceFaceRegions(db, serviceId, rows) {
+  await db.serviceFaceRegion.deleteMany({
+    where: { serviceId, regionKey: { notIn: rows.map((row) => row.regionKey) } },
+  });
+  for (const row of rows) {
+    await db.serviceFaceRegion.upsert({
+      where: { serviceId_regionKey: { serviceId, regionKey: row.regionKey } },
+      create: { serviceId, regionKey: row.regionKey, priceCents: row.priceCents },
+      update: { priceCents: row.priceCents },
+    });
+  }
+}
 
 export const findProfessional = (db, id) => db.professional.findUnique({ where: { id }, select: { id: true } });
 

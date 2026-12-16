@@ -182,6 +182,8 @@ export function findStaffSession(tokenHash) {
           disabledAt: true,
           passwordHash: true,
           totpEnabledAt: true,
+          // Liberacoes da pessoa: relidas junto com a sessao a CADA requisicao (valem na hora).
+          permissionGrants: { select: { permission: true } },
         },
       },
     },
@@ -355,6 +357,49 @@ export async function disableAccount(db, staffId, now) {
   // Retencao minima (docs/banco-de-dados.md, 4D.4): conta desativada nao guarda a foto.
   await db.staffPhoto.deleteMany({ where: { staffId } });
   return result.count === 1;
+}
+
+// ---- Liberacoes de permissao (so a recepcao; a proprietaria nunca le a tabela) ----
+
+// Trava a linha da pessoa (FOR UPDATE) dentro da transacao: dois salvamentos de permissao ao mesmo
+// tempo viram um depois do outro. Devolve se a pessoa existe.
+export async function lockStaff(db, staffId) {
+  const rows = await db.$queryRaw`SELECT id FROM staff_users WHERE id = ${staffId} FOR UPDATE`;
+  return rows.length > 0;
+}
+
+export async function findGrants(db, staffId) {
+  const rows = await db.staffPermissionGrant.findMany({
+    where: { staffUserId: staffId },
+    select: { permission: true },
+  });
+  return rows.map((row) => row.permission);
+}
+
+// Liberacoes de varias pessoas de uma vez (uma consulta so, sem N+1): Map(staffId -> [permission]).
+export async function findGrantsByStaff(staffIds) {
+  const rows = await prisma.staffPermissionGrant.findMany({
+    where: { staffUserId: { in: staffIds } },
+    select: { staffUserId: true, permission: true },
+  });
+  const byStaff = new Map();
+  for (const row of rows) byStaff.set(row.staffUserId, [...(byStaff.get(row.staffUserId) ?? []), row.permission]);
+  return byStaff;
+}
+
+export function createGrants(db, staffId, permissions) {
+  if (permissions.length === 0) return Promise.resolve();
+  return db.staffPermissionGrant.createMany({
+    data: permissions.map((permission) => ({ staffUserId: staffId, permission })),
+  });
+}
+
+export async function deleteGrants(db, staffId, permissions) {
+  if (permissions.length === 0) return 0;
+  const result = await db.staffPermissionGrant.deleteMany({
+    where: { staffUserId: staffId, permission: { in: permissions } },
+  });
+  return result.count;
 }
 
 // ---- Foto de perfil ----

@@ -17,6 +17,9 @@ const entrySelect = {
   createdAt: true,
   updatedAt: true,
   appointmentId: true,
+  // Gasto fixo que gerou o lancamento (nulo nos manuais e nos ganhos).
+  fixedExpenseId: true,
+  fixedExpense: { select: { id: true, dayOfMonth: true } },
   appointment: {
     select: {
       id: true,
@@ -32,7 +35,14 @@ const entrySelect = {
 
 // Mes de lancamentos (occurred_on em [first, next)), por data e id decrescentes. `after` = a
 // posicao do cursor.
-export function findEntries({ first, next, kind, after, take }) {
+export function findEntries({ first, next, kind, expenseType, after, take }) {
+  // FIXED = gerado por gasto fixo; VARIABLE = os demais gastos (lancamentos manuais).
+  const byType =
+    expenseType === "FIXED"
+      ? [{ kind: "EXPENSE", fixedExpenseId: { not: null } }]
+      : expenseType === "VARIABLE"
+        ? [{ kind: "EXPENSE", fixedExpenseId: null }]
+        : [];
   const afterCursor = after
     ? [
         {
@@ -45,7 +55,7 @@ export function findEntries({ first, next, kind, after, take }) {
     : [];
   return prisma.financeEntry.findMany({
     where: {
-      AND: [{ occurredOn: { gte: first, lt: next } }, ...(kind ? [{ kind }] : []), ...afterCursor],
+      AND: [{ occurredOn: { gte: first, lt: next } }, ...(kind ? [{ kind }] : []), ...byType, ...afterCursor],
     },
     orderBy: [{ occurredOn: "desc" }, { id: "desc" }],
     take,
@@ -87,7 +97,15 @@ export async function deleteEntry(db, id) {
 // Somas e contagens voltam como Number (alguns bancos devolvem BigInt ou Decimal).
 export async function loadDashboardRows({ windowFirst, first, next }) {
   const inMonth = { gte: first, lt: next };
-  const [dayGroups, serviceRows, other, expenseGroups] = await Promise.all([
+  const expenseGroupsWhere = (fixedExpenseId) => ({ kind: "EXPENSE", occurredOn: inMonth, fixedExpenseId });
+  const groupExpenses = (fixedExpenseId) =>
+    prisma.financeEntry.groupBy({
+      by: ["category", "marketing"],
+      where: expenseGroupsWhere(fixedExpenseId),
+      _sum: { amountCents: true },
+      _count: { _all: true },
+    });
+  const [dayGroups, serviceRows, other, fixedGroups, variableGroups] = await Promise.all([
     // Por dia e tipo, na janela toda: servem aos totais, ao diario e aos meses (somados em JS).
     prisma.financeEntry.groupBy({
       by: ["occurredOn", "kind"],
@@ -116,13 +134,30 @@ export async function loadDashboardRows({ windowFirst, first, next }) {
       _sum: { amountCents: true },
       _count: { _all: true },
     }),
-    prisma.financeEntry.groupBy({
-      by: ["category", "marketing"],
-      where: { kind: "EXPENSE", occurredOn: inMonth },
-      _sum: { amountCents: true },
-      _count: { _all: true },
-    }),
+    // Gastos do mes por categoria, em dois grupos: os gerados por gasto fixo e os variaveis.
+    groupExpenses({ not: null }),
+    groupExpenses(null),
   ]);
+
+  // Junta os dois grupos na mesma (categoria, divulgacao): fixo + variavel = o gasto do grupo.
+  const merged = new Map();
+  const add = (groups, field) => {
+    for (const group of groups) {
+      const key = JSON.stringify([group.category, group.marketing]);
+      const entry = merged.get(key) ?? {
+        category: group.category,
+        marketing: group.marketing,
+        fixedExpenseCents: 0,
+        variableExpenseCents: 0,
+        count: 0,
+      };
+      entry[field] += Number(group._sum.amountCents ?? 0);
+      entry.count += Number(group._count._all);
+      merged.set(key, entry);
+    }
+  };
+  add(fixedGroups, "fixedExpenseCents");
+  add(variableGroups, "variableExpenseCents");
 
   return {
     dayRows: dayGroups.map((group) => ({
@@ -137,11 +172,13 @@ export async function loadDashboardRows({ windowFirst, first, next }) {
       count: Number(row.entry_count),
     })),
     otherRevenue: { revenueCents: Number(other._sum.amountCents ?? 0), count: Number(other._count._all) },
-    expenseGroups: expenseGroups.map((group) => ({
+    expenseGroups: [...merged.values()].map((group) => ({
       category: group.category,
       marketing: group.marketing,
-      expenseCents: Number(group._sum.amountCents ?? 0),
-      count: Number(group._count._all),
+      expenseCents: group.fixedExpenseCents + group.variableExpenseCents,
+      fixedExpenseCents: group.fixedExpenseCents,
+      variableExpenseCents: group.variableExpenseCents,
+      count: group.count,
     })),
   };
 }
@@ -155,13 +192,19 @@ export async function lockAppointment(db, id) {
   return rows.length > 0;
 }
 
-// Preco cadastrado do procedimento da consulta (sugestao do valor), ou null.
-export async function findSuggestedAmount(db, appointmentId) {
+// Base do valor sugerido: preco atual do procedimento e as regioes da consulta com o preco COPIADO no
+// pedido (appointment_face_regions.price_cents: so este modulo o le, nunca a agenda nem o paciente).
+export async function findSuggestionSource(db, appointmentId) {
   const row = await db.appointment.findUnique({
     where: { id: appointmentId },
-    select: { service: { select: { priceCents: true } } },
+    select: {
+      service: { select: { priceCents: true } },
+      faceRegions: { select: { regionKey: true, priceCents: true } },
+    },
   });
-  return row ? { found: true, priceCents: row.service.priceCents } : { found: false, priceCents: null };
+  return row
+    ? { found: true, servicePriceCents: row.service.priceCents, regions: row.faceRegions }
+    : { found: false, servicePriceCents: null, regions: [] };
 }
 
 // Consultas realizadas sem ganho ligado (LEFT JOIN por finance_entries.appointment_id unico). O

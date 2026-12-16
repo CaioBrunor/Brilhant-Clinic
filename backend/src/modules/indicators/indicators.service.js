@@ -1,5 +1,6 @@
 import { CLINIC_TIME_ZONE } from "../../config/scheduling.policy.js";
 import { clinicLocalToUtc, monthBounds, previousMonthOf } from "../../utils/clinicTime.js";
+import { ensureFixedExpenses } from "../finance/finance.fixed.service.js";
 import { computeFinancial, computeOperational } from "./indicators.calculator.js";
 import * as repository from "./indicators.repository.js";
 
@@ -31,7 +32,9 @@ export async function getIndicators({ month, now }) {
 }
 
 // Indicadores COM dinheiro (finance.view: so a proprietaria): receita, gastos, lucro, ROI e CAC.
-export async function getFinanceIndicators({ month }) {
+export async function getFinanceIndicators({ month, now }) {
+  // Os meses devidos dos gastos fixos entram antes de ler (17.3); /indicators (sem dinheiro) nao chama.
+  await ensureFixedExpenses(now);
   const previousMonth = previousMonthOf(month);
   const [current, previous] = await Promise.all(
     [month, previousMonth].map(async (value) => computeFinancial(await repository.loadFinancialTotals(period(value)))),

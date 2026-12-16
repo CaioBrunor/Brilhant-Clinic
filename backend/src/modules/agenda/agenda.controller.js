@@ -49,13 +49,11 @@ export function createAgendaController({ now }) {
     // reopen). Sem corpo: nunca recebe valor nem outro dado.
     transition: (action) => async (req, res) => {
       parseEmptyBody(req.body);
-      const appointment = await service.transition({
-        staff: req.staff,
-        id: parseIdParam(req.params),
-        action,
-        now: now(),
-      });
-      sendData(res, { appointment });
+      // { appointment } e, em `complete`, tambem { stockAlerts } (avisos de estoque, sem dinheiro).
+      sendData(
+        res,
+        await service.transition({ staff: req.staff, id: parseIdParam(req.params), action, now: now() }),
+      );
     },
 
     async services(req, res) {

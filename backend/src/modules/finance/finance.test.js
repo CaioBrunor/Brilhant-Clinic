@@ -49,6 +49,7 @@ describe("financeiro (/api/admin/finance)", () => {
         description: "Resina",
         marketing: false,
         appointment: null,
+        fixedExpense: null,
         createdAt: ctx.clock().toISOString(),
         updatedAt: ctx.clock().toISOString(),
       });
@@ -462,7 +463,7 @@ describe("financeiro (/api/admin/finance)", () => {
       const res = await put(row.id, { amountCents: 100 });
       expect(res.body.data.appointment.allowedActions).toEqual(["reopen", "reportIncome"]);
       expect(Object.keys(res.body.data.appointment).sort()).toEqual(
-        ["allowedActions", "createdAt", "createdBy", "endsAt", "id", "patient", "professional", "service", "source", "startsAt", "status"].sort(),
+        ["allowedActions", "createdAt", "createdBy", "endsAt", "faceRegions", "faceRegionsDeferred", "id", "patient", "professional", "service", "source", "startsAt", "status"].sort(),
       );
     });
 
@@ -487,7 +488,12 @@ describe("financeiro (/api/admin/finance)", () => {
       const row = await insertAppointment(ctx, { startsAt: PAST(), status: "CONFIRMED" });
       const res = await ctx.asOwner.get(`${FIN}/appointments/${row.id}/income`);
       expect(res.status).toBe(200);
-      expect(res.body.data).toEqual({ appointmentId: row.id, entry: null, suggestedAmountCents: null });
+      expect(res.body.data).toEqual({
+        appointmentId: row.id,
+        entry: null,
+        suggestedAmountCents: null,
+        suggestion: { source: null, regions: [], regionsWithoutPrice: 0 },
+      });
     });
 
     it("a sugestao e o preco cadastrado do procedimento; depois do valor, traz o lancamento", async () => {

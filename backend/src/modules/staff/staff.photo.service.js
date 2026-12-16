@@ -72,7 +72,7 @@ export function createStaffPhotoService({ now }) {
 
   // A foto de `staffId` para `viewer` ({ id, role } da sessao), ou 404.
   async function getPhoto({ viewer, staffId }) {
-    const allowed = viewer.id === staffId || hasPermission(viewer.role, "staff.manage");
+    const allowed = viewer.id === staffId || hasPermission(viewer, "staff.manage");
     if (!allowed || !isUuid(staffId)) throw notFound();
 
     const photo = await repository.findStaffPhoto(staffId);

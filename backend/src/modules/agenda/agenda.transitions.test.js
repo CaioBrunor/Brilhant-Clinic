@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../database/prisma.js";
-import { DAYS, DAY, HOUR, at, insertAppointment, insertGuest, setupAgenda } from "../../../test/agenda.js";
+import { DAYS, DAY, HOUR, at, holdAppointmentLock, insertAppointment, insertGuest, setupAgenda, stillPending } from "../../../test/agenda.js";
 import { api } from "../../../test/scheduling.js";
 
 const NOW_MS = at(DAYS.monday, "09:00").getTime();
@@ -334,6 +334,52 @@ describe("transicoes de estado pelo painel", () => {
       expect([clinic.status, site.status].sort()).toEqual([200, 409]);
       const status = (await fresh(row.id)).status;
       expect(status).toBe(clinic.status === 200 ? "DECLINED" : "CANCELLED");
+    });
+
+    // Secao 12.1: "paciente cancelando enquanto a clinica confirma". Confirmar e cancelar nao se
+    // excluem pelo estado (um pedido confirmado ainda pode ser cancelado ate 24 h antes): a ordem
+    // "confirma e depois o paciente cancela" e legitima. O que nao pode acontecer e a confirmacao
+    // vencer um cancelamento que o paciente recebeu como feito.
+    it("a clinica confirma enquanto o paciente cancela: o paciente termina cancelado e a confirmacao so e auditada se deu certo", async () => {
+      const row = await make("REQUESTED", FUTURE());
+      const patient = api(ctx.app, ctx.patient.cookie);
+
+      const [clinic, site] = await Promise.all([
+        call(ctx.asOwner, row.id, "confirm"),
+        patient.post(`/api/appointments/${row.id}/cancel`),
+      ]);
+
+      expect(site.status).toBe(200);
+      expect([200, 409]).toContain(clinic.status);
+      expect(await fresh(row.id)).toMatchObject({ status: "CANCELLED", cancelledBy: "PATIENT" });
+      expect(await prisma.auditLog.count({ where: { action: "appointment.confirmed" } })).toBe(clinic.status === 200 ? 1 : 0);
+    });
+
+    // Versao determinista da corrida acima: as duas requisicoes ja leram o pedido como REQUESTED e
+    // esperam a mesma linha travada; o cancelamento do paciente entra na fila primeiro. A
+    // confirmacao, que vem depois, ve o estado novo e recebe 409: a atualizacao condicional e o arbitro.
+    it("o cancelamento do paciente que chegou primeiro vence a confirmacao que ja tinha lido o pedido como REQUESTED", async () => {
+      const row = await make("REQUESTED", FUTURE());
+      const patient = api(ctx.app, ctx.patient.cookie);
+      const lock = await holdAppointmentLock(row.id);
+
+      let cancel;
+      let confirm;
+      try {
+        cancel = patient.post(`/api/appointments/${row.id}/cancel`);
+        expect(await stillPending(cancel)).toBe(true);
+        confirm = call(ctx.asOwner, row.id, "confirm");
+        expect(await stillPending(confirm)).toBe(true);
+      } finally {
+        await lock.release();
+      }
+      const [site, clinic] = await Promise.all([cancel, confirm]);
+
+      expect(site.status).toBe(200);
+      expect(clinic.status).toBe(409);
+      expect(clinic.body.error.code).toBe("INVALID_TRANSITION");
+      expect(await fresh(row.id)).toMatchObject({ status: "CANCELLED", cancelledBy: "PATIENT" });
+      expect(await prisma.auditLog.count({ where: { action: "appointment.confirmed" } })).toBe(0);
     });
 
     it("a clinica cancela enquanto o paciente cancela uma consulta confirmada: so um vence", async () => {

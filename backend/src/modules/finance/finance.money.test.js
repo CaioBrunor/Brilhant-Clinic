@@ -14,6 +14,7 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
   let ctx;
   let linked; // consulta realizada com o ganho canario (987654 centavos)
   let manual; // lancamento manual (gasto)
+  let fixed; // gasto fixo (gera lancamentos de 4321 centavos)
 
   beforeEach(async () => {
     ctx = await setupAgenda();
@@ -27,6 +28,9 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
         category: "Aluguel",
       })
     ).body.data.entry;
+    fixed = (
+      await ctx.asOwner.post(`${FIN}/fixed-expenses`, { category: "Internet", amountCents: 4321, dayOfMonth: 7 })
+    ).body.data.fixedExpense;
   });
 
   // Todas as rotas de /finance (secao 8.5, menos /finance/indicators, da fatia B4).
@@ -41,6 +45,14 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
     ],
     ["PATCH /finance/entries/:id", (who) => who.patch(`${FIN}/entries/${manual.id}`, { amountCents: 200 })],
     ["DELETE /finance/entries/:id", (who) => who.delete(`${FIN}/entries/${manual.id}`)],
+    ["GET /finance/fixed-expenses", (who) => who.get(`${FIN}/fixed-expenses`)],
+    [
+      "POST /finance/fixed-expenses",
+      (who) => who.post(`${FIN}/fixed-expenses`, { category: "Seguro", amountCents: 2500, dayOfMonth: 3 }),
+    ],
+    ["PATCH /finance/fixed-expenses/:id", (who) => who.patch(`${FIN}/fixed-expenses/${fixed.id}`, { amountCents: 4322 })],
+    ["POST /finance/fixed-expenses/:id/end", (who) => who.post(`${FIN}/fixed-expenses/${fixed.id}/end`)],
+    ["DELETE /finance/fixed-expenses/:id", (who) => who.delete(`${FIN}/fixed-expenses/${fixed.id}`)],
     ["GET /finance/appointments/missing-income", (who) => who.get(`${FIN}/appointments/missing-income`)],
     ["GET /finance/appointments/:id/income", (who) => who.get(`${FIN}/appointments/${linked.id}/income`)],
     ["PUT /finance/appointments/:id/income", (who) => who.put(`${FIN}/appointments/${linked.id}/income`, { amountCents: 987654 })],
@@ -101,7 +113,7 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
       ["GET /indicators (mes com o ganho canario)", (who) => who.get("/api/admin/indicators?month=2030-03")],
       ["GET /indicators (mes anterior)", (who) => who.get("/api/admin/indicators?month=2030-04")],
       ["GET /stock/items", (who) => who.get("/api/admin/stock/items?includeInactive=true")],
-      ["POST /stock/items", (who) => who.post("/api/admin/stock/items", { name: `Item ${Math.random()}` })],
+      ["POST /stock/items", (who) => who.post("/api/admin/stock/items", { name: `Item ${Math.random()}`, quantity: 2 })],
       [
         "POST /appointments (por fora)",
         (who) =>
@@ -126,9 +138,13 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
         for (const [name, run] of OUTSIDE_ROUTES()) {
           const res = await run(who);
           expect(res.status, name).toBeLessThan(300);
-          expect([...allKeys(res.body)].filter((key) => MONEY_KEY.test(key)), name).toEqual([]);
+          // Unica excecao (secao 18.4): o valor unitario do produto, so para quem tem finance.view.
+          const moneyKeys = [...allKeys(res.body)].filter(
+            (key) => MONEY_KEY.test(key) && !(profile === "owner" && key === "unitPriceCents"),
+          );
+          expect(moneyKeys, name).toEqual([]);
           expect(JSON.stringify(res.body), name).not.toMatch(CANARY);
-          expect(JSON.stringify(res.body), name).not.toMatch(/123456|9876/);
+          expect(JSON.stringify(res.body), name).not.toMatch(/123456|9876|4321/);
         }
       });
     }
@@ -190,6 +206,12 @@ describe("financeiro: permissao e isolamento do dinheiro", () => {
       ["POST /staff", (who) => who.post("/api/admin/staff", { name: "X", email: "x@example.com", reauthCode: "000000" }), false],
       ["POST /staff/:id/reset-access", (who) => who.post(`/api/admin/staff/${FUTURE_ID}/reset-access`, { reauthCode: "000000" }), false],
       ["POST /staff/:id/disable", (who) => who.post(`/api/admin/staff/${FUTURE_ID}/disable`, { reauthCode: "000000" }), false],
+      ["GET /staff/:id/permissions", (who) => who.get(`/api/admin/staff/${ctx.staff.reception.id}/permissions`), false],
+      [
+        "PUT /staff/:id/permissions",
+        (who) => who.put(`/api/admin/staff/${FUTURE_ID}/permissions`, { permissions: [], reauthCode: "000000" }),
+        false,
+      ],
       ["GET /audit", (who) => who.get(`/api/admin/audit?from=${DAYS.monday}&to=${DAYS.monday}`), false],
       ["GET /settings/services", (who) => who.get("/api/admin/settings/services"), true],
       ["PATCH /settings/services/:id", (who) => who.patch(`/api/admin/settings/services/${ctx.clinic.short.id}`, { active: true }), true],

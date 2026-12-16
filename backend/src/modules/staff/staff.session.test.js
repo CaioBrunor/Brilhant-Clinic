@@ -9,7 +9,7 @@ import {
   signInStaff,
   staffApi,
 } from "../../../test/staff.js";
-import { permissionsFor } from "./staff.permissions.js";
+import { effectivePermissions } from "./staff.permissions.js";
 
 const MINUTE = 60 * 1000;
 const ME = "/api/admin/auth/me";
@@ -67,7 +67,7 @@ describe("sessao e cookie do painel", () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.staff).toMatchObject({ id: owner.id, role: "OWNER", status: "ACTIVE" });
-      expect(res.body.data.permissions).toEqual(permissionsFor("OWNER"));
+      expect(res.body.data.permissions).toEqual(effectivePermissions({ role: "OWNER" }));
       expect(res.body.data.permissions).toContain("finance.view");
       expect(Object.keys(res.body.data).sort()).toEqual(["permissions", "staff"]);
     });

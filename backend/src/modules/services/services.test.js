@@ -28,6 +28,7 @@ describe("catalogo: servicos e profissionais", () => {
         category: "DENTISTRY",
         durationMinutes: 60,
         priceCents: null,
+        faceRegions: [],
       },
       {
         id: expect.any(String),
@@ -36,6 +37,7 @@ describe("catalogo: servicos e profissionais", () => {
         category: "FACIAL_HARMONIZATION",
         durationMinutes: 120,
         priceCents: null,
+        faceRegions: [],
       },
     ]);
   });

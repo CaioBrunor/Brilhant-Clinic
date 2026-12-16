@@ -58,6 +58,14 @@ describe("faltas (absenteismo)", () => {
     expect(result.absenteeism).toMatchObject({ expected: 10, percent: 20, withoutOutcome: 5 });
   });
 
+  // Secao 6.2: o denominador sao so as consultas que deveriam ter acontecido e ja tem resultado;
+  // canceladas (pelo paciente ou pela clinica) ficam fora, mesmo existindo no mes.
+  it("canceladas existem no mes mas ficam fora do denominador (so realizadas + faltas)", () => {
+    const result = operational({ completed: 8, noShow: 2, cancelledByPatient: 5, cancelledByClinic: 3, withoutOutcome: 4 });
+    expect(result.absenteeism).toEqual({ noShow: 2, expected: 10, percent: 20, withoutOutcome: 4 });
+    expect(result.cancellations).toEqual({ byPatient: 5, byClinic: 3 });
+  });
+
   it("sem base (nenhuma consulta com resultado): percent nulo, nunca zero inventado", () => {
     expect(operational({ withoutOutcome: 2 }).absenteeism).toEqual({
       noShow: 0,
@@ -177,11 +185,31 @@ describe("financeiros", () => {
     computeFinancial({
       incomeCents: 0,
       expenseCents: 0,
+      fixedExpenseCents: 0,
       marketingCents: 0,
       missingIncomeCount: 0,
       patients: { attended: 0, returning: 0 },
       ...overrides,
     });
+
+  it("gastos fixos e variaveis separados: a soma e o total de gastos; lucro, ROI e CAC usam o total", () => {
+    const result = fin({
+      incomeCents: 1000000,
+      expenseCents: 400000,
+      fixedExpenseCents: 150000,
+      marketingCents: 100000,
+      patients: { attended: 4, returning: 2 },
+    });
+    expect(result).toMatchObject({
+      expenseCents: 400000,
+      fixedExpenseCents: 150000,
+      variableExpenseCents: 250000,
+      profitCents: 600000,
+      roiCentsPerReal: 150,
+      cacCents: 50000,
+    });
+    expect(result.fixedExpenseCents + result.variableExpenseCents).toBe(result.expenseCents);
+  });
 
   it("receita, gastos e lucro (receita menos gastos)", () => {
     expect(fin({ incomeCents: 1000000, expenseCents: 400000 })).toMatchObject({
@@ -241,7 +269,18 @@ describe("financeiros", () => {
 
   it("o formato e exatamente o do contrato", () => {
     expect(Object.keys(fin()).sort()).toEqual(
-      ["cacCents", "expenseCents", "marketingCents", "missingIncomeCount", "newPatients", "profitCents", "revenueCents", "roiCentsPerReal"].sort(),
+      [
+        "cacCents",
+        "expenseCents",
+        "fixedExpenseCents",
+        "marketingCents",
+        "missingIncomeCount",
+        "newPatients",
+        "profitCents",
+        "revenueCents",
+        "roiCentsPerReal",
+        "variableExpenseCents",
+      ].sort(),
     );
   });
 });

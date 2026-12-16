@@ -66,11 +66,19 @@ export function buildDashboard({
   }));
 
   const { revenueCents, expenseCents, profitCents } = sumMonth(byDay, month);
+  // Gastos do mes pelo tipo: gerados por gasto fixo e variaveis; a soma e `expenseCents`.
+  const fixedExpenseCents = expenseGroups.reduce((sum, group) => sum + group.fixedExpenseCents, 0);
 
   return {
     month,
     throughDate,
-    totals: { revenueCents, expenseCents, profitCents },
+    totals: {
+      revenueCents,
+      expenseCents,
+      fixedExpenseCents,
+      variableExpenseCents: expenseCents - fixedExpenseCents,
+      profitCents,
+    },
     daily,
     revenueByService: serviceRows
       .filter((row) => row.revenueCents > 0)

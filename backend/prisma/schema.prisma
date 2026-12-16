@@ -1,6 +1,8 @@
-// Modelo das fases 2 (cadastro e login), 3 (agendamento) e 4 (painel administrativo). O modelo
+// Modelo das fases 2 (cadastro e login), 3 (agendamento) e 4 (painel administrativo), mais a
+// ampliacao de 2026-12-07 (permissoes por pessoa, gasto fixo, regioes do rosto e anamnese). O modelo
 // completo esta em docs/banco-de-dados.md. Datas e horas sao gravadas em UTC (DATETIME(3)); a
-// unica excecao e finance_entries.occurred_on, uma data local da clinica (DATE, sem fuso).
+// excecao sao as datas locais da clinica, sem fuso (DATE): finance_entries.occurred_on e
+// fixed_month, fixed_expenses.start_month e end_month.
 
 generator client {
   provider = "prisma-client-js"
@@ -157,6 +159,9 @@ model Service {
 
   professionals ProfessionalService[]
   appointments  Appointment[]
+  faceRegions   ServiceFaceRegion[]
+  stockUsages   ServiceStockUsage[]
+  stockEvents   StockEvent[]
 
   @@index([category, sortOrder])
   @@map("services")
@@ -214,29 +219,34 @@ model ScheduleBlock {
 // service e por teste; o banco NAO tem CHECK, para nao impedir a anonimizacao futura (apagar
 // nome e telefone e gravar anonymized_at).
 model Appointment {
-  id               String            @id @default(uuid()) @db.Char(36)
-  patientId        String?           @map("patient_id") @db.Char(36)
-  professionalId   String            @map("professional_id") @db.Char(36)
-  serviceId        String            @map("service_id") @db.Char(36)
-  startsAt         DateTime          @map("starts_at") @db.DateTime(3)
-  endsAt           DateTime          @map("ends_at") @db.DateTime(3)
-  status           AppointmentStatus @default(REQUESTED)
-  cancelledAt      DateTime?         @map("cancelled_at") @db.DateTime(3)
-  cancelledBy      CancelledBy?      @map("cancelled_by")
-  createdAt        DateTime          @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt        DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
-  guestName        String?           @map("guest_name") @db.VarChar(100)
-  guestPhone       String?           @map("guest_phone") @db.VarChar(16) // E.164, como users.phone
-  anonymizedAt     DateTime?         @map("anonymized_at") @db.DateTime(3)
-  source           AppointmentSource @default(SITE)
-  createdByStaffId String?           @map("created_by_staff_id") @db.Char(36)
+  id                  String            @id @default(uuid()) @db.Char(36)
+  patientId           String?           @map("patient_id") @db.Char(36)
+  professionalId      String            @map("professional_id") @db.Char(36)
+  serviceId           String            @map("service_id") @db.Char(36)
+  startsAt            DateTime          @map("starts_at") @db.DateTime(3)
+  endsAt              DateTime          @map("ends_at") @db.DateTime(3)
+  status              AppointmentStatus @default(REQUESTED)
+  cancelledAt         DateTime?         @map("cancelled_at") @db.DateTime(3)
+  cancelledBy         CancelledBy?      @map("cancelled_by")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+  guestName           String?           @map("guest_name") @db.VarChar(100)
+  guestPhone          String?           @map("guest_phone") @db.VarChar(16) // E.164, como users.phone
+  anonymizedAt        DateTime?         @map("anonymized_at") @db.DateTime(3)
+  source              AppointmentSource @default(SITE)
+  createdByStaffId    String?           @map("created_by_staff_id") @db.Char(36)
+  // 2026-12-07: o paciente escolheu "Prefiro decidir na consulta" no lugar das regioes do rosto.
+  faceRegionsDeferred Boolean           @default(false) @map("face_regions_deferred")
 
-  patient        User?              @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  professional   Professional       @relation(fields: [professionalId], references: [id], onDelete: Restrict)
-  service        Service            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  createdByStaff StaffUser?         @relation("AppointmentCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
-  financeEntry   FinanceEntry?
-  rating         AppointmentRating?
+  patient          User?                   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional     Professional            @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service          Service                 @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdByStaff   StaffUser?              @relation("AppointmentCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  financeEntry     FinanceEntry?
+  rating           AppointmentRating?
+  faceRegions      AppointmentFaceRegion[]
+  anamnesisRecords AnamnesisRecord[]
+  stockEvents      StockEvent[]
 
   // Conflito por profissional/periodo e disponibilidade.
   @@index([professionalId, startsAt])
@@ -262,9 +272,15 @@ enum FinanceKind {
   EXPENSE
 }
 
+// RAN_OUT e RESTOCKED sao do estoque minimo antigo (RESTOCKED passa a ter quantidade; os antigos
+// ficam sem e continuam no giro). INITIAL, CONSUMPTION e CORRECTION (2026-12-13) ficam no fim do
+// enum: acrescentar ao fim e uma alteracao aditiva.
 enum StockEventKind {
   RAN_OUT
   RESTOCKED
+  INITIAL
+  CONSUMPTION
+  CORRECTION
 }
 
 // Conta da equipe, independente de users (o mesmo e-mail pode existir nas duas tabelas).
@@ -288,17 +304,23 @@ model StaffUser {
   createdAt                  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt                  DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
-  sessions            StaffSession[]
-  setupToken          StaffSetupToken?    @relation("StaffSetupOwner")
-  setupTokensCreated  StaffSetupToken[]   @relation("StaffSetupCreatedBy")
-  recoveryCodes       StaffRecoveryCode[]
-  photo               StaffPhoto?
-  appointmentsCreated Appointment[]       @relation("AppointmentCreatedBy")
-  blocksCreated       ScheduleBlock[]     @relation("ScheduleBlockCreatedBy")
-  financeEntries      FinanceEntry[]
-  stockItems          StockItem[]
-  stockEvents         StockEvent[]
-  auditLogs           AuditLog[]
+  sessions                   StaffSession[]
+  setupToken                 StaffSetupToken?       @relation("StaffSetupOwner")
+  setupTokensCreated         StaffSetupToken[]      @relation("StaffSetupCreatedBy")
+  recoveryCodes              StaffRecoveryCode[]
+  photo                      StaffPhoto?
+  appointmentsCreated        Appointment[]          @relation("AppointmentCreatedBy")
+  blocksCreated              ScheduleBlock[]        @relation("ScheduleBlockCreatedBy")
+  financeEntries             FinanceEntry[]
+  stockItems                 StockItem[]
+  stockEvents                StockEvent[]
+  auditLogs                  AuditLog[]
+  permissionGrants           StaffPermissionGrant[]
+  fixedExpenses              FixedExpense[]
+  anamnesisTemplatesCreated  AnamnesisTemplate[]    @relation("AnamnesisTemplateCreatedBy")
+  anamnesisTemplatesReviewed AnamnesisTemplate[]    @relation("AnamnesisTemplateReviewedBy")
+  anamnesisRecordsCreated    AnamnesisRecord[]      @relation("AnamnesisRecordCreatedBy")
+  anamnesisRecordsEdited     AnamnesisRecord[]      @relation("AnamnesisRecordEditedBy")
 
   @@map("staff_users")
 }
@@ -390,10 +412,17 @@ model FinanceEntry {
   createdByStaffId String      @map("created_by_staff_id") @db.Char(36)
   createdAt        DateTime    @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt        DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+  // 2026-12-07: lancamento gerado por um gasto fixo (um por gasto e mes). Nulos nos lancamentos
+  // manuais e nos ganhos. fixed_month e o dia 1 do mes (DATE, data local, sem fuso).
+  fixedExpenseId   String?     @map("fixed_expense_id") @db.Char(36)
+  fixedMonth       DateTime?   @map("fixed_month") @db.Date
 
-  appointment    Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
-  createdByStaff StaffUser    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser     @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  fixedExpense   FixedExpense? @relation(fields: [fixedExpenseId], references: [id], onDelete: Restrict)
 
+  // Um lancamento por gasto fixo e mes: impede gerar o mesmo mes duas vezes (os nulos nao colidem).
+  @@unique([fixedExpenseId, fixedMonth])
   // Lancamentos, somas do mes e gastos de divulgacao.
   @@index([occurredOn])
   @@map("finance_entries")
@@ -413,22 +442,33 @@ model AppointmentRating {
   @@map("appointment_ratings")
 }
 
-// Item de estoque minimo: so o nome e o giro (acabou / reposto). Sem quantidade, lote ou valor.
-// Nome unico (a collation unicode_ci ignora maiusculas e acentos).
+// Produto do estoque. Desde 2026-12-13 tem quantidade (inteira, 0 a 99.999, conferida no service)
+// e unidade (codigo de uma lista fechada no codigo, nao ENUM). Nome unico (a collation unicode_ci
+// ignora maiusculas e acentos). unit_price_cents e DINHEIRO: so quem tem finance.view le.
+// quantity_known = false marca o produto que veio do estoque antigo (quantidade 0 so por padrao:
+// a tela mostra "Conferir quantidade"); a primeira reposicao ou correcao liga, e o produto novo ja
+// nasce com true.
 model StockItem {
   id               String   @id @default(uuid()) @db.Char(36)
   name             String   @unique @db.VarChar(80)
   active           Boolean  @default(true)
+  quantity         Int      @default(0)
+  unit             String   @default("unidade") @db.VarChar(16)
+  unitPriceCents   Int?     @map("unit_price_cents")
+  quantityKnown    Boolean  @default(false) @map("quantity_known")
   createdByStaffId String   @map("created_by_staff_id") @db.Char(36)
   createdAt        DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  createdByStaff StaffUser    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser           @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
   events         StockEvent[]
+  usages         ServiceStockUsage[]
 
   @@map("stock_items")
 }
 
+// Movimento do estoque. As colunas de quantidade (2026-12-13) sao nulas nos registros antigos
+// (RAN_OUT e RESTOCKED sem quantidade), que ficam como historico e no giro do mes.
 model StockEvent {
   id               String         @id @default(uuid()) @db.Char(36)
   stockItemId      String         @map("stock_item_id") @db.Char(36)
@@ -436,15 +476,51 @@ model StockEvent {
   // Hora do servidor (UTC).
   occurredAt       DateTime       @default(now()) @map("occurred_at") @db.DateTime(3)
   createdByStaffId String         @map("created_by_staff_id") @db.Char(36)
+  // +N reposicao, -N consumo, +-N correcao (e a quantidade inicial no INITIAL).
+  quantityDelta    Int?           @map("quantity_delta")
+  // Quantidade do produto logo depois do movimento.
+  balanceAfter     Int?           @map("balance_after")
+  // Consumo: quanto faltou (nulo = nada faltou).
+  shortfall        Int?
+  // Correcao: COUNT, LOSS, DISCARD ou OTHER (lista fechada no codigo).
+  reason           String?        @db.VarChar(16)
+  // Consumo: a consulta e o procedimento (o historico mostra o nome sem ler a consulta). Nunca
+  // devolvidos pela API.
+  appointmentId    String?        @map("appointment_id") @db.Char(36)
+  serviceId        String?        @map("service_id") @db.Char(36)
 
-  stockItem      StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
-  createdByStaff StaffUser @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  stockItem      StockItem    @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser    @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  appointment    Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  service        Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
 
+  // No maximo um consumo do produto por consulta (impede descontar duas vezes). Os nulos dos outros
+  // tipos de movimento nao colidem; tambem serve a chave estrangeira da consulta.
+  @@unique([appointmentId, stockItemId])
   // Situacao e ultimo registro do item; tambem serve a chave estrangeira.
   @@index([stockItemId, occurredAt])
   // Giro do mes.
   @@index([kind, occurredAt])
   @@map("stock_events")
+}
+
+// Quanto de cada produto um procedimento consome por atendimento (1 a 999, conferido no service).
+// Saem com o procedimento ou com o produto apagado (Cascade): sao parte deles.
+model ServiceStockUsage {
+  serviceId      String   @map("service_id") @db.Char(36)
+  stockItemId    String   @map("stock_item_id") @db.Char(36)
+  perAppointment Int      @map("per_appointment")
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  service   Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  // Consumo da consulta: usos do procedimento (a PK tambem serve a chave estrangeira do servico).
+  @@id([serviceId, stockItemId])
+  // "Usado em" do produto; tambem serve a chave estrangeira do produto.
+  @@index([stockItemId])
+  @@map("service_stock_usages")
 }
 
 // Auditoria da equipe: so INSERT e SELECT para o usuario da aplicacao (em producao); a retencao
@@ -469,4 +545,125 @@ model AuditLog {
   // Auditoria de uma consulta ou entidade.
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+// ---- Ampliacao de 2026-12-07 (ver docs/banco-de-dados.md, secao 4E) ----
+
+// Liberacoes de cada pessoa da recepcao (lista de permissao: o que nao esta aqui esta negado).
+// `permission` e texto de uma lista fechada no codigo (como audit_logs.action), nao ENUM: liberar
+// uma permissao nova nao exige migration. A proprietaria nunca le esta tabela.
+model StaffPermissionGrant {
+  staffUserId String   @map("staff_user_id") @db.Char(36)
+  permission  String   @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  @@id([staffUserId, permission])
+  @@map("staff_permission_grants")
+}
+
+// Gasto fixo: cadastrado uma vez, vira um lancamento comum em finance_entries a cada mes (gerado
+// sob demanda pelo backend). Meses como DATE no dia 1 (data local, sem fuso, como
+// finance_entries.occurred_on). O valor e o dia podem mudar do mes atual em diante; os lancamentos
+// dos meses passados guardam o valor antigo.
+model FixedExpense {
+  id               String    @id @default(uuid()) @db.Char(36)
+  category         String    @db.VarChar(40)
+  description      String?   @db.VarChar(140)
+  amountCents      Int       @map("amount_cents")
+  dayOfMonth       Int       @map("day_of_month") @db.UnsignedTinyInt // 1 a 31, conferido no service
+  startMonth       DateTime  @map("start_month") @db.Date
+  endMonth         DateTime? @map("end_month") @db.Date // ultimo mes que conta
+  marketing        Boolean   @default(false)
+  createdByStaffId String    @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdByStaff StaffUser      @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  entries        FinanceEntry[]
+
+  @@map("fixed_expenses")
+}
+
+// Regioes do rosto ligadas a cada procedimento (a linha existe = regiao ligada). A chave vem do
+// catalogo fixo no codigo e nunca e renomeada. price_cents nulo = "a confirmar com a clinica".
+model ServiceFaceRegion {
+  serviceId  String   @map("service_id") @db.Char(36)
+  regionKey  String   @map("region_key") @db.VarChar(32)
+  priceCents Int?     @map("price_cents")
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, regionKey])
+  @@map("service_face_regions")
+}
+
+// Regioes escolhidas numa consulta, com a copia do preco do momento do pedido (mudar o preco depois
+// nao muda pedido feito). Este preco nunca e lido pela agenda nem pela area do paciente.
+model AppointmentFaceRegion {
+  appointmentId String @map("appointment_id") @db.Char(36)
+  regionKey     String @map("region_key") @db.VarChar(32)
+  priceCents    Int?   @map("price_cents")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@id([appointmentId, regionKey])
+  @@map("appointment_face_regions")
+}
+
+// Modelo de anamnese. `questions` e JSON guardado em TEXT (sem tipo JSON, regra do projeto),
+// validado por Zod na escrita e na leitura, ate 60.000 bytes. builtin_key nulo = personalizado; os
+// prontos sao gravados pelo prisma/seed.js. Pronto sem reviewed_at = provisorio.
+model AnamnesisTemplate {
+  id                String    @id @default(uuid()) @db.Char(36)
+  builtinKey        String?   @unique @map("builtin_key") @db.VarChar(40)
+  title             String    @db.VarChar(80)
+  questions         String    @db.Text
+  version           Int       @default(1)
+  // Em uso; false = oculto (pronto) ou desativado (personalizado).
+  active            Boolean   @default(true)
+  reviewedAt        DateTime? @map("reviewed_at") @db.DateTime(3)
+  reviewedByStaffId String?   @map("reviewed_by_staff_id") @db.Char(36)
+  // Nulo = criado pelo seed.
+  createdByStaffId  String?   @map("created_by_staff_id") @db.Char(36)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  reviewedByStaff StaffUser?        @relation("AnamnesisTemplateReviewedBy", fields: [reviewedByStaffId], references: [id], onDelete: Restrict)
+  createdByStaff  StaffUser?        @relation("AnamnesisTemplateCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  records         AnamnesisRecord[]
+
+  @@map("anamnesis_templates")
+}
+
+// Ficha preenchida (DADO DE SAUDE, dado pessoal sensivel). O conteudo (titulo, versao, copia das
+// perguntas e respostas) fica so cifrado em content_enc, AES-256-GCM, no formato
+// <kid>.v1.<iv>.<cifra>.<tag>. O id e gerado no backend antes de cifrar (entra no AAD), por isso
+// nao tem @default. Em claro ficam so ids, datas, autores, versao e o titulo do modelo. Sem exclusao
+// pelo painel e sem apagar em cascata: consulta e modelo apontam com Restrict.
+model AnamnesisRecord {
+  id               String    @id @db.Char(36)
+  appointmentId    String    @map("appointment_id") @db.Char(36)
+  templateId       String    @map("template_id") @db.Char(36)
+  templateTitle    String    @map("template_title") @db.VarChar(80)
+  contentEnc       String    @map("content_enc") @db.MediumText
+  version          Int       @default(1)
+  createdByStaffId String    @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  editedByStaffId  String?   @map("edited_by_staff_id") @db.Char(36)
+  editedAt         DateTime? @map("edited_at") @db.DateTime(3)
+
+  appointment    Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  template       AnamnesisTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser         @relation("AnamnesisRecordCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  editedByStaff  StaffUser?        @relation("AnamnesisRecordEditedBy", fields: [editedByStaffId], references: [id], onDelete: Restrict)
+
+  // Uma ficha por modelo em cada consulta; tambem serve a chave estrangeira da consulta.
+  @@unique([appointmentId, templateId])
+  // Fichas de um modelo; serve a chave estrangeira do modelo.
+  @@index([templateId])
+  @@map("anamnesis_records")
 }

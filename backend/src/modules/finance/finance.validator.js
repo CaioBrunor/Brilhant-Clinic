@@ -94,15 +94,54 @@ function cursorOf(isPosition) {
 const isDate = (value) => typeof value === "string" && isValidDateString(value);
 const isInstant = (value) => typeof value === "string" && !Number.isNaN(new Date(value).getTime());
 
-const entriesQuerySchema = z.strictObject({
-  month: monthField,
-  kind: kindField.optional(),
-  cursor: cursorOf(isDate).optional(),
-});
+// `expenseType` (FIXED = gerado por gasto fixo, VARIABLE = os demais) so combina com gastos: sem
+// `kind` ou com EXPENSE. Com INCOME e 422.
+const entriesQuerySchema = z
+  .strictObject({
+    month: monthField,
+    kind: kindField.optional(),
+    expenseType: z.enum(["FIXED", "VARIABLE"]).optional(),
+    cursor: cursorOf(isDate).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.expenseType !== undefined && value.kind === "INCOME") {
+      ctx.addIssue({ code: "custom", path: ["expenseType"], message: MESSAGES.expenseTypeOnlyExpense });
+    }
+  });
 const missingQuerySchema = z.strictObject({
   month: monthField.optional(),
   cursor: cursorOf(isInstant).optional(),
 });
+// Gasto fixo (17.3). Estritos: o mes de inicio nao se edita (campo a mais = 422) e nenhum campo de
+// lancamento gerado (fixedExpenseId, fixedMonth) entra por aqui. Dia do mes inteiro de 1 a 31; valor
+// inteiro de 1 centavo a R$ 1 milhao (o banco nao tem CHECK: esta e a conferencia).
+const fixedAmount = z.number().int().min(1).max(MAX_AMOUNT_CENTS);
+const dayOfMonth = z.number().int().min(1).max(31);
+const monthLimit = monthField.refine((value) => value >= "2000-01" && value <= "2100-12", {
+  message: "Mês fora do período aceito.",
+});
+
+const createFixedSchema = z.strictObject({
+  category,
+  description: description.optional(),
+  amountCents: fixedAmount,
+  dayOfMonth,
+  startMonth: monthLimit.optional(),
+  endMonth: monthLimit.optional(),
+  marketing: z.boolean().optional(),
+});
+
+const patchFixedSchema = z
+  .strictObject({
+    category: category.optional(),
+    description: description.nullable().optional(),
+    amountCents: fixedAmount.optional(),
+    dayOfMonth: dayOfMonth.optional(),
+    marketing: z.boolean().optional(),
+    endMonth: monthLimit.nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: "Informe ao menos um campo." });
+
 // Mes opcional: sem ele, o service usa o mes atual da clinica.
 const dashboardQuerySchema = z.strictObject({ month: monthField.optional() });
 const idParamSchema = z.strictObject({ id: idField });
@@ -111,6 +150,8 @@ export const encodeCursor = (position, id) => Buffer.from(`${position}|${id}`, "
 
 export const parseCreateEntry = (body) => parseWith(createSchema, body ?? {});
 export const parsePatchEntry = (body) => parseWith(patchSchema, body ?? {});
+export const parseCreateFixedExpense = (body) => parseWith(createFixedSchema, body ?? {});
+export const parsePatchFixedExpense = (body) => parseWith(patchFixedSchema, body ?? {});
 export const parseIncome = (body) => parseWith(incomeSchema, body ?? {});
 export const parseEntriesQuery = (query) => parseWith(entriesQuerySchema, query ?? {});
 export const parseMissingQuery = (query) => parseWith(missingQuerySchema, query ?? {});

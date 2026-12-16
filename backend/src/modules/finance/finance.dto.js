@@ -20,6 +20,28 @@ export function toFinanceEntry(row) {
           patientName: appointment.patient?.name ?? appointment.guestName ?? null,
         }
       : null,
+    // Lancamento gerado por um gasto fixo (nao se corrige nem se apaga; leva a "Editar gasto fixo").
+    fixedExpense: row.fixedExpense ? { id: row.fixedExpense.id, dayOfMonth: row.fixedExpense.dayOfMonth } : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+// Gasto fixo (17.8). `startMonth` e `endMonth` saem como "AAAA-MM"; `ended` = o fim ja passou;
+// `generatedMonths` = quantos lancamentos o gasto ja gerou.
+export function toFixedExpense(row, currentMonth) {
+  const endMonth = row.endMonth ? row.endMonth.toISOString().slice(0, 7) : null;
+  return {
+    id: row.id,
+    category: row.category,
+    description: row.description,
+    amountCents: row.amountCents,
+    dayOfMonth: row.dayOfMonth,
+    startMonth: row.startMonth.toISOString().slice(0, 7),
+    endMonth,
+    marketing: row.marketing,
+    ended: endMonth !== null && endMonth < currentMonth,
+    generatedMonths: row._count.entries,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

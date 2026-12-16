@@ -1,3 +1,4 @@
+import { toRegionViews } from "../faceRegions/faceRegions.catalog.js";
 import { allowedActionsFor } from "./agenda.actions.js";
 
 // Mapeadores explicitos (secao 8.1 do plano): a lista do que sai esta aqui, nunca o objeto do
@@ -13,6 +14,9 @@ export function toAppointmentView(row, staff, now) {
     endsAt: row.endsAt.toISOString(),
     service: { id: row.service.id, name: row.service.name },
     professional: { id: row.professional.id, name: row.professional.name },
+    // So os nomes das regioes do rosto, para os dois perfis; nunca o preco (17.4).
+    faceRegions: toRegionViews(row.faceRegions),
+    faceRegionsDeferred: row.faceRegionsDeferred,
     patient: hasAccount
       ? { type: "ACCOUNT", name: row.patient.name, phone: row.patient.phone }
       : { type: "GUEST", name: row.guestName, phone: row.guestPhone },
@@ -30,6 +34,7 @@ export const toServiceView = (row) => ({
   category: row.category,
   durationMinutes: row.durationMinutes,
   active: row.active,
+  faceRegions: toRegionViews(row.faceRegions),
 });
 
 export const toProfessionalView = (row) => ({ id: row.id, name: row.name });

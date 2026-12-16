@@ -6,9 +6,12 @@ import * as agenda from "../agenda/agenda.repository.js";
 import { evaluateTransition } from "../appointments/appointmentStatus.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { countMissingIncome } from "../indicators/indicators.repository.js";
+import { consumeForAppointment } from "../stock/stock.consumption.js";
 import { period } from "../indicators/indicators.service.js";
 import { buildDashboard, monthWindow } from "./finance.dashboard.js";
 import { toFinanceEntry } from "./finance.dto.js";
+import { ensureFixedExpenses } from "./finance.fixed.service.js";
+import { buildSuggestion } from "./finance.suggestion.js";
 import { ENTRIES_PAGE_SIZE, MESSAGES, MISSING_INCOME_PAGE_SIZE } from "./finance.policy.js";
 import * as repository from "./finance.repository.js";
 import { encodeCursor } from "./finance.validator.js";
@@ -32,6 +35,8 @@ export async function getDashboard({ month, now }) {
   const { from, to, firstDate, nextDate } = period(target);
   const throughDate = target === currentMonth ? today : addDays(next, -1);
 
+  // Os meses devidos dos gastos fixos entram antes de ler (17.3).
+  await ensureFixedExpenses(now);
   const [rows, missingIncomeCount] = await Promise.all([
     repository.loadDashboardRows({ windowFirst: asDate(`${monthWindow(target)[0]}-01`), first: firstDate, next: nextDate }),
     countMissingIncome({ from, to }),
@@ -41,12 +46,14 @@ export async function getDashboard({ month, now }) {
 
 // ---- Lancamentos ----
 
-export async function listEntries({ month, kind, cursor }) {
+export async function listEntries({ month, kind, expenseType, cursor, now }) {
+  await ensureFixedExpenses(now);
   const { first, next } = monthBounds(month);
   const rows = await repository.findEntries({
     first: asDate(first),
     next: asDate(next),
     kind,
+    expenseType,
     after: cursor ? { date: asDate(cursor.position), id: cursor.id } : null,
     take: ENTRIES_PAGE_SIZE + 1,
   });
@@ -58,7 +65,8 @@ export async function listEntries({ month, kind, cursor }) {
   };
 }
 
-export async function listCategories() {
+export async function listCategories({ now }) {
+  await ensureFixedExpenses(now);
   return { categories: await repository.listCategories() };
 }
 
@@ -92,6 +100,8 @@ export function updateEntry({ staff, id, patch, now }) {
   return agenda.runTransaction(async (tx) => {
     const current = await repository.findEntry(tx, id);
     if (!current) throw entryNotFound();
+    // Lancamento gerado por gasto fixo: nao se corrige (so pelo "Editar gasto fixo").
+    if (current.fixedExpenseId) throw new AppError(409, "FIXED_EXPENSE_ENTRY", MESSAGES.fixedEntry);
     if (current.appointmentId) throw new AppError(409, "LINKED_TO_APPOINTMENT", MESSAGES.linkedEntry);
 
     const kind = patch.kind ?? current.kind;
@@ -120,6 +130,7 @@ export async function deleteEntry({ staff, id, now }) {
   await agenda.runTransaction(async (tx) => {
     const current = await repository.findEntry(tx, id);
     if (!current) throw entryNotFound();
+    if (current.fixedExpenseId) throw new AppError(409, "FIXED_EXPENSE_ENTRY", MESSAGES.fixedEntry);
     if (current.appointmentId) throw new AppError(409, "LINKED_TO_APPOINTMENT", MESSAGES.linkedEntry);
     if (!(await repository.deleteEntry(tx, id))) throw entryNotFound();
     await recordAudit(tx, {
@@ -134,17 +145,29 @@ export async function deleteEntry({ staff, id, now }) {
 
 // ---- Valor da consulta ----
 
-// Sugestao = preco cadastrado do procedimento, ou null (o campo vem vazio, sem valor provisorio).
+// Sugestao do valor (17.4): soma dos precos copiados das regioes da consulta; sem regiao com preco, o
+// preco cadastrado do procedimento; senao null (o campo vem vazio, sem valor provisorio).
 export async function getIncome({ id }) {
-  const suggestion = await repository.findSuggestedAmount(repository.defaultDb, id);
-  if (!suggestion.found) throw appointmentNotFound();
+  const source = await repository.findSuggestionSource(repository.defaultDb, id);
+  if (!source.found) throw appointmentNotFound();
   const entry = await repository.findEntryOfAppointment(repository.defaultDb, id);
+  const { suggestedAmountCents, suggestion } = buildSuggestion({
+    regions: source.regions,
+    servicePriceCents: source.servicePriceCents,
+  });
   return {
     appointmentId: id,
     entry: entry ? toFinanceEntry(entry) : null,
-    suggestedAmountCents: suggestion.priceCents,
+    suggestedAmountCents,
+    suggestion,
   };
 }
+
+// Detalhes de auditoria do consumo (so numeros): omitidos quando a consulta nao consumiu nada.
+const stockDetails = (consumed) =>
+  consumed && consumed.stockItems > 0
+    ? { stockItems: consumed.stockItems, stockShortfall: consumed.stockShortfall }
+    : {};
 
 const TRANSITION_MESSAGES = {
   INVALID_TRANSITION: MESSAGES.invalidTransition,
@@ -157,6 +180,9 @@ const TRANSITION_MESSAGES = {
 //    por consulta mesmo com dois pedidos ao mesmo tempo);
 //  - qualquer outro estado: 409 INVALID_TRANSITION; antes do inicio: 409 OUTCOME_TOO_EARLY.
 export async function putIncome({ staff, id, input, now }) {
+  // So quando a consulta e concluida AGORA (estava CONFIRMED): corrigir o valor de uma consulta ja
+  // concluida nao consome o estoque de novo.
+  let consumed = null;
   const result = await agenda.runTransaction(async (tx) => {
     if (!(await repository.lockAppointment(tx, id))) throw appointmentNotFound();
     const current = await agenda.findAppointment(tx, id);
@@ -167,11 +193,18 @@ export async function putIncome({ staff, id, input, now }) {
       if (!outcome.ok) throw new AppError(409, outcome.code, TRANSITION_MESSAGES[outcome.code]);
       const changed = await agenda.updateStatus(tx, { id, from: "CONFIRMED", data: { status: "COMPLETED" } });
       if (changed === 0) throw new AppError(409, "INVALID_TRANSITION", MESSAGES.invalidTransition);
+      // Estoque: desconta os usos do procedimento na MESMA transacao, com a consulta ja travada.
+      consumed = await consumeForAppointment(tx, {
+        appointmentId: id,
+        serviceId: current.service.id,
+        staffId: staff.id,
+        now,
+      });
       await recordAudit(tx, {
         action: "appointment.completed",
         actorStaffId: staff.id,
         entityId: id,
-        details: { from: "CONFIRMED", to: "COMPLETED" },
+        details: { from: "CONFIRMED", to: "COMPLETED", ...stockDetails(consumed) },
         now,
       });
     } else if (current.status !== "COMPLETED") {
@@ -203,7 +236,7 @@ export async function putIncome({ staff, id, input, now }) {
       action: "finance.income_reported",
       actorStaffId: staff.id,
       entityId: id,
-      details: { from, to: "COMPLETED", corrected: Boolean(existing) },
+      details: { from, to: "COMPLETED", corrected: Boolean(existing), ...stockDetails(consumed) },
       now,
     });
     return { appointment: await agenda.findAppointment(tx, id), entry };
@@ -212,6 +245,8 @@ export async function putIncome({ staff, id, input, now }) {
   return {
     appointment: toAppointmentView(result.appointment, staff, now),
     entry: toFinanceEntry(result.entry),
+    // Avisos de produto que acabou (sem dinheiro); so quando a consulta foi concluida agora.
+    ...(consumed ? { stockAlerts: consumed.stockAlerts } : {}),
   };
 }
 

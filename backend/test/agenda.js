@@ -89,7 +89,8 @@ export function allKeys(value, found = new Set()) {
   return found;
 }
 
-export const MONEY_KEY = /price|amount|cents|revenue|expense|profit|income|roi|cac/i;
+// `suggestion` (valor sugerido da consulta, 17.4) e `fixedExpense` (gasto fixo, 17.3) tambem so existem em /finance.
+export const MONEY_KEY = /price|amount|cents|revenue|expense|profit|income|roi|cac|suggest/i;
 
 // Segura uma trava COMPARTILHADA (LOCK IN SHARE MODE) na linha da profissional, numa transacao aberta de
 // fora. O INSERT de uma consulta (chave estrangeira) convive com ela; so quem pede a trava

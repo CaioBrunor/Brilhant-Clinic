@@ -22,7 +22,9 @@ export const photoVersionFrom = (rows, staffId) => photoVersionsById(rows).get(s
 
 // `photoVersion` so sai quando o chamador informa (string, ou null = sem foto): o login nao a traz
 // (o painel le a pessoa de /auth/me logo depois).
-export function toStaff(row, { codeLocked = false, photoVersion } = {}) {
+// `permissions` (so nas respostas da Equipe): nulo na proprietaria (conjunto fixo); na recepcao, as
+// liberaveis ligadas em ordem alfabetica.
+export function toStaff(row, { codeLocked = false, photoVersion, permissions } = {}) {
   return {
     id: row.id,
     name: row.name,
@@ -35,5 +37,6 @@ export function toStaff(row, { codeLocked = false, photoVersion } = {}) {
     codeLocked,
     photoVersion,
     createdAt: row.createdAt,
+    ...(permissions === undefined ? {} : { permissions }),
   };
 }

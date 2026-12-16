@@ -92,7 +92,7 @@ describe("agenda do painel: leitura (GET /api/admin/...)", () => {
         createdBy: { id: ctx.staff.reception.id, name: "Carla Recepcao" },
       });
       expect(Object.keys(account).sort()).toEqual(
-        ["allowedActions", "createdAt", "createdBy", "endsAt", "id", "patient", "professional", "service", "source", "startsAt", "status"].sort(),
+        ["allowedActions", "createdAt", "createdBy", "endsAt", "faceRegions", "faceRegionsDeferred", "id", "patient", "professional", "service", "source", "startsAt", "status"].sort(),
       );
       expect(JSON.stringify(res.body)).not.toContain("paciente@example.com");
     });
@@ -257,8 +257,8 @@ describe("agenda do painel: leitura (GET /api/admin/...)", () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.services).toEqual([
-        { id: ctx.clinic.short.id, name: "Procedimento curto", category: "DENTISTRY", durationMinutes: 60, active: true },
-        { id: ctx.clinic.long.id, name: "Procedimento longo", category: "FACIAL_HARMONIZATION", durationMinutes: 120, active: false },
+        { id: ctx.clinic.short.id, name: "Procedimento curto", category: "DENTISTRY", durationMinutes: 60, active: true, faceRegions: [] },
+        { id: ctx.clinic.long.id, name: "Procedimento longo", category: "FACIAL_HARMONIZATION", durationMinutes: 120, active: false, faceRegions: [] },
       ]);
       expect(JSON.stringify(res.body)).not.toContain("98765");
     });

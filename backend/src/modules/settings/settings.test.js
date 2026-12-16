@@ -65,8 +65,8 @@ describe("configuracoes (/api/admin/settings)", () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.services).toEqual([
-        { id: ctx.clinic.short.id, name: "Procedimento curto", category: "DENTISTRY", durationMinutes: 60, priceCents: 35000, active: true },
-        { id: ctx.clinic.long.id, name: "Procedimento longo", category: "FACIAL_HARMONIZATION", durationMinutes: 120, priceCents: null, active: false },
+        { id: ctx.clinic.short.id, name: "Procedimento curto", category: "DENTISTRY", durationMinutes: 60, priceCents: 35000, active: true, faceRegions: expect.any(Array) },
+        { id: ctx.clinic.long.id, name: "Procedimento longo", category: "FACIAL_HARMONIZATION", durationMinutes: 120, priceCents: null, active: false, faceRegions: expect.any(Array) },
       ]);
     });
 
@@ -82,6 +82,7 @@ describe("configuracoes (/api/admin/settings)", () => {
         durationMinutes: 45,
         priceCents: 1,
         active: false,
+        faceRegions: expect.any(Array),
       });
     });
 

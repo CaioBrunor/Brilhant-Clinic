@@ -6,6 +6,8 @@ import { recordAudit } from "../audit/audit.service.js";
 import { findBookingTarget } from "../appointments/appointments.repository.js";
 import { OFFSITE_CONFLICT_STATUSES, evaluateTransition } from "../appointments/appointmentStatus.js";
 import { loadSchedule } from "../availability/availability.repository.js";
+import { consumeForAppointment, returnConsumptionOf } from "../stock/stock.consumption.js";
+import { resolveFaceRegionSelection } from "../faceRegions/faceRegions.selection.js";
 import { toAppointmentView, toProfessionalView, toServiceView } from "./agenda.dto.js";
 import {
   MAX_PENDING_PER_RECEPTIONIST,
@@ -123,7 +125,11 @@ const TRANSITION_ERRORS = {
 // estado e uma atualizacao condicional (`WHERE status = <esperado>`), na MESMA transacao da linha
 // de auditoria: duas pessoas (ou o paciente) agindo ao mesmo tempo, so uma vence, e a outra recebe
 // 409 INVALID_TRANSITION. Repetir uma acao que ja deu certo tambem da 409.
+//
+// Estoque (18.3), na MESMA transacao: concluir (`complete`) desconta os usos do procedimento e a
+// resposta traz `stockAlerts`; reabrir devolve exatamente o que foi descontado.
 export async function transition({ staff, id, action, now }) {
+  let stockAlerts;
   const updated = await repository.runTransaction(async (tx) => {
     const current = await repository.findAppointment(tx, id);
     if (!current) throw notFound();
@@ -150,6 +156,22 @@ export async function transition({ staff, id, action, now }) {
     if (action === "reopen") {
       // O ganho ligado (se houver) some junto, na mesma transacao.
       details.incomeRemoved = await repository.deleteIncomeOf(tx, id);
+      const { returned, clipped } = await returnConsumptionOf(tx, id);
+      if (returned > 0) details.stockReturned = returned;
+      if (clipped) details.stockClipped = true; // a devolucao bateu no teto de 99.999
+    }
+    if (action === "complete") {
+      const consumed = await consumeForAppointment(tx, {
+        appointmentId: id,
+        serviceId: current.service.id,
+        staffId: staff.id,
+        now,
+      });
+      stockAlerts = consumed.stockAlerts;
+      if (consumed.stockItems > 0) {
+        details.stockItems = consumed.stockItems;
+        details.stockShortfall = consumed.stockShortfall;
+      }
     }
     await recordAudit(tx, {
       action: AUDIT_ACTION[action],
@@ -160,7 +182,10 @@ export async function transition({ staff, id, action, now }) {
     });
     return repository.findAppointment(tx, id);
   });
-  return toAppointmentView(updated, staff, now);
+  return {
+    appointment: toAppointmentView(updated, staff, now),
+    ...(stockAlerts === undefined ? {} : { stockAlerts }),
+  };
 }
 
 // ---- Consulta registrada por fora ----
@@ -225,7 +250,16 @@ export async function createOffsiteAppointment({ staff, input, now }) {
     });
     if (!verdict.ok) throw new AppError(409, "SLOT_UNAVAILABLE", SLOT_ERRORS[verdict.reason]);
 
+    // Regioes do rosto (opcional): mesma conferencia e mesma copia de preco do pedido do site, com
+    // o que esta ligado agora, depois das travas. Sem escolha = sem regioes.
+    const selection = resolveFaceRegionSelection({
+      enabled: await repository.findEnabledRegions(tx, input.serviceId),
+      keys: input.faceRegions ?? [],
+      requireChoice: false,
+    });
+
     const row = await repository.createOffsiteAppointment(tx, {
+      faceRegionRows: selection.rows,
       patientId: null,
       guestName: input.guestName,
       guestPhone: input.guestPhone,

@@ -62,7 +62,18 @@ describe("indicadores financeiros (GET /api/admin/finance/indicators)", () => {
       const data = await get();
       expect(Object.keys(data).sort()).toEqual(["current", "month", "previous", "previousMonth", "timeZone"]);
       expect(Object.keys(data.current).sort()).toEqual(
-        ["cacCents", "expenseCents", "marketingCents", "missingIncomeCount", "newPatients", "profitCents", "revenueCents", "roiCentsPerReal"].sort(),
+        [
+          "cacCents",
+          "expenseCents",
+          "fixedExpenseCents",
+          "marketingCents",
+          "missingIncomeCount",
+          "newPatients",
+          "profitCents",
+          "revenueCents",
+          "roiCentsPerReal",
+          "variableExpenseCents",
+        ].sort(),
       );
     });
   });

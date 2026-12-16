@@ -1,14 +1,18 @@
 import { prisma } from "../../database/prisma.js";
 import { loadSchedule } from "../availability/availability.repository.js";
+import { appointmentRegionsSelect, findEnabledRegions } from "../faceRegions/faceRegions.repository.js";
 import { PATIENT_ACTIVE_STATUSES } from "./appointmentStatus.js";
 
+// Regioes: so os nomes (chave), numa consulta so por lista; o preco copiado nunca e lido aqui.
 const appointmentSelect = {
   id: true,
   status: true,
   startsAt: true,
   endsAt: true,
+  faceRegionsDeferred: true,
   service: { select: { id: true, name: true } },
   professional: { select: { id: true, name: true } },
+  faceRegions: appointmentRegionsSelect,
 };
 
 // Procedimento e profissional ativos, e a profissional realmente faz o procedimento.
@@ -49,8 +53,18 @@ export function runBooking({ patientId, professionalId }, work) {
           tx.appointment.count({
             where: { patientId, status: { in: PATIENT_ACTIVE_STATUSES }, startsAt: { gte: now } },
           }),
-        create: (data) =>
-          tx.appointment.create({ data: { patientId, professionalId, ...data }, select: appointmentSelect }),
+        // Regioes ligadas agora, lidas DEPOIS das travas, na mesma transacao do INSERT.
+        findEnabledRegions: (serviceId) => findEnabledRegions(tx, serviceId),
+        create: ({ faceRegionRows, ...data }) =>
+          tx.appointment.create({
+            data: {
+              patientId,
+              professionalId,
+              ...data,
+              ...(faceRegionRows.length > 0 ? { faceRegions: { create: faceRegionRows } } : {}),
+            },
+            select: appointmentSelect,
+          }),
       });
     },
     { isolationLevel: "ReadCommitted", maxWait: 5000, timeout: 10000 },

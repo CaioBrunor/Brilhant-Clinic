@@ -1,11 +1,13 @@
 import { prisma } from "../../database/prisma.js";
+import { appointmentRegionsSelect, findEnabledRegions } from "../faceRegions/faceRegions.repository.js";
 
 // Acesso ao banco da agenda do painel. As funcoes cujo primeiro parametro e `db` rodam dentro da
 // transacao de runTransaction (o service so repassa o cliente).
 
 // So o que o painel mostra: nunca o e-mail do paciente e NUNCA a relacao com finance_entries
 // (o dinheiro so existe nas rotas da proprietaria sob /finance). guestName/guestPhone/createdBy
-// servem aos mapeadores; os ids servem a calculo de acoes.
+// servem aos mapeadores; os ids servem a calculo de acoes. As regioes do rosto saem so pelo nome
+// (chave): o preco copiado em appointment_face_regions NUNCA e lido aqui (17.4).
 export const appointmentSelect = {
   id: true,
   status: true,
@@ -16,6 +18,8 @@ export const appointmentSelect = {
   createdByStaffId: true,
   guestName: true,
   guestPhone: true,
+  faceRegionsDeferred: true,
+  faceRegions: appointmentRegionsSelect,
   service: { select: { id: true, name: true } },
   professional: { select: { id: true, name: true } },
   patient: { select: { name: true, phone: true } },
@@ -89,7 +93,15 @@ export async function countPendingGroups({ now, range }) {
 export function listServices() {
   return prisma.service.findMany({
     orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, category: true, durationMinutes: true, active: true },
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      durationMinutes: true,
+      active: true,
+      // So as chaves ligadas, sem preco.
+      faceRegions: appointmentRegionsSelect,
+    },
   });
 }
 
@@ -130,6 +142,12 @@ export function countPendingOf(db, staffId) {
   return db.appointment.count({ where: { createdByStaffId: staffId, status: "PENDING_APPROVAL" } });
 }
 
-export function createOffsiteAppointment(db, data) {
-  return db.appointment.create({ data, select: appointmentSelect });
+// Regioes ligadas agora (com preco, para copiar), lidas na transacao do registro.
+export { findEnabledRegions };
+
+export function createOffsiteAppointment(db, { faceRegionRows, ...data }) {
+  return db.appointment.create({
+    data: { ...data, ...(faceRegionRows.length > 0 ? { faceRegions: { create: faceRegionRows } } : {}) },
+    select: appointmentSelect,
+  });
 }

@@ -207,7 +207,7 @@ describe("leitura da auditoria (GET /api/admin/audit)", () => {
     it("todo evento gravado pelo sistema tem uma acao conhecida (lista fechada) e nenhum detalhe fora do esquema", async () => {
       // Percorre alguns fluxos reais e confere os codigos gravados contra o registro.
       await ctx.asOwner.post("/api/admin/blocks", { professionalId: ctx.clinic.professional.id, fromDate: DAYS.tuesday, toDate: DAYS.tuesday });
-      await ctx.asOwner.post("/api/admin/stock/items", { name: "Resina" });
+      await ctx.asOwner.post("/api/admin/stock/items", { name: "Resina", quantity: 3 });
       await ctx.asOwner.post("/api/admin/finance/entries", { kind: "EXPENSE", amountCents: 100, occurredOn: DAYS.monday, category: "X" });
       const rows = await prisma.auditLog.findMany();
       expect(rows.map((r) => r.action).sort()).toEqual(["block.created", "finance.entry_created", "stock.item_created"]);

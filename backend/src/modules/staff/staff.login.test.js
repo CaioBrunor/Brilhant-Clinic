@@ -107,6 +107,18 @@ describe("POST /api/admin/auth/login", () => {
       expect((await me(cookies[0])).status).toBe(401);
       expect((await me(cookies[3])).status).toBe(200);
     });
+
+    // Secao 11.1: "a quarta apaga a mais antiga (linha da pessoa travada com FOR UPDATE)". Os logins
+    // paralelos usam codigos de recuperacao diferentes (o codigo do app so serve uma vez por passo) e
+    // ficam em 5, o limite de tentativas por e-mail.
+    it("logins paralelos da mesma conta terminam com no maximo 3 sessoes", async () => {
+      const results = await Promise.all(
+        staff.recoveryCodes.slice(0, 5).map((code) => loginStaff(app, staff, { now: clock, code })),
+      );
+
+      expect(results.map((res) => res.status)).toEqual(Array(5).fill(200));
+      expect(await prisma.staffSession.count({ where: { staffUserId: staff.id } })).toBe(3);
+    });
   });
 
   describe("credenciais incorretas", () => {

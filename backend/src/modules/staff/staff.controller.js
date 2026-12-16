@@ -4,7 +4,6 @@ import {
   readStaffToken,
   setStaffSessionCookie,
 } from "./staff.cookie.js";
-import { permissionsFor } from "./staff.permissions.js";
 import {
   parseChangePasswordInput,
   parseLoginInput,
@@ -38,7 +37,7 @@ export function createStaffController(service) {
     async me(req, res) {
       sendData(res, {
         staff: await service.getProfile(req.staff.id),
-        permissions: permissionsFor(req.staff.role),
+        permissions: [...req.staff.permissions].sort(),
       });
     },
 

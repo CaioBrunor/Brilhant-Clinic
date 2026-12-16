@@ -38,6 +38,7 @@ import {
   generateRecoveryCodes,
   normalizeRecoveryCode,
 } from "./staff.recoveryCodes.js";
+import { effectivePermissions } from "./staff.permissions.js";
 import * as repository from "./staff.repository.js";
 import { openTotpSecret, sealTotpSecret } from "./staff.secrets.js";
 import { isStaffPasswordTooSimilar } from "./staff.validator.js";
@@ -294,8 +295,16 @@ export function createStaffService({ now, background }) {
     if (touch && idleFor >= STAFF_SESSION_TOUCH_INTERVAL_MS) {
       await repository.touchStaffSession(session.id, at);
     }
+    // Permissoes efetivas (secao 17.2): perfil + liberacoes lidas AGORA do banco, nunca da sessao
+    // nem do cliente. A proprietaria ignora a tabela.
+    const permissions = new Set(
+      effectivePermissions({
+        role: person.role,
+        grants: person.permissionGrants.map((grant) => grant.permission),
+      }),
+    );
     return {
-      staff: { id: person.id, name: person.name, email: person.email, role: person.role },
+      staff: { id: person.id, name: person.name, email: person.email, role: person.role, permissions },
       tokenHash,
     };
   }

@@ -6,6 +6,7 @@ import { prisma } from "../src/database/prisma.js";
 import { hashStaffRecoveryCode } from "../src/utils/crypto.js";
 import { encryptSecret } from "../src/utils/secretBox.js";
 import { generateTotpSecret, stepOf, totpCode } from "../src/utils/totp.js";
+import { DEFAULT_RECEPTION_GRANTS } from "../src/modules/staff/staff.permissions.js";
 import { formatRecoveryCode, generateRecoveryCodes } from "../src/modules/staff/staff.recoveryCodes.js";
 import { cookieFrom } from "./helpers.js";
 
@@ -31,7 +32,8 @@ const key = () => Buffer.from(env.ADMIN_TOTP_KEY, "base64url");
 
 // Cria uma conta da equipe ja com o primeiro acesso concluido (ou, com `setup: false`, sem senha
 // nem segundo fator). Devolve tambem o segredo, os codigos de recuperacao e funcoes para gerar o
-// codigo do app no instante pedido.
+// codigo do app no instante pedido. A recepcao nasce com as seis liberacoes padrao (como o convite);
+// `grants` troca a lista (use `[]` para a recepcao sem nenhuma liberacao).
 export async function seedStaff({
   role = "RECEPTION",
   name = "Carla Recepcao",
@@ -41,6 +43,7 @@ export async function seedStaff({
   disabled = false,
   recoveryCodes = 10,
   lastStep = null,
+  grants = role === "RECEPTION" ? DEFAULT_RECEPTION_GRANTS : [],
 } = {}) {
   const id = randomUUID();
   const secret = generateTotpSecret();
@@ -62,6 +65,12 @@ export async function seedStaff({
       ...(disabled ? { disabledAt: new Date("2031-01-02T00:00:00Z") } : {}),
     },
   });
+
+  if (grants.length > 0) {
+    await prisma.staffPermissionGrant.createMany({
+      data: grants.map((permission) => ({ staffUserId: id, permission })),
+    });
+  }
 
   const codes = setup ? generateRecoveryCodes(recoveryCodes) : [];
   if (codes.length > 0) {

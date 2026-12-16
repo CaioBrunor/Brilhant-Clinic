@@ -2,6 +2,7 @@ import { z } from "zod";
 import { daysBetween, isValidDateString } from "../../utils/clinicTime.js";
 import { normalizePhoneBR } from "../../utils/phone.js";
 import { parseWith } from "../../utils/validate.js";
+import { FACE_REGION_KEYS, isFaceRegionKey } from "../faceRegions/faceRegions.catalog.js";
 import {
   MAX_AGENDA_RANGE_DAYS,
   MAX_BLOCKS_RANGE_DAYS,
@@ -118,6 +119,12 @@ const offsiteSchema = z.strictObject({
     })
     .transform((value) => normalizePhoneBR(value)),
   outsideHours: z.boolean().optional(),
+  // Regioes do rosto (opcional, so pelo nome: nunca preco, nem "decidir na consulta"). Vazio e vazio.
+  faceRegions: z
+    .array(z.string().refine(isFaceRegionKey, { message: "Região desconhecida." }))
+    .max(FACE_REGION_KEYS.length)
+    .refine((keys) => new Set(keys).size === keys.length, { message: "Região repetida." })
+    .optional(),
 });
 
 const blocksQuerySchema = z

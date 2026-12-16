@@ -66,7 +66,13 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
         ].sort(),
       );
       expect(data.month).toBe("2030-02");
-      expect(data.totals).toEqual({ revenueCents: 0, expenseCents: 0, profitCents: 0 });
+      expect(data.totals).toEqual({
+        revenueCents: 0,
+        expenseCents: 0,
+        fixedExpenseCents: 0,
+        variableExpenseCents: 0,
+        profitCents: 0,
+      });
       expect(data.otherRevenue).toEqual({ revenueCents: 0, count: 0 });
     });
 
@@ -125,10 +131,18 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
       const dashboard = await get("month=2030-02");
       const { current } = (await ctx.asOwner.get(`${INDICATORS}?month=2030-02`)).body.data;
 
-      expect(dashboard.totals).toEqual({ revenueCents: 600000, expenseCents: 400000, profitCents: 200000 });
+      expect(dashboard.totals).toEqual({
+        revenueCents: 600000,
+        expenseCents: 400000,
+        fixedExpenseCents: 0,
+        variableExpenseCents: 400000,
+        profitCents: 200000,
+      });
       expect(dashboard.totals).toEqual({
         revenueCents: current.revenueCents,
         expenseCents: current.expenseCents,
+        fixedExpenseCents: current.fixedExpenseCents,
+        variableExpenseCents: current.variableExpenseCents,
         profitCents: current.profitCents,
       });
     });
@@ -188,10 +202,16 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
       expect(data.throughDate).toBe("2030-03-04");
       expect(data.daily.map((day) => day.date)).toEqual(["2030-03-01", "2030-03-02", "2030-03-03", "2030-03-04"]);
       expect(data.daily[3]).toEqual({ date: "2030-03-04", revenueCents: 4000, expenseCents: 0 });
-      expect(data.totals).toEqual({ revenueCents: 14000, expenseCents: 500, profitCents: 13500 });
+      expect(data.totals).toEqual({
+        revenueCents: 14000,
+        expenseCents: 500,
+        fixedExpenseCents: 0,
+        variableExpenseCents: 500,
+        profitCents: 13500,
+      });
       expect(data.otherRevenue).toEqual({ revenueCents: 14000, count: 3 });
       expect(data.expenseByCategory).toEqual([
-        { category: "Material", marketing: false, expenseCents: 500, count: 1 },
+        { category: "Material", marketing: false, expenseCents: 500, fixedExpenseCents: 0, variableExpenseCents: 500, count: 1 },
       ]);
       expect(data.months.at(-1)).toEqual({ month: "2030-03", revenueCents: 14000, expenseCents: 500, profitCents: 13500 });
     });
@@ -270,10 +290,10 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
       const data = await get("month=2030-02");
 
       expect(data.expenseByCategory).toEqual([
-        { category: "Anuncios", marketing: true, expenseCents: 90000, count: 1 },
-        { category: "Material", marketing: false, expenseCents: 50000, count: 2 },
-        { category: "Anuncios", marketing: false, expenseCents: 20000, count: 1 },
-        { category: null, marketing: false, expenseCents: 5000, count: 1 },
+        { category: "Anuncios", marketing: true, expenseCents: 90000, fixedExpenseCents: 0, variableExpenseCents: 90000, count: 1 },
+        { category: "Material", marketing: false, expenseCents: 50000, fixedExpenseCents: 0, variableExpenseCents: 50000, count: 2 },
+        { category: "Anuncios", marketing: false, expenseCents: 20000, fixedExpenseCents: 0, variableExpenseCents: 20000, count: 1 },
+        { category: null, marketing: false, expenseCents: 5000, fixedExpenseCents: 0, variableExpenseCents: 5000, count: 1 },
       ]);
     });
   });
@@ -317,7 +337,9 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
       await entry("INCOME", 3000, "2030-02-10");
       await entry("EXPENSE", 1000, "2030-02-11");
       const data = await get("month=2030-02");
-      expect(data.months.at(-1)).toEqual({ month: "2030-02", ...data.totals });
+      // `months` so traz receita, gastos e lucro (fixo e variavel ficam em `totals`).
+      const { revenueCents, expenseCents, profitCents } = data.totals;
+      expect(data.months.at(-1)).toEqual({ month: "2030-02", revenueCents, expenseCents, profitCents });
     });
   });
 
@@ -362,6 +384,8 @@ describe("dashboard de vendas (GET /api/admin/finance/dashboard)", () => {
         "totals",
         "revenueCents",
         "expenseCents",
+        "fixedExpenseCents",
+        "variableExpenseCents",
         "profitCents",
         "daily",
         "date",

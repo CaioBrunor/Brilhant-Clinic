@@ -2,6 +2,7 @@ import { env } from "../../config/env.js";
 import { generateSessionToken, hashSessionToken } from "../../utils/crypto.js";
 import { AppError } from "../../utils/errors.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { DEFAULT_RECEPTION_GRANTS } from "./staff.permissions.js";
 import { SETUP_TOKEN_TTL_MS } from "./staff.policy.js";
 import * as repository from "./staff.repository.js";
 import { parseAccountInput, parseEmailInput } from "./staff.validator.js";
@@ -32,6 +33,7 @@ async function issueSetupInvite(tx, { staffId, createdByStaffId = null, now }) {
 }
 
 const isUniqueViolation = (error) => error?.code === "P2002";
+const ANAMNESIS_GRANTS = ["anamnesis.fill", "anamnesis.view"]; // ordem alfabetica, como a auditoria
 
 // Cria a proprietaria (conta sem senha e sem segundo fator) e o convite. Recusa se ja existe
 // proprietaria; o indice unico de is_owner garante isso no banco tambem.
@@ -74,11 +76,29 @@ export async function findAccountToReset(email) {
   return { name: staff.name, email: staff.email, role: staff.role };
 }
 
+// Acesso a dado de saude nao sobrevive a desativar nem a redefinir o acesso: remove `anamnesis.view`
+// e `anamnesis.fill` da pessoa (as outras liberacoes ficam) e audita o que saiu. Sem nenhuma dessas
+// liberacoes, nao grava nada.
+export async function revokeAnamnesisGrantsIn(tx, { staffId, actorStaffId = null, now }) {
+  const current = await repository.findGrants(tx, staffId);
+  const revoked = ANAMNESIS_GRANTS.filter((permission) => current.includes(permission));
+  if (revoked.length === 0) return;
+  await repository.deleteGrants(tx, staffId, revoked);
+  await recordAudit(tx, {
+    action: "staff.permissions_changed",
+    actorStaffId,
+    entityId: staffId,
+    details: { granted: [], revoked },
+    now,
+  });
+}
+
 // Dentro de uma transacao: apaga senha, segundo fator, codigos de recuperacao, sessoes e os
 // bloqueios (inclusive o de 24 h por codigos errados), reativa a conta e gera um convite novo.
 // `via`: SCRIPT (servidor) ou PANEL (proprietaria; `actorStaffId` e o IP dela entram na auditoria).
 export async function resetAccessIn(tx, { found, via, actorStaffId = null, ip = null, now }) {
   await repository.resetStaffCredentials(tx, { id: found.id, email: found.email });
+  await revokeAnamnesisGrantsIn(tx, { staffId: found.id, actorStaffId, now });
   const invite = await issueSetupInvite(tx, { staffId: found.id, createdByStaffId: actorStaffId, now });
   await recordAudit(tx, {
     action: "staff.access_reset",
@@ -103,13 +123,15 @@ export async function resetStaffAccess({ email, via = "SCRIPT" }, { now = new Da
   });
 }
 
-// Dentro de uma transacao: cria a conta da RECEPCAO (o perfil nunca vem do pedido) e o convite de
-// 12 h. 409 EMAIL_IN_USE se ja existe conta da equipe com o e-mail (so a proprietaria ve isso).
+// Dentro de uma transacao: cria a conta da RECEPCAO (o perfil nunca vem do pedido), as seis
+// liberacoes padrao (sem anamnese) e o convite de 12 h. 409 EMAIL_IN_USE se ja existe conta da equipe com o e-mail (so a proprietaria ve isso).
 export async function createReceptionIn(tx, { name, email, actorStaffId, now }) {
   if (await repository.findStaffForProvisioning(tx, email)) {
     throw new AppError(409, "EMAIL_IN_USE", "Já existe uma conta da equipe com este e-mail.");
   }
   const staff = await repository.createStaffAccount(tx, { name, email, role: "RECEPTION", isOwner: false });
+  // As seis liberacoes padrao (o que a recepcao ja fazia), na mesma transacao da conta.
+  await repository.createGrants(tx, staff.id, DEFAULT_RECEPTION_GRANTS);
   const invite = await issueSetupInvite(tx, { staffId: staff.id, createdByStaffId: actorStaffId, now });
   await recordAudit(tx, { action: "staff.invited", actorStaffId, entityId: staff.id, now });
   return { staff, ...invite };

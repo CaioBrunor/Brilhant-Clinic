@@ -3,9 +3,10 @@ import { clearStaffSessionCookie, readStaffToken } from "./staff.cookie.js";
 import { MESSAGES } from "./staff.policy.js";
 import { hasPermission } from "./staff.permissions.js";
 
-// Protege rotas do painel. Define req.staff = { id, name, email, role } e req.staffSession =
-// { tokenHash }. A pessoa e relida do banco a cada requisicao (service.authenticate): perfil e
-// estado nunca vem da sessao nem do corpo. `{ touch: false }` nao renova a sessao (so o contador
+// Protege rotas do painel. Define req.staff = { id, name, email, role, permissions } (`permissions`
+// e um Set com a lista efetiva) e req.staffSession = { tokenHash }. A pessoa e as liberacoes dela sao
+// relidas do banco a cada requisicao (service.authenticate): perfil, permissoes e estado nunca vem
+// da sessao nem do corpo. `{ touch: false }` nao renova a sessao (so o contador
 // de pendencias, para a consulta automatica nao manter a sessao viva para sempre).
 export function createRequireStaff(authenticate) {
   return function requireStaff({ touch = true } = {}) {
@@ -29,7 +30,7 @@ export function createRequireStaff(authenticate) {
 // sondar regras de rotas que nao pode usar). Falta de permissao: 403, sem nenhum dado.
 export function requirePermission(permission) {
   return function requirePermissionMiddleware(req, res, next) {
-    if (!hasPermission(req.staff.role, permission)) {
+    if (!hasPermission(req.staff, permission)) {
       return next(new AppError(403, "FORBIDDEN", MESSAGES.forbidden));
     }
     next();

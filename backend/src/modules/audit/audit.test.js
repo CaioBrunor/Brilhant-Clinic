@@ -125,6 +125,69 @@ describe("auditoria: gravacao", () => {
   });
 });
 
+describe("auditoria: acoes da ampliacao de 2026-12-07", () => {
+  beforeEach(resetDb);
+
+  const UUID = "00000000-0000-4000-8000-000000000000";
+  // Uma entrada valida por acao nova, com a entidade esperada (secao 17.9).
+  const VALID = {
+    "staff.permissions_changed": ["staff_user", { granted: ["anamnesis.view"], revoked: ["stock.manage"] }],
+    "finance.fixed_expense_created": ["fixed_expense", { marketing: true, generatedMonths: 3 }],
+    "finance.fixed_expense_updated": ["fixed_expense", { fields: ["amountCents", "endMonth"] }],
+    "finance.fixed_expense_ended": ["fixed_expense", undefined],
+    "finance.fixed_expense_deleted": ["fixed_expense", { removedEntries: 4 }],
+    "settings.service_updated": ["service", { fields: ["faceRegions", "priceCents"] }],
+    "anamnesis.template_created": ["anamnesis_template", { questions: 12 }],
+    "anamnesis.template_updated": ["anamnesis_template", { version: 2, questions: 12 }],
+    "anamnesis.template_visibility_changed": ["anamnesis_template", { active: false }],
+    "anamnesis.template_reviewed": ["anamnesis_template", undefined],
+    "anamnesis.record_created": ["anamnesis_record", { appointmentId: UUID, builtinTemplate: true }],
+    "anamnesis.record_updated": ["anamnesis_record", { appointmentId: UUID, version: 2 }],
+    "anamnesis.record_viewed": ["anamnesis_record", { appointmentId: UUID }],
+    "anamnesis.record_deleted": ["anamnesis_record", { appointmentId: UUID }],
+    "anamnesis.records_rekeyed": ["anamnesis_record", { count: 7 }],
+    "stock.item_removed": ["stock_item", { outcome: "ARCHIVED" }],
+    "stock.item_updated": ["stock_item", { fields: ["active"], active: true }],
+  };
+
+  it("cada acao nova grava com a entidade certa, sem IP", async () => {
+    for (const [action, [entityType, details]] of Object.entries(VALID)) {
+      expect(AUDIT_ACTIONS[action]?.entityType, action).toBe(entityType);
+      expect(AUDIT_ACTIONS[action].ip, action).toBe(false);
+      await recordAudit(prisma, { action, entityId: action.startsWith("anamnesis.records_rekeyed") ? null : UUID, details });
+    }
+    expect(await prisma.auditLog.count()).toBe(Object.keys(VALID).length);
+  });
+
+  it("chave fora do esquema faz a gravacao falhar em cada acao nova (nenhum texto livre cabe)", async () => {
+    for (const [action, [, details]] of Object.entries(VALID)) {
+      if (details === undefined) {
+        await expect(recordAudit(prisma, { action, details: { name: "Maria" } }), action).rejects.toThrow();
+        continue;
+      }
+      for (const extra of [{ name: "Maria" }, { title: "Titulo" }, { answer: "CANARIO-SAUDE-7319" }, { amountCents: 100 }]) {
+        await expect(recordAudit(prisma, { action, details: { ...details, ...extra } }), action).rejects.toThrow();
+      }
+    }
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
+
+  it("staff.permissions_changed exige ao menos uma mudanca e so as 8 liberaveis", async () => {
+    const action = "staff.permissions_changed";
+    await expect(recordAudit(prisma, { action, details: { granted: [], revoked: [] } })).rejects.toThrow();
+    await expect(recordAudit(prisma, { action, details: { granted: ["finance.view"], revoked: [] } })).rejects.toThrow();
+    await expect(recordAudit(prisma, { action, details: { granted: ["offsite.withdraw"], revoked: [] } })).rejects.toThrow();
+    await expect(recordAudit(prisma, { action, details: { granted: [], revoked: ["anamnesis.fill"] } })).resolves.toBeDefined();
+  });
+
+  it("stock.item_updated aceita active so como booleano; anamnesis nao aceita appointmentId fora de UUID", async () => {
+    await expect(recordAudit(prisma, { action: "stock.item_updated", details: { fields: ["active"], active: "sim" } })).rejects.toThrow();
+    await expect(
+      recordAudit(prisma, { action: "anamnesis.record_viewed", details: { appointmentId: "Maria Silva" } }),
+    ).rejects.toThrow();
+  });
+});
+
 describe("auditoria: retencao (12 meses)", () => {
   beforeEach(resetDb);
 

@@ -59,6 +59,8 @@ describe("agendamentos", () => {
         endsAt: "2030-03-05T13:00:00.000Z",
         service: { id: clinic.short.id, name: "Procedimento curto" },
         professional: { id: clinic.professional.id, name: "Profissional Teste" },
+        faceRegions: [],
+        faceRegionsDeferred: false,
         canCancel: true,
         cancelDeadline: "2030-03-04T12:00:00.000Z",
       });

@@ -62,7 +62,7 @@ describe("equipe (/api/admin/staff)", () => {
       expect(byId[pending.id]).toMatchObject({ status: "PENDING_SETUP", firstAccessCompletedAt: null, lastLoginAt: null });
       expect(byId[disabled.id].status).toBe("DISABLED");
       expect(Object.keys(byId[pending.id]).sort()).toEqual(
-        ["codeLocked", "createdAt", "email", "failedLoginsSinceLastLogin", "firstAccessCompletedAt", "id", "lastLoginAt", "name", "photoVersion", "role", "status"].sort(),
+        ["codeLocked", "createdAt", "email", "failedLoginsSinceLastLogin", "firstAccessCompletedAt", "id", "lastLoginAt", "name", "permissions", "photoVersion", "role", "status"].sort(),
       );
     });
 
