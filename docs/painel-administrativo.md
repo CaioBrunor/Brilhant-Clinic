@@ -5,6 +5,10 @@ seguir** (2026-11-24). Nada desta fase foi implementado. Todos os achados da rev
 do plano foram aceitos pelo agente principal e estão incorporados nas seções afetadas; a seção
 11.7 diz onde está cada um.
 
+**Ampliação de 2026-12-07** (permissões por pessoa da recepção, gastos fixos e variáveis, rosto com
+preço por região, anamnese e estoque revisado): **seção 17**, implementada em 2026-12-08 (as
+pendências estão no começo dela). As seções 1.1, 3.2, 3.3, 6.1, 6.4 e 15 foram ajustadas a ela.
+
 Autor: agente `admin-panel-planner`. Base: `.claude/CLAUDE.md` (seções 3.4 a 3.6, 5, 6, 8, 9,
 10 e 17), [requisitos.md](requisitos.md), [arquitetura.md](arquitetura.md),
 [banco-de-dados.md](banco-de-dados.md), [seguranca-e-privacidade.md](seguranca-e-privacidade.md) e o
@@ -34,6 +38,12 @@ escolhido pelo critério mais seguro, que o usuário pode trocar sem refazer o d
 | 2026-11-24 | **Dashboard e financeiro**: consultas que deram certo contam; faltas e cancelamentos saem da contagem. Ganhos e gastos lançados por fora entram no mês. É registro interno, não cobrança. |
 | 2026-11-24 | **Indicadores** em três grupos (financeiros, operacionais e comerciais): NPS do paciente, absenteísmo, taxa de retorno, atendimentos por profissional, ROI, giro de estoque e CAC. Cada um é um número grande com uma frase curta em português simples, por mês, com troca de mês e, no máximo, o valor do mês anterior. Sem gráfico nem tela que não foi pedida. "Não deixe complicado; bota só o necessário." Seção 6.2. |
 | 2026-11-24 | **Tempo médio de espera**: o usuário desistiu do indicador. Não entra. |
+| 2026-12-07 | **Permissões por pessoa**: a proprietária liga e desliga, para cada pessoa da recepção, o que a recepção já faz e a anamnese; dinheiro, equipe, auditoria e configurações nunca. Seção 17.2. |
+| 2026-12-07 | **Gastos fixos e variáveis**: o fixo é cadastrado uma vez e entra sozinho todo mês até ser encerrado; totais separados. Seção 17.3. |
+| 2026-12-07 | **Rosto com preço por região** no agendamento do site, configurado por procedimento; valor sugerido = soma das regiões. Seção 17.4. |
+| 2026-12-07 | **Anamnese** no painel, a partir da consulta, com modelos prontos e personalizados, respostas cifradas e impressão. Seção 17.5. |
+| 2026-12-07 | **Estoque revisado** (design 7.9.1): "produto", "Adicionar", "Remover" e "Restaurar", em falta primeiro. Seção 17.6. |
+| 2026-12-13 | **Estoque com quantidade** (substitui o estoque mínimo e a D19): nome, valor e quantidade ao adicionar; "Reposto" com a quantidade; desconto automático ao concluir a consulta, pelo que cada procedimento usa; "Acabou" sai. Seção 18. |
 
 ### 1.2 Recomendações do agente principal: o que foi adotado
 
@@ -80,7 +90,7 @@ O plano segue com o padrão indicado; trocar qualquer um deles não muda a estru
 | D16 | Critério da taxa de retorno | Dos pacientes atendidos no mês, quantos já tinham sido atendidos antes do mês. | Manter: é o mais simples de explicar e não depende de esperar N dias. |
 | D17 | Como reconhecer o mesmo paciente entre consultas (inclusive os de fora, sem conta) | Pelo telefone em E.164. Família que divide o número conta como uma pessoa; quem troca de número conta como novo. | Manter. A alternativa (pedir CPF) coleta dado a mais (LGPD). |
 | D18 | Fórmula do ROI | Lucro ÷ gastos do mês, com todos os gastos. | Manter. Separar "investimento" por categoria complica sem ganho para uma clínica deste tamanho. |
-| D19 | Estoque: quem registra e o que conta como giro | Proprietária e recepção cadastram itens e registram "Acabou" e "Reposto", sem valores. Giro = reposições registradas no mês. Os nomes dos itens são digitados pela clínica. | Manter. |
+| D19 | ~~Estoque: quem registra e o que conta como giro~~ | **Substituída em 2026-12-13** pelo estoque com quantidade (seção 18). O giro continua sendo as reposições do mês. | — |
 | D20 | Como marcar o gasto de divulgação (base do CAC) | Caixa "Gasto com divulgação" no lançamento de gasto. | Manter: categoria livre (D4) não é confiável para cálculo. |
 | D21 | Gravar o IP nos eventos de entrada da equipe (login aceito, recusas, bloqueio, primeiro acesso, redefinição)? | **Sim**, numa coluna própria da auditoria, só nesses eventos, apagado junto com a auditoria (D10). Nenhum outro log ou tabela guarda IP. | Gravar, mas validar com profissional qualificado (Marco Civil, art. 15, e LGPD) antes da publicação. |
 | D22 | Validade do link de primeiro acesso | 12 horas. | Manter: a proprietária gera outro em segundos. |
@@ -88,6 +98,15 @@ O plano segue com o padrão indicado; trocar qualquer um deles não muda a estru
 
 Continuam pendentes, sem mudança: domínio (15), SMTP (16), banco de produção (19), expiração
 automática de pedidos (21) e exclusão de dados (22), de [requisitos.md](requisitos.md).
+
+Dúvidas novas da ampliação de 2026-12-07 (anamnese: base legal e prazo, eliminação, cabeçalho da
+impressão, retenção das leituras, menores, relatório de impacto, encarregado e incidente, local
+dos dados e backups, região do rosto como dado de saúde, papel e PDF, confidencialidade da
+recepção e a condição de não usar com paciente real no XAMPP com ngrok) e a aprovação do limite
+geral do painel em 1000 requisições por 15 min: D24 a D36, na seção 17.14.
+
+Dúvidas do estoque com quantidade (2026-12-13: reposição como gasto, consumo por região do rosto,
+quantidade em fração): D37 a D39, na seção 18.9.
 
 ---
 
@@ -264,39 +283,49 @@ Nenhuma dependência nova no backend: TOTP, base32 e AES-GCM saem de `node:crypt
 1. Cada rota de `/api/admin` declara **uma permissão** (`requirePermission('<id>')`), conferida
    no servidor **antes** de validar a entrada, para que a recepção não sonde regras de rotas que
    não pode usar.
-2. O mapa permissão → perfis fica num arquivo só, `backend/src/modules/staff/staff.permissions.js`.
-   O `GET /api/admin/auth/me` devolve a lista do perfil, e o painel a usa só para esconder botões.
-   Esconder um botão nunca é o controle.
+2. O mapa de permissões fica num arquivo só, `backend/src/modules/staff/staff.permissions.js`.
+   Desde 2026-12-07 (seção 17.2), a proprietária tem um conjunto fixo e cada pessoa da recepção
+   tem as permissões "sempre" mais as liberadas para ela, relidas do banco a cada requisição. O
+   `GET /api/admin/auth/me` devolve a lista **efetiva** da pessoa, e o painel a usa só para
+   esconder telas e botões. Esconder um botão nunca é o controle.
 3. Regras que dependem do perfil dentro da mesma rota (a consulta por fora nasce confirmada ou
    pendente; `outsideHours` só da proprietária) ficam no service e têm teste próprio.
 4. Falta de permissão: **403 `FORBIDDEN`**, sem nenhum dado no corpo.
 
 ### 3.3 Matriz
 
+Desde 2026-12-07 (seção 17.2), a coluna R diz se a permissão é **sempre** ligada, **liberável**
+por pessoa (com o padrão de quem já existe e de quem for convidado) ou **nunca** liberável. A
+proprietária liga e desliga as liberáveis em Equipe → Permissões, com o código do app.
+
 | Ação | Permissão | P | R |
 | --- | --- | --- | --- |
-| Entrar, sair, trocar a própria senha, gerar novos códigos de recuperação, encerrar as outras sessões | `account.self` | sim | sim |
-| Ver a agenda (consultas e bloqueios) com nome e telefone do paciente | `agenda.view` | sim, sem limite de datas | sim, de 60 dias atrás a 180 dias à frente (D23) |
-| Ver pendências: pedidos do site, aguardando aprovação, consultas sem resultado | `agenda.view` | sim | sim (mesma janela) |
-| Confirmar pedido do site | `requests.review` | sim | sim |
-| Recusar pedido do site | `requests.review` | sim | sim |
-| Registrar consulta feita por fora | `offsite.create` | sim (nasce confirmada) | sim (nasce aguardando aprovação; no máximo 20 pendentes e 10 por hora, D23) |
-| Registrar fora do horário de atendimento | `offsite.outsideHours` | sim | não |
-| Aprovar ou reprovar registro da recepção | `offsite.review` | sim | não |
-| Retirar registro que ela mesma enviou e ainda está pendente | `offsite.withdraw` | não (reprova) | sim, só o próprio (`created_by_staff_id` = a pessoa da sessão, conferido no service) |
-| Marcar "compareceu" (realizada, sem valor) | `outcome.mark` | sim | sim |
-| Marcar falta | `outcome.mark` | sim | sim |
-| Desfazer compareceu ou falta (corrigir) | `outcome.reopen` | sim | não (D2) |
-| Cancelar consulta confirmada, pela clínica | `appointments.cancel` | sim | não (D1) |
-| Criar e apagar bloqueios de dia ou de período | `blocks.manage` | sim | sim (apagar um bloqueio criado pela proprietária fica marcado na Auditoria) |
-| Informar o valor recebido de uma consulta | `finance.manage` | sim | não |
-| Lançar, editar e apagar ganhos e gastos | `finance.manage` | sim | não |
-| Ver os indicadores financeiros (receita, gastos, lucro, ROI, CAC) e os lançamentos | `finance.view` | sim | não |
-| Ver os indicadores sem dinheiro (operacionais e comerciais, menos o CAC) | `indicators.view` | sim | sim (D14) |
-| Cadastrar itens de estoque e registrar "Acabou" e "Reposto" (sem valores) | `stock.manage` | sim | sim (D19) |
-| Convidar recepção, redefinir o acesso, desativar | `staff.manage` | sim | não |
-| Ver a auditoria | `audit.view` | sim | não |
-| Editar duração, preço e ativo dos procedimentos; editar o horário de atendimento | `settings.manage` | sim | não |
+| Entrar, sair, trocar a própria senha, gerar novos códigos de recuperação, encerrar as outras sessões | `account.self` | sim | sempre |
+| Ver a agenda (consultas e bloqueios) com nome e telefone do paciente | `agenda.view` | sim, sem limite de datas | sempre, de 60 dias atrás a 180 dias à frente (D23) |
+| Ver pendências: pedidos do site, aguardando aprovação, consultas sem resultado | `agenda.view` | sim | sempre (mesma janela) |
+| Confirmar pedido do site | `requests.review` | sim | liberável (padrão: ligada) |
+| Recusar pedido do site | `requests.review` | sim | liberável (padrão: ligada) |
+| Registrar consulta feita por fora | `offsite.create` | sim (nasce confirmada) | liberável (padrão: ligada); nasce aguardando aprovação; no máximo 20 pendentes e 10 por hora, D23 |
+| Registrar fora do horário de atendimento | `offsite.outsideHours` | sim | nunca |
+| Aprovar ou reprovar registro da recepção | `offsite.review` | sim | nunca |
+| Retirar registro que ela mesma enviou e ainda está pendente | `offsite.withdraw` | não (reprova) | junto com `offsite.create`; só o próprio (`created_by_staff_id` = a pessoa da sessão, conferido no service) |
+| Marcar "compareceu" (realizada, sem valor) | `outcome.mark` | sim | liberável (padrão: ligada) |
+| Marcar falta | `outcome.mark` | sim | liberável (padrão: ligada) |
+| Desfazer compareceu ou falta (corrigir) | `outcome.reopen` | sim | nunca (D2) |
+| Cancelar consulta confirmada, pela clínica | `appointments.cancel` | sim | nunca (D1) |
+| Criar e apagar bloqueios de dia ou de período | `blocks.manage` | sim | liberável (padrão: ligada; apagar um bloqueio criado pela proprietária fica marcado na Auditoria) |
+| Informar o valor recebido de uma consulta | `finance.manage` | sim | nunca |
+| Lançar, editar e apagar ganhos e gastos; cadastrar, editar, encerrar e apagar gastos fixos (17.3) | `finance.manage` | sim | nunca |
+| Ver os indicadores financeiros (receita, gastos fixos e variáveis, lucro, ROI, CAC) e os lançamentos | `finance.view` | sim | nunca |
+| Ver os indicadores sem dinheiro (operacionais e comerciais, menos o CAC) | `indicators.view` | sim | liberável (padrão: ligada; D14) |
+| Adicionar, editar, remover e restaurar produtos do estoque; repor e corrigir a quantidade; ligar produtos aos procedimentos (seção 18; sem valores) | `stock.manage` | sim | liberável (padrão: ligada) |
+| Ver e informar o valor unitário dos produtos e o valor do estoque (seção 18) | `finance.view` / `finance.manage` | sim | nunca |
+| Ver e imprimir anamneses preenchidas; imprimir modelos em branco (17.5) | `anamnesis.view` | sim | liberável (padrão: desligada) |
+| Preencher e editar anamneses (17.5) | `anamnesis.fill` | sim | liberável (padrão: desligada); só com `anamnesis.view` |
+| Criar, editar, ocultar e revisar modelos de anamnese (17.5) | `anamnesis.templates` | sim | nunca |
+| Convidar recepção, redefinir o acesso, desativar; ligar e desligar as permissões de cada pessoa da recepção (17.2) | `staff.manage` | sim | nunca |
+| Ver a auditoria | `audit.view` | sim | nunca |
+| Editar duração, preço, regiões do rosto com seus preços (17.4) e ativo dos procedimentos; editar o horário de atendimento | `settings.manage` | sim | nunca |
 
 ---
 
@@ -514,7 +543,15 @@ não vê nada disso (CLAUDE.md, seção 3.6).
 | `category` | Texto de 1 a 40 caracteres, obrigatório no lançamento manual (D4). O formulário sugere as categorias já usadas (`<datalist>`). Ganho de consulta: sem categoria; o painel mostra "Consulta: <procedimento>". |
 | `description` | Opcional, até 140 caracteres. Aviso no campo: "Não escreva dados de saúde nem dados de pacientes." |
 | `appointmentId` | Opcional e **único**: no máximo um ganho por consulta. |
-| `marketing` | Só em gasto: caixa "Gasto com divulgação (entra no custo por paciente novo)". Padrão desmarcado. Base do CAC (D20). |
+| `marketing` | Só em gasto: caixa "Gasto com divulgação (entra no custo por paciente novo)". Padrão desmarcado. Base do CAC (D20). Vale também para o gasto fixo e passa ao lançamento gerado (17.3). |
+| `fixedExpense` | Desde 2026-12-07 (17.3): `{ id, dayOfMonth }` no lançamento gerado por um gasto fixo; `null` nos outros. O gerado **não se corrige nem se apaga** (409 `FIXED_EXPENSE_ENTRY`): muda-se o gasto fixo, que vale do mês atual em diante. |
+
+**Gasto fixo e gasto variável (2026-12-07, seção 17.3).** O gasto fixo (aluguel, por exemplo) é
+cadastrado uma vez, com valor e dia do mês, e vira um lançamento de gasto em cada mês, do mês de
+início até ser encerrado, gerado sem duplicar quando a proprietária abre o Financeiro, Vendas ou
+Indicadores. Dia 31 em mês curto cai no último dia. Gasto variável = os lançamentos de gasto de
+sempre. Totais, lucro, ROI e CAC incluem os dois e mostram "Gastos fixos" e "Gastos variáveis"
+separados.
 
 **Valor da consulta.** `PUT /api/admin/finance/appointments/:id/income` com `{ amountCents,
 occurredOn? }`:
@@ -523,8 +560,10 @@ occurredOn? }`:
 - consulta `COMPLETED`: cria ou atualiza o ganho (idempotente: repetir dá o mesmo resultado);
 - outro estado ou antes do início: 409 `INVALID_TRANSITION`.
 
-O valor sugerido vem do `GET` da mesma rota (`suggestedAmountCents` = `priceCents` do
-procedimento, ou `null`). Com `null`, o campo vem vazio, sem texto de valor provisório.
+O valor sugerido vem do `GET` da mesma rota. Desde 2026-12-07 (17.4): `suggestedAmountCents` = a
+soma dos preços **copiados no pedido** das regiões do rosto escolhidas que tinham preço; sem região
+com preço, o `priceCents` do procedimento; senão `null`. Com `null`, o campo vem vazio, sem texto de
+valor provisório.
 
 ### 6.2 Indicadores do mês
 
@@ -566,7 +605,7 @@ para inteiro; dinheiro em centavos.
 | Atendimentos realizados | Consultas `COMPLETED` no mês; total e uma linha por profissional (serve para mais de uma) | "Consultas marcadas como realizadas no mês." Abaixo: "Brunna Emanuelly: 42". |
 | Faltas (absenteísmo) | `NO_SHOW` ÷ (`COMPLETED` + `NO_SHOW`) do mês. O denominador são as consultas que deveriam ter acontecido e já têm resultado; ficam fora as canceladas, as recusadas, as pendentes e as confirmadas ainda sem resultado | "3 faltas em 40 consultas que deveriam ter acontecido." Se houver consultas sem resultado: "2 consultas ainda sem resultado não entram na conta." Sem base: "—", "Nenhuma consulta com resultado no mês." |
 | Cancelamentos | `CANCELLED` do mês, separados por quem cancelou | "Consultas canceladas no mês: 4 pelo paciente, 1 pela clínica." |
-| Giro de estoque | Reposições ("Reposto") registradas no mês, no total e por item (D19) | "Quantas vezes os itens do estoque foram repostos no mês." Abaixo, só os itens repostos: "<item>: 2 vezes". |
+| Giro de estoque | Reposições ("Repor") registradas no mês, no total e por produto, inclusive de produtos removidos depois (guardados) e as antigas, sem quantidade. O consumo automático das consultas não entra (seção 18.4) | "Quantas vezes os produtos do estoque foram repostos no mês." Abaixo, só os produtos repostos: "<produto>: 2 vezes". |
 
 **Comerciais**
 
@@ -608,13 +647,21 @@ os gastos e o que deriva deles.
 
 ### 6.4 Estoque mínimo
 
+> **Substituído em 2026-12-13 pelo estoque com quantidade (seção 18).** O que muda: cada produto
+> tem quantidade, unidade e valor unitário (só a proprietária vê e informa); "Reposto" vira
+> "Repor" com a quantidade que chegou; "Acabou" e "Desfazer" saem; a quantidade cai sozinha quando
+> a consulta de um procedimento que usa o produto é concluída; "Em falta" = quantidade 0. Ficam
+> como estão: nome único, "Remover" (apaga ou guarda) e "Restaurar", "Produtos removidos", quem
+> usa (`stock.manage`) e o giro (reposições do mês). A tabela abaixo é o histórico da V1.
+
 Só o necessário para o giro, sem quantidade, validade, lote, fornecedor ou valor (D19).
 
 | Regra | Valor |
 | --- | --- |
-| Itens | Nome de 1 a 80 caracteres, único, digitado pela clínica (o plano não sugere itens). Ativo ou inativo (o inativo some da lista e dos registros novos). |
+| Itens | Nome de 1 a 80 caracteres, único, digitado pela clínica (o plano não sugere itens). Removido (guardado como inativo: some da lista e dos registros novos, o nome continua reservado e dá para restaurar) ou apagado (só o que nunca teve registro; o nome fica livre). **"Remover"** (`DELETE /stock/items/:id`, com auditoria `stock.item_removed`) decide no servidor entre apagar e guardar. |
 | Registros | Dois botões por item: **"Acabou"** e **"Reposto"**, com a data e a hora do servidor. "Acabou" com o item já em falta: 409. "Reposto" é aceito a qualquer momento (repor antes de acabar também conta). |
-| Situação mostrada | "Em falta desde 12/11", "Reposto em 05/11" ou "Sem registro". |
+| Situação mostrada | "Em falta desde 12/11", "Reposto em 05/11" ou "Ainda sem registro" (design 7.9.1). |
+| Lista no painel | Vocabulário "produto" em toda a tela. Os produtos em falta primeiro, depois os demais, cada grupo por nome; os removidos numa seção própria, "Produtos removidos", com "Restaurar" (17.6). A API continua devolvendo por nome; a ordem é do painel. |
 | Desfazer | "Desfazer" apaga só o **último** registro do item (engano de toque), com auditoria. |
 | Quem | Proprietária e recepção (`stock.manage`). |
 | Custo | Não fica no estoque. A compra é um gasto lançado pela proprietária no Financeiro. |
@@ -770,7 +817,9 @@ message, details? } }`, `no-store`, `X-Request-Id`, corpo JSON de até 10 kB, ca
 **Invariante de dinheiro**: só as rotas de `/finance/*` e de `/settings/services` têm campos de
 valor (`amountCents`, `priceCents`, `suggestedAmountCents`, `revenueCents`, `expenseCents`,
 `profitCents`, `marketingCents`, `cacCents`, `roiCentsPerReal`). Nenhuma outra resposta, para
-nenhum perfil, traz esses campos, nem `GET /indicators`. Como isso é garantido:
+nenhum perfil, traz esses campos, nem `GET /indicators`. **Exceção desde 2026-12-13 (seção
+18.4)**: `unitPriceCents` aparece nas rotas de `/stock/items*` só para quem tem `finance.view`;
+para os demais a chave não existe, e um canário próprio confere. Como isso é garantido:
 
 - Toda resposta sai de um **mapeador explícito** (lista do que entra, em `*.dto.js`), nunca do
   objeto do Prisma espalhado.
@@ -824,8 +873,15 @@ proprietária, e para ela depende só do estado e do relógio, não de haver lan
 `reauthCode` e o `code` das rotas de conta aceitam **só** código do app (TOTP), nunca código de
 recuperação. Quem entrou com um código de recuperação não consegue fazer as ações que pedem
 reautenticação (Equipe, troca de senha, novos códigos, encerrar outras sessões): precisa do app ou
-de uma redefinição de acesso. A tela explica isso e, quando o código acabou de ser usado no login,
-pede: "Aguarde o próximo código do app" (o passo já foi consumido).
+de uma redefinição de acesso. A tela explica isso.
+
+Código recém-usado (no login ou numa reautenticação anterior) é recusado, porque o passo já foi
+consumido. A API devolve o **mesmo** 401 `REAUTH_FAILED` para código errado e para código repetido,
+de propósito (`backend/src/modules/staff/staff.service.js`, `withReauthStep`): a resposta não diz se
+o código estava certo. Por isso a tela não distingue os dois casos. Junto ao campo fica uma dica
+fixa: "Se acabou de entrar, aguarde o próximo código." (`admin/src/content/account.js` e
+`admin/src/content/team.js`). Na recusa, o campo mostra "Código incorreto. Tente de novo." (decisão
+do agente principal, 2026-12-07, depois do QA).
 
 **Foto de perfil da equipe (2026-11-30).** Cada pessoa envia, troca e remove só a **própria** foto
 (o id vem da sessão, nunca do pedido), em "Minha conta"; ela aparece no avatar da barra de topo. O
@@ -929,8 +985,14 @@ Auditoria: `staff.photo_updated` (`details`: só `mimeType` e `byteSize`) e `sta
 | `GET /stock/items` | `stock.manage` | `includeInactive?` | `{ items: [StockItem] }`, por nome | |
 | `POST /stock/items` | `stock.manage` | `{ name }` | 201 `{ item }` | 409 `STOCK_ITEM_EXISTS`; 422 |
 | `PATCH /stock/items/:id` | `stock.manage` | `{ name?, active? }` | 200 `{ item }` | 409 `STOCK_ITEM_EXISTS`; 422; 404 |
+| `DELETE /stock/items/:id` | `stock.manage` | — | 200 `{ outcome: "DELETED", id }` (nunca teve registro: apagado) ou 200 `{ outcome: "ARCHIVED", item }` (tem registro: `active=false`; repetir não muda nada nem audita de novo) | 404 `NOT_FOUND`; 422 |
 | `POST /stock/items/:id/events` | `stock.manage` | `{ kind: "RAN_OUT" \| "RESTOCKED" }` | 201 `{ item }` | 409 `STOCK_ALREADY_OUT`; 409 `STOCK_ITEM_INACTIVE`; 404 |
 | `DELETE /stock/events/:id` | `stock.manage` | — | 200 `{ item }` | 409 `NOT_LAST_EVENT` (só o último registro do item pode ser desfeito); 404 |
+
+**Estoque a partir de 2026-12-13**: as rotas de estoque desta tabela mudam conforme a seção 18.4.
+`POST /stock/items/:id/events` e `DELETE /stock/events/:id` saem; entram `restocks`,
+`corrections` e `movements`; o produto ganha quantidade, unidade, usos e, só para quem tem
+`finance.view`, o valor unitário.
 
 ```text
 O = {
@@ -991,11 +1053,21 @@ Em memória (zeram ao reiniciar, como os do site):
 
 | Limitador | Chave | Valor |
 | --- | --- | --- |
-| `adminApi` (geral do painel) | IP | 300 por 15 min |
+| `adminApi` (geral do painel) | IP | 1000 por 15 min (era 300 até 2026-12-04) |
 | `adminLogin` (só falhas) | IP | 10 por 15 min |
 | `adminSetup` | IP | 10 por 15 min |
 | `adminWrite` (toda rota que altera estado, depois da sessão) | pessoa da equipe | 120 por hora |
 | `offsiteCreate` (só recepção) | pessoa da equipe | 10 registros por fora por hora |
+
+**Por que 1000 (2026-12-04, depois do QA manual).** A equipe divide o IP da clínica. Cada tela faz
+4 a 5 chamadas e o contador de pedidos consulta a cada 60 s; com 300, duas pessoas em horário de
+pico passavam do limite e o painel inteiro caía com 429. Os limites específicos (`adminLogin`,
+`adminSetup`, `adminWrite`, `offsiteCreate` e os bloqueios no banco) não mudaram
+(`backend/src/middlewares/rateLimiters.js`).
+
+**429 na tela.** Na carga das telas e na conferência de sessão, o painel mostra "Muitos pedidos em
+pouco tempo. Tente de novo em N minutos.", com o tempo do `Retry-After` (sem ele, "Tente de novo
+mais tarde."). O contador de pedidos espera o `Retry-After` antes de consultar de novo.
 
 No banco (`login_attempts`, sobrevivem ao reinício):
 
@@ -1033,8 +1105,9 @@ Desktop (1024 px ou mais): barra lateral. Celular: barra de abas embaixo com 5 i
 Pedidos, Nova, Indicadores, Mais); o resto fica em "Mais". As rotas da proprietária não aparecem para a
 recepção; se abertas pelo endereço, mostram "Sem permissão" sem buscar nada na API.
 
-**"Sair" sempre visível**: no rodapé da barra lateral (desktop) e no cabeçalho do celular, nunca
-escondido dentro de "Mais" (o computador da recepção pode ser compartilhado).
+**"Sair" sempre visível**: fica na barra de topo, à vista em todas as telas e larguras, e não no
+rodapé da barra lateral (decisão do design, `docs/design-painel-administrativo.md`, navegação). Nunca
+fica só dentro de "Mais" (o computador da recepção pode ser compartilhado).
 
 ### 9.2 Telas e estados
 
@@ -1043,6 +1116,19 @@ que fazer), **erro** (mensagem + "Tentar novamente"), **sem conexão** (aviso fi
 desabilitadas; nada é enfileirado), **sem permissão** (403 ou rota de outro perfil) e **sessão
 encerrada** (401 no meio do uso: o app limpa os dados da memória e desmonta a tela antes de voltar
 ao login com "Sua sessão terminou. Entre de novo."; seção 2.7).
+
+**Recarga, foco e dock (correções do QA, 2026-12-07)**, valem para todas as telas:
+
+- **Recarga depois de uma ação**: a lista continua montada durante a recarga, com `aria-busy`. O
+  esqueleto aparece só na primeira carga e na troca de dia, mês ou filtro.
+- **Foco depois da ação**: se o botão que agiu sumiu (cartão confirmado ou recusado em Pedidos) ou
+  ficou desabilitado ("Acabou" no Estoque), o foco vai para o título da página (o `h1` com
+  `tabIndex={-1}`). Nunca cai no `<body>`.
+- **Folha de formulário**: abre com o foco no campo inicial; num grupo de opções, na opção marcada.
+- **Dock flutuante**: acima de 700 px, a página reserva embaixo o espaço do dock, para que nenhum
+  controle focado fique escondido atrás dele (WCAG 2.2, critério 2.4.11).
+- **Limite de pedidos (429)**: a carga da tela mostra "Muitos pedidos em pouco tempo. Tente de novo
+  em N minutos." (seção 8.10).
 
 | Tela | Conteúdo | Estados próprios |
 | --- | --- | --- |
@@ -1054,12 +1140,13 @@ ao login com "Sua sessão terminou. Entre de novo."; seção 2.7).
 | Nova consulta | Nome, telefone, procedimento, data, hora (passo de 15 min); P: "Fora do horário de atendimento"; R: aviso "Vai para a aprovação da proprietária"; ao lado, a agenda do dia escolhido (mesma rota da agenda) | 409 com o motivo; sucesso leva ao detalhe |
 | Bloqueios | Próximos bloqueios; criar dia inteiro (com intervalo de datas) ou período; apagar com confirmação | Aviso de consultas no período (`conflicts`) |
 | Indicadores (P, R) | Troca de mês; três grupos com os cartões da seção 6.2 (título, número grande, uma frase, "Em <mês anterior>: X"). R não recebe nem vê o grupo Financeiros nem o CAC | Indicador sem base: "—" com a frase do motivo; NPS com menos de 5 respostas; mês futuro não oferecido |
-| Estoque (P, R) | Lista de itens com a situação ("Em falta desde 12/11"); botões "Acabou" e "Reposto"; "Desfazer" no último registro; incluir item; desativar | Nenhum item cadastrado (convida a cadastrar o primeiro); item em falta destacado com ícone + texto |
+| Estoque (P, R) | Revisão de 2026-12-07 (design 7.9.1, seção 17.6): frase de uso; "Adicionar produto"; lista com os produtos em falta primeiro, depois os demais, por nome; em cada produto a situação ("Em falta desde 12/11", "Reposto em 05/11", "Ainda sem registro"), "Acabou", "Reposto", "Desfazer" (só o último registro), "Editar nome" e "Remover" (diálogo; apaga o produto sem registro e guarda o que tem); seção "Produtos removidos (N)" com "Restaurar"; busca a partir de 8 produtos | Vazio que ensina o uso (sem nenhum produto) e vazio com só removidos; produto em falta com ícone + texto; aviso final conforme o `outcome` da API |
 | Financeiro (P) | Seletor de mês; "Consultas sem valor informado" com "Informar valor"; lançamentos com filtro e incluir/editar/apagar; caixa "Gasto com divulgação" no gasto; rótulo fixo "Registro interno. Não é cobrança." Os totais ficam em Indicadores | Mês sem lançamentos |
 | Equipe (P) | Lista com estado, "Primeiro acesso concluído em <data e hora>" (com "Confirme com a pessoa que foi ela"), último acesso, entradas recusadas desde então e "Bloqueada por códigos errados" quando for o caso; convidar; redefinir acesso (também desbloqueia); desativar; cada ação pede o código do autenticador | Link de convite mostrado uma vez, com "Copiar" |
 | Configurações (P) | Procedimentos: duração, preço (aviso "aparece no site para os pacientes"), ativo. Horário: editor semanal | Consultas fora do novo horário listadas |
 | Auditoria (P) | Lista por período, com ações em texto ("Confirmou pedido", "Marcou falta", "A recepção apagou um bloqueio da proprietária"); recusas de entrada agregadas (uma linha por período entre entradas aceitas) e o bloqueio quando acontece | Período vazio |
-| Minha conta | Trocar senha, gerar novos códigos de recuperação, encerrar outras sessões (todas pedem o código do app) | Códigos novos mostrados uma vez; código recusado logo após o login: "Aguarde o próximo código do app"; sem o app: "Peça à proprietária para redefinir seu acesso" |
+| Minha conta | Trocar senha, gerar novos códigos de recuperação, encerrar outras sessões (todas pedem o código do app) | Códigos novos mostrados uma vez; dica fixa junto ao campo do código: "Se acabou de entrar, aguarde o próximo código." (a API não diferencia código errado de repetido, seção 8.2); código recusado: "Código incorreto. Tente de novo."; sem o app: "Peça à proprietária para redefinir seu acesso" |
+
 Dinheiro: entrada aceita "1.234,56", "1234,56" e "1234" (`utils/money.js`, com testes); exibição
 com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`.
 
@@ -1124,8 +1211,12 @@ nenhum paciente. Nenhum link, texto ou rota do site menciona o painel.
 
 - RFC 6238 sobre RFC 4226: HMAC-SHA1, 6 dígitos, passo de 30 s, tolerância de ±1 passo.
   Segredo de 20 bytes (`randomBytes`), entregue em base32 (RFC 4648, sem preenchimento).
-- **Conferência do código**: o texto precisa casar com `/^\d{6}$/` antes de qualquer comparação.
-  Os **três** candidatos (passo atual, anterior e seguinte) são sempre calculados e comparados com
+- **Conferência do código**: espaços, tabulação e quebra de linha **nas pontas** são removidos
+  antes da conferência (`.trim()` nos validadores do login, da reautenticação e do primeiro
+  acesso), para que colar o código funcione. Depois disso o texto precisa casar com `/^\d{6}$/`
+  antes de qualquer comparação: espaço no meio, 5 ou 7 dígitos e dígitos de largura total
+  continuam recusados. Não muda a segurança: é o mesmo código, no mesmo passo, com o mesmo limite
+  de tentativas. Os **três** candidatos (passo atual, anterior e seguinte) são sempre calculados e comparados com
   `timingSafeEqual`, sem sair na primeira correspondência; para conta inexistente ou sem segundo
   fator, o mesmo cálculo roda sobre um segredo fictício. Assim o tempo não revela nada.
 - **Sem reuso**: aceita só passo maior que `totp_last_step`, com atualização condicional
@@ -1318,7 +1409,7 @@ removido.
 
 | Grupo | Casos obrigatórios |
 | --- | --- |
-| TOTP e cifragem (unidade) | Vetores da RFC 6238 (SHA-1; 6 dígitos = 6 últimos do valor de 8: T=59 → 287082, T=1111111109 → 081804, T=1111111111 → 050471, T=1234567890 → 005924, T=2000000000 → 279037, T=20000000000 → 353130); base32; tolerância ±1 e recusa de ±2; os três candidatos sempre calculados (inclusive para conta inexistente, com segredo fictício); código fora de `/^\d{6}$/` (5 ou 7 dígitos, espaço, dígitos de largura total) recusado antes da comparação; AES-GCM ida e volta; cifra adulterada, AAD de outra conta, chave errada, IV que não tem 12 bytes e tag que não tem 16 falham |
+| TOTP e cifragem (unidade) | Vetores da RFC 6238 (SHA-1; 6 dígitos = 6 últimos do valor de 8: T=59 → 287082, T=1111111109 → 081804, T=1111111111 → 050471, T=1234567890 → 005924, T=2000000000 → 279037, T=20000000000 → 353130); base32; tolerância ±1 e recusa de ±2; os três candidatos sempre calculados (inclusive para conta inexistente, com segredo fictício); código fora de `/^\d{6}$/` (5 ou 7 dígitos, espaço no meio, dígitos de largura total) recusado antes da comparação; espaço, tabulação e quebra de linha nas pontas removidos pelos validadores antes da conferência (o código certo colado com eles passa); AES-GCM ida e volta; cifra adulterada, AAD de outra conta, chave errada, IV que não tem 12 bytes e tag que não tem 16 falham |
 | Ambiente | `ADMIN_ORIGIN` igual a `APP_ORIGIN` recusado **em todos os ambientes**; produção exige `https://`; `ADMIN_TOTP_KEY` com tamanho errado, igual à `AUTH_HMAC_KEY` ou igual ao valor do `.env.example` recusada |
 | Login | Sucesso só com os três fatores; 401 idêntico para cada fator errado, conta inexistente, desativada e sem primeiro acesso; reuso do mesmo código recusado; dois logins paralelos com o mesmo código: um passa; `totp_last_step` não avança com senha errada e grava o passo que casou; código de recuperação serve uma vez; 5 falhas bloqueiam o e-mail (inclusive sem conta) e a senha certa é recusada no bloqueio; **10 falhas de segundo fator com a senha certa em 24 h bloqueiam a conta** (429 mesmo com tudo certo; falha com senha errada não conta; não zera no sucesso; redefinição desbloqueia); limite por IP; a resposta traz `previousLoginAt` e `failedLoginsSinceLastLogin`, que zera depois |
 | Limpeza de tentativas | `deleteStaleLoginAttempts` não apaga linha com `locked_until` no futuro; um contador `STAFF_CODE_FAILURES` com 23 h sobrevive e o bloqueio de 24 h continua valendo depois da rotina de hora em hora; os contadores do site continuam saindo depois de 1 h |
@@ -1327,12 +1418,12 @@ removido.
 | Matriz de permissões | Tabela rota × perfil (anônimo → 401, perfil sem permissão → 403 sem corpo de dados, permitido → 2xx), para **todas** as rotas da seção 8. Validação não roda antes da permissão (corpo inválido de R numa rota de P → 403, não 422) |
 | Dinheiro | Varredura recursiva das chaves de **todas** as respostas de rotas fora de `/finance` e `/settings/services` (inclusive `GET /indicators` e as rotas de estoque), para os dois perfis: nenhuma chave com `price`, `amount`, `cents`, `revenue`, `expense`, `profit`, `income`, `roi`, `cac`. **Teste canário**: um lançamento de 987654 centavos ligado a uma consulta; todas as rotas percorridas com sessão da recepção (e as fora de `/finance` e `/settings/services` com a da proprietária): `987654` (e `9876,54`, `9.876,54`) não aparece em nenhum corpo. `allowedActions` da recepção nunca traz `reportIncome`; `complete` e `no-show` dão a mesma resposta com e sem lançamento; `outsideHours` e campos de valor enviados pela recepção → 422 |
 | Estados | Cada transição permitida da seção 4.2; cada combinação proibida → 409; resultado antes do início → `OUTCOME_TOO_EARLY`; duas confirmações paralelas → uma 200 e uma 409; paciente cancelando enquanto a clínica confirma → um vence; `reopen` apaga o ganho ligado; cada transição grava uma linha de auditoria |
-| Consulta por fora | R → `PENDING_APPROVAL` e o horário some da disponibilidade do site; `POST /api/appointments` do paciente no mesmo horário → 409; criação por fora e pedido do site simultâneos no mesmo horário → um vence; P com `outsideHours`; bloqueio respeitado pelos dois; janela de 60 dias para trás e 180 à frente; sobreposição com `COMPLETED` passada recusada e com `NO_SHOW` aceita; telefone normalizado; nome com caractere de controle → 422; hora fora do passo de 15 min → 422; 21º pendente da mesma pessoa da recepção → 409 `PENDING_LIMIT`; 11º registro na hora → 429; `withdraw` de registro de outra pessoa da recepção → 403 (conferido no service); recepção pedindo agenda, pendências ou detalhe fora da janela de 60/180 dias → 403, proprietária → 200; `adminWrite` (121ª mutação na hora → 429) |
+| Consulta por fora | R → `PENDING_APPROVAL` e o horário some da disponibilidade do site; `POST /api/appointments` do paciente no mesmo horário → 409; criação por fora e pedido do site simultâneos no mesmo horário → um vence; P com `outsideHours`; bloqueio respeitado pelos dois; janela de 60 dias para trás e 180 à frente; sobreposição com `COMPLETED` passada recusada e com `NO_SHOW` aceita; telefone normalizado; nome com caractere de controle → 422; hora fora do passo de 15 min → 422; 21º pendente da mesma pessoa da recepção → 409 `PENDING_LIMIT`; 11º registro na hora → 429; `withdraw` de registro de outra pessoa da recepção → 403 (conferido no service); recepção pedindo agenda ou detalhe fora da janela de 60/180 dias → 403, proprietária → 200; pendências da recepção (a lista não tem período) → 200 só com o que está dentro da janela (seções 3.3 e 8.3); `adminWrite` (121ª mutação na hora → 429) |
 | Bloqueios | Dia inteiro, intervalo de dias, período; `conflicts` listados; a disponibilidade do site respeita; apagar devolve o horário; recepção apagando bloqueio da proprietária grava `blockCreatedByRole: "OWNER"` na auditoria |
 | Financeiro | CRUD; `PUT` do valor conclui e é idempotente; um ganho por consulta (dois `PUT` paralelos → uma linha); `DELETE` e `PATCH` de ganho de consulta → 409; `marketing` só em gasto (em ganho → 422); sugestão de valor `null` |
 | Indicadores | Funções puras com dados fixos e as rotas: virada do mês no fuso (consulta às 22:00 de 30/11 local = 01:00 de 01/12 UTC conta em novembro); absenteísmo ignora canceladas, recusadas, pendentes e confirmadas sem resultado e informa `withoutOutcome`, e dá `null` sem base; atendimentos com duas profissionais; NPS de mês encerrado (10 respostas, 6 de 9–10 e 2 de 0–6 → 40), `null` e sem contagens com 4 respostas, sem a nota de consulta reaberta; **mês aberto: só `responses`, com nota, promotores e detratores `null`** (relógio falso no meio e depois do fim do mês); retorno e novos pela chave de telefone, juntando conta e consulta de fora com o mesmo número, e quem voltou no mesmo mês conta só como novo; ROI (lucro R$ 6.000, gastos R$ 4.000 → 150; prejuízo → negativo; sem gastos → `null`); CAC só com gastos de divulgação e `null` sem paciente novo; giro só com reposições; mês anterior pelo mesmo cálculo; R → 403 em `/finance/indicators` |
 | Nota do paciente | Só a própria consulta (de outra pessoa → 404); só `COMPLETED` e até 30 dias (→ 409); inteiro de 0 a 10, campo extra → 422; duas respostas paralelas → uma 201 e uma 409; `pending` devolve a mais recente elegível e `null` depois da resposta; nenhuma rota do painel devolve nota individual |
-| Estoque | Criar, renomear e desativar; nome repetido → 409; "Acabou" com o item em falta → 409; item inativo → 409; desfazer um registro que não é o último → 409; R faz tudo do estoque; nenhum campo de valor |
+| Estoque | Criar, renomear e restaurar (`PATCH { active: true }`); nome repetido → 409 (também contra um produto guardado); "Acabou" com o produto em falta → 409; produto guardado → 409 `STOCK_ITEM_INACTIVE`; desfazer um registro que não é o último → 409; **remover** (`DELETE /stock/items/:id`): sem registro apaga (`DELETED`) e libera o nome; com registro guarda (`ARCHIVED`); repetir num guardado devolve `ARCHIVED` sem nova auditoria (idempotente); inexistente → 404; corrida com um registro novo ("Acabou" junto com a remoção) → um espera a trava e o outro recebe 404 ou 409 `STOCK_ITEM_INACTIVE`; o produto guardado continua no giro do mês; auditoria `stock.item_removed` só com `outcome`; R faz tudo do estoque; nenhum campo de valor |
 | Equipe e convite | Script recusa segunda proprietária, e o índice único de `is_owner` recusa a segunda mesmo por inserção direta; o script só imprime o link em terminal interativo ou com `--print-link`; `admin:reset-access` não age sem confirmação; convite de uso único, vencido (12 h) e errado → 400 igual; segredo só ativa depois do código certo; o primeiro acesso grava `totp_last_step` (o mesmo código no login logo depois → 401); `setupUrl` usa `ADMIN_ORIGIN` mesmo com `Host` e `X-Forwarded-Host` forjados; senha com as regras do cadastro; no banco não aparece o segredo em base32; reautenticação errada → 401 e conta no limite; código de recuperação como `reauthCode` → 401; proprietária não se desativa nem é redefinida pela API; `GET /staff` traz primeiro acesso, último acesso, recusas e bloqueio |
 | Paciente | Paciente vê `NO_SHOW` e `DECLINED` no histórico; a resposta dele não tem valor; consultas avulsas não aparecem para nenhum paciente; o limite de 2 ativos e o cancelamento não mudam |
 | Auditoria e logs | `details` com chave fora do esquema Zod da ação → a gravação falha; recusas de entrada gravadas depois da resposta (a resposta sai antes; o teste espera `background.idle()`), sem uma linha por tentativa: só a transição para bloqueio e a linha agregada no login aceito; IP só nos eventos de entrada; o script de retenção apaga só o vencido; log capturado sem nome, telefone, e-mail, valores, código, token ou IP; R → 403 em `/audit` |
@@ -1346,13 +1437,13 @@ expectativa, exceto onde a mudança de estado for intencional e documentada.
 
 | Grupo | Casos |
 | --- | --- |
-| Acesso | Formulário de login (rótulos, mensagens genéricas, 429 com tempo, foco no primeiro erro, sem conexão desabilita); aviso de último acesso e de recusas depois de entrar; primeiro acesso (lê o token do fragmento e o apaga da barra; passos; QR num `<img>` com `data:`; endereço que não começa com `otpauth://totp/` não vira QR nem link; códigos mostrados uma vez); 401 no meio do uso e "Sair" limpam o estado e desmontam a tela antes de ir ao login; `pageshow` com `persisted` esvazia a interface antes de reconferir a sessão; mensagem "Aguarde o próximo código do app" na reautenticação |
+| Acesso | Formulário de login (rótulos, mensagens genéricas, 429 com tempo, foco no primeiro erro, sem conexão desabilita); aviso de último acesso e de recusas depois de entrar; primeiro acesso (lê o token do fragmento e o apaga da barra; passos; QR num `<img>` com `data:`; endereço que não começa com `otpauth://totp/` não vira QR nem link; códigos mostrados uma vez); 401 no meio do uso e "Sair" limpam o estado e desmontam a tela antes de ir ao login; `pageshow` com `persisted` esvazia a interface antes de reconferir a sessão; na reautenticação (Minha conta e Equipe), dica fixa "Se acabou de entrar, aguarde o próximo código." junto ao campo e "Código incorreto. Tente de novo." no 401 `REAUTH_FAILED`, igual para código errado e repetido |
 | Perfis | Navegação da recepção sem Financeiro, Equipe, Configurações e Auditoria; rota da proprietária aberta pela recepção mostra "Sem permissão" e não chama a API |
 | Agenda e pedidos | Carregando, vazio, erro com repetir, sem conexão; botões conforme `allowedActions`; diálogo de confirmação; 409 recarrega com aviso |
 | Contador | Consulta a cada 60 s só com a aba visível; anúncio só quando aumenta; título da aba |
 | Dinheiro | `money.js`: "1.234,56" → 123456, "1234" → 123400, rejeita negativo e texto; exibição em BRL |
 | Indicadores | Cada cartão com título, número, frase e mês anterior; "—" com o motivo quando o valor é `null`; NPS do mês aberto mostra "N respostas até agora"; troca de mês; R não renderiza o grupo Financeiros nem o CAC **e não chama** `/finance/indicators` |
-| Estoque | Situação em texto; "Acabou" desabilitado com o item em falta; "Desfazer" só no último registro; estado vazio |
+| Estoque | Situação em texto; "Acabou" desabilitado com o produto em falta; "Desfazer" só no último registro; os dois estados vazios; em falta primeiro na lista; remover sem registro (aviso "apagado") e com registro (aviso que aponta "Produtos removidos"); restaurar; seção de removidos aberta e fechada (`aria-expanded`); busca só com 8 produtos ou mais, sem acento e sem maiúsculas, com o resultado anunciado; nome repetido de um removido oferece "Restaurar"; foco depois de remover; rótulos falados com o nome do produto |
 | Nota do paciente (site) | 11 opções com rótulos nas pontas, navegação por setas no grupo de rádio, envio, erro, sem conexão desabilita, "Agora não" esconde, nada aparece quando a API devolve `null`, nenhum campo de texto, aviso "A equipe vê só o resultado geral do mês" (sem prometer anonimato) |
 | Tokens | `tokens.test.js` falha se um valor copiado divergir do `frontend/` |
 | Site do paciente | Rótulos e ícones de `NO_SHOW` e `DECLINED`; nenhum link, rota ou texto do site aponta para o painel; o proxy do site não encaminha `/api/admin` |
@@ -1511,6 +1602,36 @@ Em cada fatia: `npm run lint`, `npm test` e `npm run build` em `admin/`.
   detalhe da consulta (canário), aceitar código TOTP repetido, aceitar `Origin: null`, apagar
   bloqueio ativo na limpeza de tentativas, contar canceladas no denominador do absenteísmo e
   mostrar o NPS do mês aberto.
+- **Situação: concluída em 2026-12-07.**
+  - **Automatizado**: backend de 1225 para 1268 testes (40 novos do QA e 3 do limite), sem falha
+    de asserção; `admin/` de 1675 para 1808; `frontend/` de 854 para 894; lint e build limpos.
+    Destaques novos: matriz rota × perfil das 55 rotas, com `Origin` estrito nas 34 de escrita
+    (`staff.routes.matrix.test.js`); varredura de dinheiro nas rotas de estoque; logs sem dado
+    pessoal em todos os fluxos.
+  - **Mutações**: as 8 obrigatórias derrubaram testes. A do absenteísmo sobrevivia na calculadora
+    pura, e a lacuna foi fechada. Mais 11 mutações extras no backend e 15 no `admin/` e no
+    `frontend/`, nenhuma sobrevivente.
+  - **Manual (12.3)**, no Chrome headless: os 12 fluxos só com teclado, larguras de 320 a 1440 px,
+    zoom de 200%, movimento reduzido, contraste (menor razão 5,47:1), `Origin` em `POST` com e sem
+    corpo, "Voltar" depois de sair e anúncio do contador.
+  - **Defeitos achados e corrigidos**: foco no `<body>` depois de ações que recarregam a lista;
+    dock cobrindo o elemento focado; foco inicial num rádio não marcado; 429 sem explicação na tela
+    (com o limite de 300). Todos retestados no navegador em 2026-12-07 (comportamento na seção 9.2;
+    limite na 8.10).
+  - **Ajustes de texto** (a especificação dizia uma coisa e o código faz outra; o agente principal
+    manteve o código): reautenticação com código recém-usado (8.2, 9.2 e 12.2); "Sair" na barra de
+    topo (9.1); pendências da recepção fora da janela (12.1); espaços nas pontas do código (11.2 e
+    12.1); limite geral do painel (8.10).
+  - **Pendente para o usuário** (não dá para fazer por agente): NVDA ou outro leitor de tela real;
+    celular real (Android e iPhone), inclusive a instalação; Firefox e Safari (`Origin` em `POST` e
+    cache de página depois de sair); o anel de foco do campo E-mail ao abrir o Entrar; o link do
+    convite impresso em terminal interativo (`npm run admin:create-owner` num terminal real);
+    espaçamento de texto (1.4.12), conteúdo em foco ou hover (1.4.13) e colar nos campos de senha e
+    de código; Vendas, Auditoria e Configurações nas larguras; contraste dos chips "Recusada" e
+    "Desativada".
+  - **Pendências baixas** que ficaram: o 429 ainda sem a mensagem de espera no detalhe da consulta
+    e no diálogo de valor; o foco cai no `<body>` por cerca de 0,35 s enquanto o botão "Entrar" fica
+    desabilitado durante o envio.
 
 ### Etapa 6 — Revisões
 
@@ -1564,11 +1685,26 @@ Em cada fatia: `npm run lint`, `npm test` e `npm run build` em `admin/`.
 
 - Envio de e-mail, WhatsApp ou Web Push sobre pedidos e mudanças de estado (fase 6).
 - Ligar consulta por fora a uma conta de paciente; busca de pacientes (D5).
-- Cadastro de outros profissionais e permissões por profissional (decisão 5: só a Brunna).
+- Cadastro de outros profissionais e permissões por profissional da saúde (decisão 5: só a Brunna).
+  As permissões **por pessoa da recepção** entraram em 2026-12-07 (17.2); perfis além de
+  proprietária e recepção continuam fora.
+- Permissões: liberar para a recepção qualquer coisa da lista "nunca" (dinheiro, equipe,
+  auditoria, configurações, aprovar, cancelar, reabrir, modelos de anamnese); liberação com prazo
+  de validade.
+- Gastos fixos: periodicidade diferente de mensal (semanal, anual); corrigir ou apagar um mês
+  isolado (decisão de 2026-12-07: encerra-se e cadastra-se outro); reabrir um gasto encerrado.
+- Regiões do rosto: trocar as regiões de uma consulta já gravada; duração por região; regiões por
+  profissional; ligação entre o catálogo de regiões e a pergunta 15 da anamnese de Harmonização.
+- Anamnese: tela com todas as fichas e busca de pacientes; apagar ficha ou modelo pelo painel
+  (D25); condição sobre outra pergunta que não a anterior; assinatura digital e PDF gerado no
+  servidor; preenchimento pelo próprio paciente no site; exclusão automática por prazo (D24).
 - Expiração automática de pedidos (pendência 21) e regras automáticas para faltas (D11).
 - Exportação (CSV, PDF), gráficos, metas e comparação além do mês anterior.
 - Tempo médio de espera (o usuário desistiu em 2026-11-24).
-- Estoque completo: quantidades, validade, lote, fornecedor, custo por item, alertas.
+- Estoque: quantidade e valor unitário entraram em 2026-12-13 (seção 18). Continuam fora:
+  validade, lote, fornecedor, aviso de "Acabando" (limite por produto), quantidade em fração,
+  consumo por região do rosto (D38), reposição lançada como gasto no Financeiro (D37) e relatório
+  de consumo.
 - Comentário em texto na nota do paciente; nota para consulta feita por fora.
 - Indicadores por procedimento ou por categoria de gasto.
 - Passkeys (WebAuthn) como segundo fator alternativo.
@@ -1607,3 +1743,1181 @@ feche depois do teste.
 Testes do backend: `npm test` em `backend/`. O `backend/vitest.config.js` usa `pool: "threads"`
 (o `forks` derrubava o processo com 0xC0000409 no Windows). Base em 2026-11-24: 326/326 no backend
 e 589/589 no frontend.
+
+---
+
+## 17. Ampliação de 2026-12-07
+
+Situação: **implementada em 2026-12-08**: estoque, permissões por pessoa, gasto fixo, regiões do
+rosto e anamnese (especificada em 2026-12-07; documentação fechada em 2026-12-13). O texto abaixo
+descreve o que foi feito, com os ajustes da implementação. **Pendências**:
+
+- Dúvidas D24 a D36 (17.14), que dependem do usuário e da clínica; a D35 é condição para usar a
+  anamnese com paciente real.
+- `backend/src/modules/anamnesis/anamnesis.routes.matrix.test.js` é longo (63 testes, cerca de
+  110 s) e cai com frequência pela queda nativa do processo no Windows (`decisoes-tecnicas.md`,
+  item 25). Vale dividi-lo em arquivos menores (por exemplo modelos, fichas e leitura auditada),
+  sem mudar nenhuma expectativa.
+- Não registrados aqui como feitos: as verificações manuais de 17.11 (leitor de tela, aparelhos
+  reais, impressão no Firefox e no Safari) e o security-tester (etapa 7, só com autorização
+  escrita do usuário).
+
+Autor: `admin-panel-planner`. Base: decisões do usuário de 2026-12-07 (CLAUDE.md 3.4, 3.5 e
+9), respostas do agente principal no mesmo dia, `docs/anamnese-modelos.md` (rascunho do redator),
+`docs/design-painel-administrativo.md` 7.9.1 e 19 (telas) e o código de `backend/` em 2026-12-07.
+As seções 1 a 16 continuam valendo; aqui está só o que muda. A aparência é a da seção 19 do
+design; este documento decide dados, API, regras e segurança.
+
+### 17.1 Decisões
+
+**Do usuário (2026-12-07)**
+
+| Id | Decisão |
+| --- | --- |
+| A | Permissões por pessoa da recepção: a proprietária liga e desliga o que a recepção já pode fazer, mais a anamnese. Dinheiro, equipe, auditoria e configurações nunca são liberáveis. Vale na hora. |
+| B | Gasto fixo (cadastrado uma vez, entra sozinho todo mês até ser encerrado) e gasto variável (os lançamentos de hoje), com totais separados. |
+| C | Rosto com preço por região no agendamento do site; catálogo fixo de 11 regiões; a proprietária liga as regiões e dá preço por procedimento; o valor sugerido na conclusão passa a ser a soma das regiões. |
+| D | Anamnese no painel: modelos prontos e personalizados, ficha preenchida a partir da consulta com o paciente presente, respostas cifradas, impressão em branco e preenchida. |
+| E | Estoque revisado (design 7.9.1): "produto", "Adicionar produto", "Remover" (apaga ou guarda) com "Restaurar", produtos em falta primeiro. |
+
+**Do agente principal (2026-12-07, dentro do que o usuário decidiu)**: "usar" um modelo pronto =
+deixá-lo **em uso**; os prontos chegam **provisórios** e a proprietária marca "Revisei"; gasto
+fixo: valor novo vale do mês atual em diante, dia 31 cai no último dia dos meses curtos, nenhum mês
+isolado se corrige ou se apaga, mês de início até 12 meses atrás; a soma das regiões usa o preço
+copiado no pedido; a pergunta 15 da Harmonização e o catálogo de regiões não se ligam; nenhuma tela
+com todas as fichas nem busca nesta versão; o modelo de dados tem pergunta condicional, opção
+exclusiva e revisão; mudar permissões pede o código do autenticador.
+
+**Deste plano** (ajustáveis sem refazer o desenho; a justificativa está na subseção indicada)
+
+| Id | Escolha | Onde |
+| --- | --- | --- |
+| T1 | Permissões em **lista de permissão** por pessoa (tabela), relidas do banco a cada requisição junto com a sessão; a proprietária tem um conjunto fixo no código | 17.2 |
+| T2 | Salvar permissões pede o código do app da proprietária, uma vez por salvamento | 17.2 |
+| T3 | `offsite.withdraw` vem junto com `offsite.create`; `anamnesis.fill` exige `anamnesis.view` (regra da API, não só da tela) | 17.2 |
+| T4 | Gasto fixo **materializado**: cada mês vira um lançamento comum, criado sob demanda, sem duplicar (chave única por gasto e mês) | 17.3 |
+| T5 | "Apagar gasto fixo" inteiro (com todos os meses gerados) existe só para cadastro feito por engano | 17.3 |
+| T6 | A marca "Gasto com divulgação" vale também para o gasto fixo (entra no CAC) | 17.3 |
+| T7 | "Prefiro decidir na consulta" existe; com regiões ligadas, o paciente escolhe ao menos uma região **ou** essa opção | 17.4 |
+| T8 | Procedimento com regiões ligadas não tem preço único (a API recusa os dois juntos) | 17.4 |
+| T9 | Preço da região copiado no pedido; o paciente (depois do pedido) e a agenda do painel nunca recebem preço | 17.4 |
+| T10 | Consulta por fora pode marcar regiões (opcional), só pelo nome | 17.4 |
+| T11 | Uma ficha por modelo em cada consulta; fichas anteriores só do mesmo paciente com conta ou do mesmo telefone **e** mesmo nome | 17.5 |
+| T12 | Pergunta condicional e opção exclusiva no dado do modelo, com regras conferidas no servidor | 17.5 |
+| T13 | Ficha cifrada inteira (perguntas copiadas e respostas), AES-256-GCM, chave própria e identificador da chave no prefixo | 17.5 |
+| T14 | O título do PDF **não** leva o nome do paciente (histórico do navegador em computador compartilhado) | 17.5 |
+
+### 17.2 Permissões por pessoa (A)
+
+**Conjuntos** (`backend/src/modules/staff/staff.permissions.js`, um arquivo só, como hoje)
+
+| Conjunto | Permissões |
+| --- | --- |
+| Proprietária | Fixo no código: todas as da seção 3.3, mais `anamnesis.view`, `anamnesis.fill` e `anamnesis.templates`. Como hoje, sem `offsite.withdraw` (o registro dela já nasce confirmado). Nunca lê a tabela de liberações |
+| Recepção, sempre | `account.self`, `agenda.view` |
+| Recepção, liberáveis (8) | `requests.review`, `offsite.create` (traz `offsite.withdraw`), `outcome.mark`, `blocks.manage`, `stock.manage`, `indicators.view`, `anamnesis.view`, `anamnesis.fill` |
+| Recepção, padrão | As seis primeiras liberáveis (o que a recepção faz hoje); as duas de anamnese desligadas |
+| Nunca liberáveis | `finance.view`, `finance.manage`, `staff.manage`, `audit.view`, `settings.manage`, `offsite.review`, `offsite.outsideHours`, `outcome.reopen`, `appointments.cancel`, `anamnesis.templates` (e `offsite.withdraw` sozinha) |
+
+Funções: `effectivePermissions({ role, grants })` (pura) e `hasPermission(staff, permission)`, que lê
+`staff.permissions` (um `Set` montado por `requireStaff`). A assinatura antiga, por perfil, sai; os
+quatro pontos que a usam mudam junto: `staff.middleware.js`, `staff.controller.js` (`/auth/me`),
+`agenda/agenda.actions.js` e `staff.photo.service.js`. Continuam por **perfil** (não por permissão):
+a consulta por fora da recepção nascer pendente, a janela de 60/180 dias e o limitador
+`offsiteCreate`.
+
+**Regras**
+
+- **Lista de permissão**: o que não está na tabela está negado. Linha com permissão fora das
+  liberáveis (inserida à mão no banco, por exemplo `finance.view`) é **ignorada**, e
+  `anamnesis.fill` sem `anamnesis.view` também é descartada na leitura (`effectivePermissions`),
+  mesmo que a linha exista. A conta da proprietária ignora a tabela.
+- **Vale na hora**: `requireStaff` já relê a pessoa a cada requisição (seção 2.4); a mesma consulta
+  (`findStaffSession`) passa a trazer as liberações. Nada fica na sessão nem vem do cliente. Uma
+  requisição que já passou pela checagem termina (janela de milissegundos, aceita). Mudar
+  permissões não encerra sessões: não é preciso.
+- `GET /auth/me` devolve a lista **efetiva**. O painel a usa só para esconder telas e botões e a
+  relê (a) ao receber 403 `FORBIDDEN` em qualquer chamada e (b) quando a aba volta a ficar visível
+  (`visibilitychange`), para o menu acompanhar a mudança sem novo login (design 19.2).
+- **Convite**: a conta nova recebe as seis liberações padrão na mesma transação. **Migration**: as
+  contas de recepção que já existem recebem as mesmas seis (nada muda para ninguém).
+- **Desativar e redefinir acesso removem `anamnesis.view` e `anamnesis.fill`** na mesma transação,
+  com `staff.permissions_changed` (só `revoked`); as outras liberações ficam. Quem volta (reativada
+  ou com acesso novo) volta sem anamnese até a proprietária ligar de novo: acesso a dado de saúde
+  não sobrevive à troca de credenciais.
+- **Alvo**: só conta `RECEPTION` de outra pessoa (a própria ou a da proprietária: 403, como em
+  `reset-access`). Conta desativada pode ser alterada.
+- **Gravação**: transação com a linha da pessoa travada (`FOR UPDATE`); apaga as revogadas, insere
+  as novas e grava `staff.permissions_changed` com as duas listas. Dois salvamentos ao mesmo tempo
+  viram um depois do outro, cada um com a própria diferença. Sem diferença: 200 sem auditoria (a
+  tela diz "Nada foi alterado.").
+
+**Reautenticação: sim** (`reauthCode`, TOTP atual, nunca código de recuperação), como convidar,
+redefinir e desativar. Liberar é criar acesso **duradouro**, inclusive a dado de saúde: sem o
+código, quem roubasse a sessão da proprietária (até 4 h) poderia dar acesso permanente à anamnese a
+uma conta que controla. Custo: um código por salvamento (a folha junta as oito chaves). Igual às
+outras ações de Equipe, quem entrou com código de recuperação não altera permissões.
+
+**Efeito no painel** (a API decide; a tela só acompanha): sem `requests.review`, Pedidos continua
+(é agenda), sem "Confirmar" e "Recusar"; sem `offsite.create`, some "Nova consulta" e o "Retirar"
+dos próprios registros; sem `outcome.mark`, somem "Compareceu" e "Faltou"; sem `blocks.manage`,
+some "Bloqueios" (as faixas continuam na agenda); sem `stock.manage`, some "Estoque"; sem
+`indicators.view`, some "Indicadores"; sem `anamnesis.view`, a folha da consulta não mostra o bloco
+Anamnese (nem se existe ficha); sem `anamnesis.fill`, somem "Preencher" e "Editar".
+
+### 17.3 Gastos fixos e variáveis (B)
+
+**Por que materializar** (e não calcular na consulta). Calcular o fixo de cada mês na hora exigiria
+guardar o histórico de valores ("meses passados guardam o valor antigo") e somar lançamentos
+"virtuais" em todas as contas que já existem: dashboard, diário, seis meses, gastos por categoria,
+indicadores, CAC, lista paginada por cursor e sugestões de categoria. Materializado, cada mês vira
+um lançamento comum em `finance_entries`: essas contas já o incluem, e o valor antigo fica no
+lançamento do mês antigo. A rotina de hora em hora do `server.js` não é usada: não roda nos testes,
+e a virada do mês esperaria até uma hora.
+
+**Gasto fixo** (`fixed_expenses`): categoria (1 a 40, obrigatória, com as sugestões dos
+lançamentos), descrição opcional (até 140; mesmo aviso sobre dado de saúde e de paciente), valor (1
+a R$ 1 milhão, em centavos), dia do mês (1 a 31), mês de início, mês de fim opcional (o último mês
+que conta) e "Gasto com divulgação".
+
+**Geração dos meses** (`ensureFixedExpenses(now)`, no módulo `finance`)
+
+1. "Mês atual" = mês de `clinicDateOf(now)`, no fuso `America/Fortaleza`. Mês futuro nunca é
+   gerado: o mês entra quando chega.
+2. Para cada gasto fixo, os meses de `startMonth` até o menor entre `endMonth` e o mês atual. Os
+   meses que já têm lançamento (uma consulta só, pelos pares gasto–mês) são pulados.
+3. Mês faltando: numa transação curta, trava o gasto fixo (`FOR UPDATE`), confere de novo e insere
+   o lançamento com os valores **atuais** do gasto: `kind = EXPENSE`, `occurredOn` = o dia do mês
+   limitado ao último dia (31 em fevereiro → 28 ou 29; 31 em abril → 30), `fixedExpenseId`,
+   `fixedMonth` (dia 1), categoria, descrição, valor, divulgação e `createdByStaffId` de quem
+   cadastrou o gasto fixo. Com vários gastos fixos a gerar, as travas vão **em ordem crescente de
+   id** (duas abas nunca se travam em ordem inversa).
+4. Sem duplicar: a chave única `(fixed_expense_id, fixed_month)` decide. Duas abas ao mesmo tempo:
+   uma insere; a outra recebe a violação de chave única (`P2002`), **capturada fora do
+   `$transaction`** (dentro, ela já invalidou a transação) e tratada como "já existe". **Não** usar
+   `createMany({ skipDuplicates })`: no MySQL vira `INSERT IGNORE`, que engole outros erros.
+   Conflito de transação ou impasse (`P2034`): repete **uma** vez; falhando de novo, 503
+   `SERVICE_BUSY` com `Retry-After` (o tratamento que já existe em `errorHandler.js`; a tela
+   mostra o erro com "Tentar novamente").
+5. Quem chama: as rotas da proprietária que leem dinheiro por mês (`GET /finance/dashboard`,
+   `/finance/entries`, `/finance/indicators`, `/finance/categories` e `/finance/fixed-expenses`),
+   antes de ler; e a criação e a edição de um gasto fixo, na própria transação. `GET /indicators`
+   (sem dinheiro) não chama.
+
+**Exceção à condição "nenhum `GET` altera estado"** (seção 2.3), aprovada pela revisão de
+segurança com uma condição: essas leituras podem inserir os meses devidos, por isso **todo `GET`
+de `/api/admin/finance/*` recusa `Sec-Fetch-Site` diferente de `same-origin`** (403
+`FORBIDDEN_ORIGIN`), como os da anamnese. O resultado é determinístico (o mesmo estado, quem quer
+que chame e quando), as rotas são só da proprietária e uma requisição forjada não escolhe nada. A
+geração não entra na auditoria (é efeito do cadastro, que é auditado).
+
+**Entradas e limites**: Zod `.strict()` em tudo; dia do mês inteiro de 1 a 31; valor inteiro de 1 a
+100.000.000 centavos; no máximo **50 gastos fixos vigentes** (sem fim ou com fim a partir do mês
+atual): o 51º dá 409 `FIXED_EXPENSE_LIMIT`. Os esquemas de `POST` e `PATCH /finance/entries`
+continuam `.strict()` e recusam `fixedExpenseId` e `fixedMonth` (422): um lançamento manual nunca se
+passa por gerado.
+
+**No mês atual, o fixo entra no total desde o dia 1**, mesmo antes do dia de vencimento: é a regra
+que já vale para lançamento com data futura no mês atual (seção 8.5: entra em `totals`, nas listas
+e em `months`; em `daily`, só a partir do dia).
+
+**Edição e fim**
+
+| Ação | Regra |
+| --- | --- |
+| Cadastrar | `startMonth` de 12 meses atrás até 12 meses à frente; padrão, o mês atual. Retroativo gera os meses passados na hora (a Brunna está começando a usar o sistema e pode querer o histórico do ano). `endMonth`, se vier, ≥ `startMonth` |
+| Editar (categoria, descrição, valor, dia, divulgação) | Vale **do mês atual em diante**: atualiza o gasto e o lançamento do mês atual (gerado na hora, se faltar). Os meses anteriores não mudam. `startMonth` não se edita (422) |
+| Encerrar | O botão "Encerrar" grava `endMonth` = mês atual ("entra pela última vez em {mês}", design 19.3). Pelo "Editar", o mês de fim pode ir de `max(startMonth, mês anterior)` em diante, ou voltar a vazio enquanto o gasto não terminou; fim = mês anterior apaga, na mesma transação, o lançamento do mês atual. Meses passados nunca são apagados por encerrar |
+| Gasto encerrado | `endMonth` antes do mês atual: só leitura (409 `FIXED_EXPENSE_ENDED`). Para voltar a lançar, cadastra-se outro |
+| Mês isolado | Lançamento gerado **não se corrige nem se apaga** (`PATCH` e `DELETE`: 409 `FIXED_EXPENSE_ENTRY`); na lista ele leva a "Editar gasto fixo" (design 19.3). A geração nunca sobrescreve um mês que já existe |
+| Apagar gasto fixo (T5) | Para cadastro por engano: apaga o gasto e **todos** os lançamentos gerados por ele, inclusive de meses passados, numa transação, com auditoria. Sem isso, um valor errado num cadastro retroativo ficaria em até 12 meses sem conserto pelo painel (o valor novo só vale do mês atual em diante). **Acréscimo ao design**: um link "Cadastrou por engano? Apagar este gasto fixo" na folha de edição, com diálogo `hard` que diz quantos meses saem e lembra que "Encerrar" é o caminho para só parar |
+
+**Totais.** `expenseCents` continua sendo **todos** os gastos; entram ao lado `fixedExpenseCents`
+(gerados) e `variableExpenseCents` (os demais), com soma igual a `expenseCents`, em
+`GET /finance/dashboard` (`totals` e cada grupo de `expenseByCategory`, para as colunas "Fixo" e
+"Variável" da tabela do gráfico 4) e em `GET /finance/indicators` (`F`). Lucro, ROI (D18) e CAC
+continuam usando `expenseCents` e `marketingCents`, que já incluem o fixo. **Divulgação no fixo:
+sim** (T6): a mensalidade de uma agência ou um anúncio que se repete é divulgação; a caixa vem
+desmarcada e o lançamento gerado herda a marca.
+
+### 17.4 Rosto com preço por região (C)
+
+**Catálogo fixo** (`backend/src/modules/faceRegions/faceRegions.catalog.js`, na ordem abaixo). As
+chaves nunca são renomeadas nem removidas, porque ficam gravadas nas consultas. Os nomes saem da API
+(`label`); o desenho do site conhece só as chaves.
+
+| Chave | Nome |
+| --- | --- |
+| `testa` | Testa |
+| `glabela` | Entre as sobrancelhas |
+| `pes-de-galinha` | Pés de galinha (os dois lados juntos, um preço só) |
+| `olheiras` | Olheiras |
+| `nariz` | Nariz |
+| `macas-do-rosto` | Maçãs do rosto |
+| `bigode-chines` | Bigode chinês |
+| `boca` | Boca e lábios |
+| `queixo` | Queixo |
+| `mandibula` | Mandíbula |
+| `pescoco` | Pescoço |
+
+O `label` de `pes-de-galinha` é "Pés de galinha"; a observação "os dois lados juntos" fica no texto
+do site e do painel (conteúdo), não no nome.
+
+**Regras**
+
+- **Configuração** (proprietária, `settings.manage`, na folha "Editar procedimento", design 19.4):
+  nenhuma região vem ligada; o sistema não sugere região por procedimento (não decide indicação
+  clínica) nem inventa preço. Preço opcional por região (R$ 0,01 a R$ 1 milhão; vazio = "a
+  confirmar com a clínica"). Procedimento sem região ligada não mostra o rosto.
+- **Sem preço duplo (T8)**: procedimento com região ligada tem `priceCents` nulo. A folha manda,
+  num `PATCH` só, as regiões e `priceCents: null`; a API recusa (422) um procedimento que ficaria
+  com as duas coisas. A duração continua a do procedimento.
+- O preço da região é **público** (aparece no site), como o `priceCents` (decisão de 2026-11-19).
+- **Pedido do site** (`POST /api/appointments`): com regiões ligadas, o pedido traz **uma ou mais
+  regiões ou** `faceRegionsDeferred: true` ("Prefiro decidir na consulta"), nunca os dois (422) e
+  nunca nenhum. Sem repetição e só chaves ligadas para aquele procedimento **naquele momento**,
+  conferidas dentro da transação de reserva (depois das travas). Região desligada, procedimento que
+  passou a ter regiões ou deixou de ter, ou nenhuma escolha com regiões ligadas: 409
+  `FACE_REGIONS_CHANGED`, e o site recarrega os procedimentos.
+- **Total conferido pelo servidor**: com regiões escolhidas, o pedido leva `displayedTotalCents`,
+  o total que a tela mostrou (inteiro ≥ 0, ou `null` quando nenhuma região escolhida tinha preço).
+  O servidor recalcula com os preços daquele momento; diferente, 409 `FACE_REGIONS_CHANGED` (o
+  paciente nunca fica com um pedido feito sobre um preço que não viu). O campo só serve para essa
+  conferência: não é gravado, e o preço copiado vem sempre do banco. Qualquer outro campo de preço
+  no pedido dá 422.
+- **Cópia do preço (T9)**: cada região escolhida é gravada com o preço daquele momento
+  (`appointment_face_regions.price_cents`, nulo se estava a confirmar). Mudar o preço ou desligar a
+  região depois não muda pedido feito.
+- **O paciente não recebe preço depois do pedido.** O preço aparece só na escolha (é o preço
+  público). No resultado do pedido, em Minha agenda e no Histórico, só os nomes ou "Regiões: a
+  definir na consulta" (texto implementado em `frontend/src/content/scheduling.js`; a opção da
+  escolha continua "Prefiro decidir na consulta"). A regra da seção 10 continua: o agendamento do paciente não tem valor nem
+  situação de pagamento. Nenhum texto fala em "pago", "pagar" ou "cobrança"; o site pode dizer que
+  o pagamento é tratado com a clínica (CLAUDE.md 3.6).
+- **Painel**: a agenda, o detalhe e a lista de serviços mostram só os nomes (`faceRegions: [{ key,
+  label }]`, `faceRegionsDeferred`), para os dois perfis. O `select` da agenda e do paciente nunca
+  lê `appointment_face_regions.price_cents`: o invariante de dinheiro da seção 8 não muda.
+- **Consulta por fora**: pode marcar regiões (opcional; vazio é vazio, sem "decidir na consulta"),
+  pelos dois perfis, só pelo nome; mesma conferência e mesma cópia. **Acréscimo ao design**: "Nova
+  consulta" ganha "Regiões (opcional)" depois do procedimento (a seção 19.4 não cobre essa tela).
+- **Valor sugerido** (`GET /finance/appointments/:id/income`, só a proprietária): soma dos preços
+  **copiados** das regiões que tinham preço, se ao menos uma tinha; senão, o `priceCents` atual do
+  procedimento, como hoje (com regiões ligadas, ele é nulo); senão `null`. Soma acima de R$ 1
+  milhão (100.000.000 centavos, o teto do valor recebido) vira `null`: o campo vem vazio, nunca
+  com um valor que a API recusaria. A resposta traz cada região com o preço copiado e quantas
+  ficaram sem preço (o bloco "Regiões escolhidas" e a "Soma" do diálogo, design 19.4).
+- Trocar as regiões de uma consulta já gravada fica fora (seção 15).
+
+### 17.5 Anamnese (D)
+
+Dado de saúde (dado pessoal sensível, LGPD art. 5º, II, e art. 11). Exceção decidida pelo usuário
+(CLAUDE.md 9): coletado só no painel e só para o atendimento.
+
+**Modelos**
+
+| Regra | Valor |
+| --- | --- |
+| Prontos | "Odontologia" (`odontologia`, 20 perguntas) e "Harmonização facial" (`harmonizacao-facial`, 18), do JSON de `docs/anamnese-modelos.md`, mais as marcas desta seção (condição e opções exclusivas). Gravados pelo `prisma/seed.js` (idempotente pela `builtin_key`). Chegam **em uso** e **provisórios**. Não se editam nem se apagam; só se ocultam e se mostram. Para mudar, a proprietária duplica |
+| Provisório e revisão | Pronto sem `reviewed_at` = provisório: pode ser usado, com o selo "Provisório" **só no painel** (nunca no papel). A proprietária marca "Revisei" (`POST /templates/:id/review`), que grava quem e quando. Se o seed mudar o texto de um pronto, a versão sobe e a revisão volta a nula (texto novo, revisão nova). Personalizado nunca é provisório |
+| Personalizados | A proprietária cria do zero ou duplica (o painel carrega o modelo e envia um novo com o título "Cópia de …", design 19.5), escreve, ordena, edita, desativa e ativa. Sem exclusão (as fichas apontam para o modelo) |
+| Em uso | Flag `active`: em uso aparece na escolha da ficha; oculto (pronto) ou desativado (personalizado) não aparece para preencher nem para imprimir em branco, e quem não tem `anamnesis.templates` recebe 404. Fichas já feitas não mudam |
+| Versão | Cada edição soma 1. Quem preenche envia a versão que viu; diferente da atual: 409 `ANAMNESIS_TEMPLATE_CHANGED` |
+| Permissões | Criar, editar, ocultar, revisar: `anamnesis.templates` (só a proprietária). Ler os em uso (para preencher e imprimir em branco): `anamnesis.view` |
+
+**Perguntas** (tipos do redator; nomes na tela no design 19.5)
+
+| Tipo | Resposta guardada (por posição, na ordem das perguntas) |
+| --- | --- |
+| `SIM_NAO` | `{ "value": true \| false }` |
+| `SIM_NAO_DETALHE` | `{ "value": true \| false, "detail": texto \| null }`: detalhe (até 200) só com "Sim" e opcional; o rótulo vem de `detailLabel` |
+| `TEXTO_CURTO` | texto de uma linha, 1 a 200 |
+| `TEXTO_LONGO` | texto de 1 a 1.000, com quebras de linha (`\r\n` vira `\n`) |
+| `ESCOLHA_UNICA` | índice da opção |
+| `MULTIPLA_ESCOLHA` | lista de índices, sem repetição |
+
+Sem resposta = `null`. Textos sem caractere de controle (fora a quebra no texto longo), pontas
+aparadas, vazio vira `null`. Obrigatória (e visível) sem resposta, ou lista vazia: 422 com as
+**posições** das perguntas em `details`, nunca o texto digitado.
+
+**Formato da pergunta no modelo** (entrada e saída):
+
+```text
+{ label, type, detailLabel: texto | null, required,
+  options: [{ label, exclusive }],                     // só nas de escolha; [] nas outras
+  showWhen: null | { optionIndex } | { answer: true } } // condição sobre a pergunta ANTERIOR
+```
+
+- **Pergunta condicional (T12)**: `showWhen` só da segunda pergunta em diante e só sobre a pergunta
+  **imediatamente anterior** (design 19.5): `{ optionIndex }` quando a anterior é de escolha (a
+  opção existe), `{ answer: true }` quando é `SIM_NAO` ou `SIM_NAO_DETALHE` ("só se a anterior for
+  Sim"). Na ficha, a pergunta escondida nunca é obrigatória e precisa vir com resposta `null` (422
+  se vier preenchida); a tela não a envia (design 19.6). Na impressão em branco ela sai sempre; na
+  preenchida, só se a condição foi cumprida.
+- **Opção exclusiva (T12)**: `exclusive` só em `MULTIPLA_ESCOLHA`. Na ficha, uma opção exclusiva
+  marcada tem de ser a única (422 se vier com outras); a tela desmarca as outras (design 19.6).
+- **Prontos, marcas acrescentadas** (lógica de formulário que já está escrita no texto do redator,
+  não regra clínica): pergunta 3 dos dois modelos com `showWhen: { optionIndex: <"Outra"> }` da
+  pergunta 2; "Nenhuma" (pergunta 2 dos dois), "Não se aplica" (pergunta 8 dos dois) e "Ainda não
+  sei" (pergunta 15 da Harmonização) exclusivas. O backend B as grava em
+  `anamnesis.builtin.js` a partir do JSON; se o redator passar a incluí-las no JSON do documento,
+  o arquivo do backend acompanha.
+- **Limites** (os do design 19.5): título 1 a 80; 1 a 40 perguntas; enunciado 1 a 200;
+  `detailLabel` 1 a 60, obrigatório só em `SIM_NAO_DETALHE` e nulo nos outros; nas de escolha, 2 a
+  15 opções de 1 a 80, sem repetir (sem diferenciar maiúsculas e acentos); uma pergunta pode ter
+  mais de uma opção exclusiva; o modelo inteiro em JSON até 60.000 bytes (cabe em `TEXT`). Os prontos cabem com folga (maior enunciado com 98 caracteres, maior
+  opção com 52).
+
+**Fichas**
+
+| Regra | Valor |
+| --- | --- |
+| Onde nasce | Bloco Anamnese da folha da consulta (Agenda e Pedidos), com o paciente presente; página própria de preencher (design 19.6). Vale para consulta do site e por fora. Não há tela com todas as fichas nem busca |
+| Estado da consulta | O bloco aparece em consulta confirmada, realizada ou com falta (design 19.6). **Criar**: só `CONFIRMED` ou `COMPLETED` (falta = o paciente não veio; outro estado: 409 `ANAMNESIS_NOT_ALLOWED`); o botão "Preencher anamnese" só aparece nesses dois estados, e com falta o bloco mostra só as fichas. **Editar**: em qualquer estado |
+| Quantas | Uma por modelo em cada consulta (chave única consulta–modelo). Duas pessoas criando a mesma ao mesmo tempo: uma 201, a outra 409 `ANAMNESIS_EXISTS`, e o painel abre a que existe |
+| Cópia | A ficha guarda título, versão e **cópia das perguntas** (com condição e exclusivas) junto com as respostas. Editar ou ocultar o modelo depois não muda ficha feita; editar a ficha usa as perguntas copiadas |
+| Edição | `anamnesis.fill`. Grava quem e quando (`edited_by_staff_id`, `edited_at`) e soma 1 à versão da ficha; versão diferente da enviada: 409 `ANAMNESIS_CHANGED` |
+| Exclusão | Não existe pelo painel. Por decisão jurídica (D25), só pelo script `npm run admin:anamnesis-delete -- --record <id>` no servidor: mostra a data da consulta e o título, pede confirmação, apaga a ficha e grava `anamnesis.record_deleted` (só ids; autor nulo = script) |
+| Janela da recepção | A da agenda (D23): ficha de consulta fora de 60 dias atrás a 180 à frente dá 403 para a recepção, inclusive na lista de anteriores |
+| Sessão durante o preenchimento | 20 perguntas podem passar dos 30 min sem chamada à API, e a sessão cairia com as respostas (que só ficam na memória). Enquanto a pessoa digita, a página chama `GET /auth/me` no máximo a cada 5 min, o que renova a sessão; sem digitação, nada é chamado e o corte por inatividade vale. Digitar é presença, que é o que o corte protege. O limite de 4 h e o "Sair" continuam apagando o que não foi salvo |
+
+**Fichas anteriores do mesmo paciente (T11)**, listadas junto com as da consulta no bloco
+Anamnese (design 19.6). A regra da seção 6.5 (só o telefone) serve a contagens, em que juntar duas
+pessoas por engano custa pouco. Para dado de saúde, juntar pessoas erradas (família que divide o
+número) poria a ficha de uma pessoa no atendimento de outra. Entram fichas de outras consultas com
+**o mesmo paciente com conta** (`patient_id`) **ou** o mesmo telefone E.164 **e** o mesmo nome
+normalizado (sem acento, sem diferença de maiúsculas, espaços únicos). Um nome digitado diferente
+só esconde histórico, que é o erro seguro. Consultas anonimizadas nunca entram. Até 20, da mais
+nova para a mais antiga, com data, procedimento, título e **o nome do paciente registrado naquela
+consulta** (para quem atende conferir que é a mesma pessoa); abrir é leitura auditada.
+
+**Segurança**
+
+- **Cifra (T13)**: o conteúdo inteiro (título, versão, perguntas copiadas e respostas) é um JSON
+  cifrado com AES-256-GCM pelas funções de `backend/src/utils/secretBox.js` (as do TOTP, sem
+  mudança). Gravado como `<kid>.v1.<iv>.<cifra>.<tag>` (`kid` = identificador da chave, como `k1`;
+  o resto é o formato do `secretBox`). AAD = `anamnesis-record:<id da ficha>:<id da
+  consulta>:<id do modelo>:<versão da ficha>`: copiado para outra ficha, consulta ou modelo, ou
+  devolvido a uma versão anterior, não decifra. Cada edição recifra com a versão nova. O id da
+  ficha é gerado no backend antes de cifrar.
+- **Chaveiro** (`backend/src/config/env.js` e o módulo de cifra da anamnese): `ANAMNESIS_KEY`
+  (base64url de exatamente 32 bytes) e `ANAMNESIS_KEY_ID` (casa com `^k\d{1,3}$`), obrigatórias
+  em todos os ambientes; `ANAMNESIS_PREVIOUS_KEYS` opcional (`k1:<chave>,k2:<chave>`), só para
+  ler. Tudo vira um `Map` `kid → chave`; o `kid` gravado escolhe a chave, e `kid` fora do mapa é
+  erro. A API não inicia se uma chave não tiver 32 bytes, se um `kid` não casar com o padrão ou
+  repetir, ou se uma chave for igual à `ADMIN_TOTP_KEY`, à `AUTH_HMAC_KEY` ou a outra do chaveiro.
+  **Em produção**, também não inicia com a chave do `.env.example`, a de `backend/test/setup.js`
+  ou uma chave de baixa entropia (menos de 16 valores de byte distintos entre os 32). Os testes
+  usam a chave fixa de `backend/test/setup.js`.
+- **Verificação na subida**: ao iniciar, a API decifra **uma ficha de amostra por `kid`** presente
+  no banco. Se alguma falhar (chave errada ou ausente do ambiente), as rotas da anamnese respondem
+  **503 `ANAMNESIS_UNAVAILABLE`** até a correção, e o resto do painel funciona. O log diz só o `kid`
+  e o nome do erro.
+- **Troca de chave**: novo `kid` e nova chave; a antiga vai para `ANAMNESIS_PREVIOUS_KEYS`; tudo o
+  que se grava ou edita usa a nova. `npm run admin:anamnesis-rekey -- --check` só confere (quantas
+  fichas há por `kid` e se cada uma decifra; não grava). Sem `--check`, recifra as fichas de outro
+  `kid` (atualização condicional pela versão; não muda versão nem `edited_at`; imprime só
+  contagens; uma linha de auditoria com o total). A chave antiga **só sai do ambiente quando não
+  houver mais cópia de segurança do banco cifrada com ela**: o prazo de guarda das chaves antigas
+  segue o dos backups, que é pendência da clínica (D31). As cópias das chaves ficam **separadas**
+  das cópias do banco.
+- **Leitura: ler, auditar, confirmar, decifrar.** `GET /records/:id` lê a linha cifrada e grava
+  `anamnesis.record_viewed` na mesma transação, confirma a transação e só então decifra. Se a
+  auditoria falhar, nada é decifrado nem sai (500). Se a decifração falhar depois, a tentativa já
+  está registrada (500, sem conteúdo).
+- **Edição com versão atômica**: um só `UPDATE ... WHERE id = ? AND version = ?` grava o conteúdo
+  novo, `version + 1`, `edited_by_staff_id` e `edited_at`; nenhuma linha mudou → 409
+  `ANAMNESIS_CHANGED`. A auditoria vai na mesma transação.
+- **Consulta anonimizada** (`anonymized_at` preenchido): criar ou editar ficha → 409
+  `ANAMNESIS_NOT_ALLOWED`.
+- **Texto normalizado**: em título, enunciado, rótulos, opções e respostas, o backend normaliza para
+  NFC e **remove** os caracteres de controle de direção (U+202A a U+202E, U+2066 a U+2069) e os de
+  largura zero (U+200B a U+200D, U+2060, U+FEFF) antes de conferir os limites e de cifrar. O texto
+  mostrado e impresso nunca muda de direção nem esconde caracteres.
+- **Em claro** ficam ids, datas, quem criou e editou, versão e o **título do modelo** (para listar
+  sem decifrar). O editor avisa: "O título aparece nas listas e fica ligado a cada ficha. Use nome
+  genérico, sem doença nem condição, e sem dados de pacientes."
+- **Auditoria**: criar, editar e **cada leitura** do conteúdo (inclusive a da impressão) gravam uma
+  linha na mesma transação. Só ids e números nos detalhes (17.9). Listas (metadados) não são
+  auditadas.
+- **`GET` com efeito**: como a leitura grava auditoria, todo `GET` de `/api/admin/anamnesis/*`
+  recusa `Sec-Fetch-Site` diferente de `same-origin` (403 `FORBIDDEN_ORIGIN`): uma página do site
+  (mesmo site, outro subdomínio) não dispara leituras em nome da equipe. Navegador sem o cabeçalho:
+  o `SameSite=Strict` ainda barra outros sites e a resposta nunca é legível por outra origem (sem
+  CORS). Risco residual aceito: uma linha falsa de "viu a ficha".
+- **Montagem e corpo maior (só aqui, só depois da sessão)**: o roteador da anamnese é montado no
+  `app.js` **antes** da cadeia geral `/api/admin`, com cadeia própria: `/api/admin/anamnesis` →
+  `adminApi` → `verifyAdminOrigin` → `requireJson` → `cookieParser` → roteador (`requireStaff` →
+  `requirePermission` → limitador (`anamnesisRead` nas leituras de ficha, `adminWrite` nas
+  escritas) → `express.json({ limit: "128kb" })` → rota) → 404 próprio. O `express.json` de 10 kB
+  da cadeia geral nunca roda nesse prefixo; sem sessão, permissão ou cota, o corpo nem é lido. Um
+  modelo cheio passa de 10 kB; o resto do painel continua com 10 kB.
+- **Limite de leitura**: `anamnesisRead`, 60 leituras de ficha por hora **por pessoa** (chave = id
+  da pessoa da equipe), contra cópia em massa por uma conta comprometida; 429 com `Retry-After`.
+- **Sem conteúdo em log**: nenhum log com corpo, resposta, enunciado, detalhe ou título; erro de
+  cifra registra só o nome do erro; o 422 aponta posições, nunca repete texto.
+- **Na tela do painel**: campos do formulário da ficha e do editor de modelo com
+  `autocomplete="off"` e `spellcheck="false"` (o corretor do navegador não guarda nem envia texto de
+  saúde); nada renderizado com `dangerouslySetInnerHTML`, inclusive na impressão; a ficha aberta
+  (ver, editar, imprimir) e o formulário de preencher são **desmontados depois de 10 min sem
+  interação** (teclado, ponteiro ou toque), com aviso aos 8 min ("A ficha será fechada em 2 minutos
+  sem uso." e "Continuar"). No preenchimento, o que não foi salvo se perde, como no 401. Reabrir é
+  uma leitura nova, auditada.
+- **Cache e navegador**: `Cache-Control: no-store` (global, seção 2.7). O painel **não tem service
+  worker**; se um dia tiver, `/api/admin/anamnesis/*` e as rotas de impressão ficam fora de
+  qualquer cache. Nada em `localStorage`, `sessionStorage` ou IndexedDB; as respostas ficam na
+  memória da página e saem ao sair, no 401 e no `pageshow` (seção 2.7).
+- **Título do PDF sem o nome do paciente (T14), critério bloqueante**: o navegador guarda o título
+  no histórico, e o computador da recepção pode ser compartilhado; o histórico passaria a dizer
+  quem fez anamnese, mesmo depois da saída. O `<title>` das rotas de impressão é "Anamnese ·
+  <modelo> · <data>" (em branco: "Anamnese em branco · <modelo>") e **nunca** contém o nome do
+  paciente; um teste confere, e a entrega não é aceita sem ele. O nome continua no cabeçalho do
+  papel; quem salva o PDF renomeia o arquivo, se quiser. O design (19.7 e 19.9) foi alinhado.
+- **Papel e PDF** saem do sistema; a guarda deles é da clínica (D33). Perto do botão "Imprimir",
+  o aviso: "A folha e o PDF têm dados de saúde. Guarde em local protegido e descarte quando não
+  precisar mais." (o content-writer pode revisar o texto).
+
+**LGPD.** Base legal e prazo de guarda da ficha ficam **pendentes de orientação da clínica**
+(D24); até lá, nada se apaga automaticamente. **Pedido de eliminação**: a anonimização prevista
+(seção 7.1: apagar nome e telefone da consulta e gravar `anonymized_at`) **não** anonimiza a ficha,
+porque as respostas são texto livre e podem identificar a pessoa. Proposta: a ficha não sai por
+pedido automático; a clínica decide caso a caso com orientação jurídica (a LGPD, art. 16, admite
+guardar para cumprir obrigação legal ou regulatória; o prazo do prontuário depende dessa
+orientação); se decidir apagar, a linha da ficha é apagada inteira e a auditoria fica só com ids
+(D25). A Política de Privacidade (fase 6) passa a citar a anamnese, quem acessa, a cifra e o
+registro de leituras. O aviso do formulário é o do redator: "Estas respostas são informações de
+saúde. Ficam guardadas com acesso restrito e são usadas só para o atendimento."
+
+**Impressão** (design 19.7: rota própria sem a casca, pré-visualização igual ao papel, botão
+"Imprimir" com `window.print()`, A4, cabeçalho e rodapé repetidos, sem biblioteca de PDF). Regras
+que são deste plano: em branco com `anamnesis.view` (quem preenche também vê; o papel em branco não
+tem dado pessoal, salvo o nome quando sai da consulta); preenchida com `anamnesis.view`, e cada
+impressão é uma leitura auditada; cabeçalho só com emblema
+(`admin/src/assets/brand/emblem.webp`), "Brilhant Clinic", título, paciente e data; registro
+profissional, endereço e termo de ciência só com a D26; o selo "Provisório" nunca sai no papel.
+A regra de página é **nomeada** (`@page anamnese`, em
+`admin/src/components/AnamnesisPaper/print.css`), e só a folha da anamnese a usa: um `@page` sem
+nome valeria para qualquer impressão do painel depois que esse CSS fosse carregado.
+
+### 17.6 Estoque (E)
+
+**Feito (backend, 2026-12-07)**: `DELETE /api/admin/stock/items/:id` (apaga o produto sem
+registros, `outcome: "DELETED"`; guarda o que tem registro, `outcome: "ARCHIVED"`, com "Restaurar"
+pelo `PATCH { active: true }`), auditoria `stock.item_removed` e mensagens com "produto"; seções
+6.4, 8.6, 6.2 (giro), 9.2, 12.1 e 12.2 atualizadas.
+
+**Falta (painel)**: as telas de 7.9.1 do design e a ordem **em falta primeiro**, depois os demais,
+cada grupo por nome (`Intl.Collator('pt-BR')`), feita no painel (`admin/src/utils/stock.js`); a
+API continua devolvendo por nome. Sem quantidade, validade ou valor (D19).
+
+### 17.7 Modelo de dados (uma migration)
+
+Tudo aditivo, numa migration só (`<data>_ampliacao_painel_2026_12_07`). Antes de aplicar, conferir
+com `prisma migrate diff` que o SQL tem só `CREATE TABLE`, `ADD COLUMN` nula ou com padrão,
+índices, chaves estrangeiras e o `INSERT` de preenchimento abaixo. Nenhum dado existente é apagado
+ou alterado.
+
+```prisma
+// A. Liberações de cada pessoa da recepção (lista de permissão: o que não está aqui está negado).
+// `permission` é texto de uma lista fechada no código (como audit_logs.action), não ENUM.
+model StaffPermissionGrant {
+  staffUserId String   @map("staff_user_id") @db.Char(36)
+  permission  String   @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  @@id([staffUserId, permission])
+  @@map("staff_permission_grants")
+}
+
+// B. Gasto fixo. Meses como DATE no dia 1 (data local, sem fuso, como finance_entries.occurred_on).
+model FixedExpense {
+  id               String    @id @default(uuid()) @db.Char(36)
+  category         String    @db.VarChar(40)
+  description      String?   @db.VarChar(140)
+  amountCents      Int       @map("amount_cents")
+  dayOfMonth       Int       @map("day_of_month") @db.UnsignedTinyInt // 1 a 31, conferido no service
+  startMonth       DateTime  @map("start_month") @db.Date
+  endMonth         DateTime? @map("end_month") @db.Date // último mês que conta
+  marketing        Boolean   @default(false)
+  createdByStaffId String    @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdByStaff StaffUser      @relation(fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  entries        FinanceEntry[]
+
+  @@map("fixed_expenses")
+}
+
+// FinanceEntry ganha (nulos nos lançamentos manuais e nos ganhos):
+//   fixedExpenseId String?       @map("fixed_expense_id") @db.Char(36)
+//   fixedMonth     DateTime?     @map("fixed_month") @db.Date
+//   fixedExpense   FixedExpense? @relation(fields: [fixedExpenseId], references: [id], onDelete: Restrict)
+//   @@unique([fixedExpenseId, fixedMonth])  // um lançamento por gasto e mês; os nulos não colidem
+
+// C. Regiões ligadas por procedimento (a linha existe = região ligada).
+model ServiceFaceRegion {
+  serviceId  String   @map("service_id") @db.Char(36)
+  regionKey  String   @map("region_key") @db.VarChar(32) // catálogo no código
+  priceCents Int?     @map("price_cents") // nulo = "a confirmar com a clínica"
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, regionKey])
+  @@map("service_face_regions")
+}
+
+// C. Regiões escolhidas na consulta, com a cópia do preço do momento do pedido.
+model AppointmentFaceRegion {
+  appointmentId String @map("appointment_id") @db.Char(36)
+  regionKey     String @map("region_key") @db.VarChar(32)
+  priceCents    Int?   @map("price_cents")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@id([appointmentId, regionKey])
+  @@map("appointment_face_regions")
+}
+// Appointment ganha: faceRegionsDeferred Boolean @default(false) @map("face_regions_deferred")
+
+// D. Modelo de anamnese. `questions` é JSON em TEXT, validado por Zod na escrita e na leitura.
+model AnamnesisTemplate {
+  id                String    @id @default(uuid()) @db.Char(36)
+  builtinKey        String?   @unique @map("builtin_key") @db.VarChar(40) // nulo = personalizado
+  title             String    @db.VarChar(80)
+  questions         String    @db.Text // até 60.000 bytes
+  version           Int       @default(1)
+  active            Boolean   @default(true) // em uso; false = oculto (pronto) ou desativado (personalizado)
+  reviewedAt        DateTime? @map("reviewed_at") @db.DateTime(3) // pronto sem revisão = provisório
+  reviewedByStaffId String?   @map("reviewed_by_staff_id") @db.Char(36)
+  createdByStaffId  String?   @map("created_by_staff_id") @db.Char(36) // nulo = seed
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  reviewedByStaff StaffUser?        @relation("AnamnesisTemplateReviewedBy", fields: [reviewedByStaffId], references: [id], onDelete: Restrict)
+  createdByStaff  StaffUser?        @relation("AnamnesisTemplateCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  records         AnamnesisRecord[]
+
+  @@map("anamnesis_templates")
+}
+
+// D. Ficha preenchida. Conteúdo só cifrado; o id é gerado no backend antes de cifrar (entra no AAD).
+model AnamnesisRecord {
+  id               String    @id @db.Char(36)
+  appointmentId    String    @map("appointment_id") @db.Char(36)
+  templateId       String    @map("template_id") @db.Char(36)
+  templateTitle    String    @map("template_title") @db.VarChar(80)
+  contentEnc       String    @map("content_enc") @db.MediumText // <kid>.v1.<iv>.<cifra>.<tag>
+  version          Int       @default(1)
+  createdByStaffId String    @map("created_by_staff_id") @db.Char(36)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  editedByStaffId  String?   @map("edited_by_staff_id") @db.Char(36)
+  editedAt         DateTime? @map("edited_at") @db.DateTime(3)
+
+  appointment    Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  template       AnamnesisTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  createdByStaff StaffUser         @relation("AnamnesisRecordCreatedBy", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  editedByStaff  StaffUser?        @relation("AnamnesisRecordEditedBy", fields: [editedByStaffId], references: [id], onDelete: Restrict)
+
+  @@unique([appointmentId, templateId]) // uma ficha por modelo em cada consulta
+  @@index([templateId])
+  @@map("anamnesis_records")
+}
+```
+
+Relações de volta: `StaffUser` (`permissionGrants`, `fixedExpenses`, `anamnesisTemplatesCreated`,
+`anamnesisTemplatesReviewed`, `anamnesisRecordsCreated`, `anamnesisRecordsEdited`),
+`Service.faceRegions`, `Appointment.faceRegions`, `Appointment.anamnesisRecords` e
+`FixedExpense.entries`.
+
+**Preenchimento na migration** (SQL padrão, igual no MySQL, no MariaDB e no Postgres): para cada
+uma das seis liberações padrão, `INSERT INTO staff_permission_grants (staff_user_id, permission,
+created_at) SELECT id, '<permissão>', CURRENT_TIMESTAMP(3) FROM staff_users WHERE role =
+'RECEPTION'`. Os modelos prontos **não** entram pela migration, e sim pelo seed (o texto ainda será
+revisado pela Brunna).
+
+**`onDelete`**: liberações e regiões do procedimento saem com a conta ou o procedimento (`Cascade`;
+são parte deles); regiões da consulta, idem (`Cascade`; consultas não se apagam, só se anonimizam);
+lançamento gerado aponta para o gasto fixo com `Restrict` (o service apaga os lançamentos antes do
+gasto); ficha aponta para consulta e modelo com `Restrict` (dado de saúde nunca some por efeito
+colateral); as referências à equipe, `Restrict`, como as demais.
+
+**Consultas e índices**
+
+| Consulta | Índice |
+| --- | --- |
+| Liberações da pessoa, a cada requisição (junto com a sessão) | PK `(staff_user_id, permission)` |
+| Meses já gerados dos gastos fixos | único `(fixed_expense_id, fixed_month)` |
+| Fixo × variável nos totais do mês | `finance_entries (occurred_on)` (existe) |
+| Regiões ligadas (site e painel; tabela pequena) | PK `(service_id, region_key)` |
+| Regiões das consultas de uma lista (agenda, histórico), numa consulta só por lista (sem N+1) | PK `(appointment_id, region_key)` |
+| Fichas de uma consulta | único `(appointment_id, template_id)` |
+| Fichas anteriores (parte das fichas, tabela pequena, e filtra pelo telefone) | PKs de `appointments` e `users`; reavaliar com volume |
+
+**O que muda em `docs/banco-de-dados.md`** (database-engineer): seção nova com as seis tabelas e as
+colunas novas; a lista de tipos portáveis ganha `MEDIUMTEXT` (só `anamnesis_records.content_enc`,
+como o `MEDIUMBLOB` da foto) e o uso de `DATE` passa a incluir `fixed_expenses.start_month`,
+`end_month` e `finance_entries.fixed_month`; JSON guardado em `TEXT` (sem tipo `JSON`, regra que já
+existe); o preenchimento das liberações; a retenção (anamnese sem exclusão automática até D24 e
+D25); a ordem de limpeza nos testes; a nota para o Postgres (4D.6).
+
+### 17.8 Contrato da API
+
+Formato, sessão, `Origin`, `.strict()`, 401, 403 sem dado, 404 e 422 como na seção 8. Datas locais
+`AAAA-MM-DD`, meses `AAAA-MM`, dinheiro em centavos.
+
+**Equipe** (`staff.manage`; prefixo `/api/admin`)
+
+| Método e rota | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- |
+| `GET /staff` (muda) | — | cada `Staff` ganha `permissions`: `null` na proprietária; na recepção, as liberáveis ligadas, em ordem alfabética (base do "5 de 8") | |
+| `GET /staff/:id/permissions` (nova) | — | `{ staffId, permissions }` (o estado de agora, para abrir a folha) | 403 (própria conta ou proprietária); 404 |
+| `PUT /staff/:id/permissions` (nova) | `{ permissions: [liberável], reauthCode }`: o conjunto **inteiro**; sem repetição; `anamnesis.fill` só com `anamnesis.view` | 200 `{ staff }` | 401 `REAUTH_FAILED`; 403; 404; 422 (fora das liberáveis, inclusive `offsite.withdraw` e as nunca liberáveis; repetição; `fill` sem `view`); 429 |
+| `GET /auth/me` (muda; `account.self`) | — | `permissions` = lista efetiva | |
+
+**Financeiro** (`finance.view` para ler, `finance.manage` para escrever; todo `GET` de
+`/finance/*` recusa `Sec-Fetch-Site` diferente de `same-origin` com 403 `FORBIDDEN_ORIGIN`; as rotas
+que geram meses podem dar 503 `SERVICE_BUSY`, 17.3)
+
+| Método e rota | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- |
+| `GET /finance/fixed-expenses` | — | `{ currentMonth, fixedExpenses: [FixedExpense] }`, os em vigor primeiro (por categoria), depois os encerrados | |
+| `POST /finance/fixed-expenses` | `{ category, description?, amountCents, dayOfMonth, startMonth, endMonth?, marketing? }` | 201 `{ fixedExpense }` (meses devidos já gerados) | 409 `FIXED_EXPENSE_LIMIT` (50 vigentes); 422 |
+| `PATCH /finance/fixed-expenses/:id` | parcial de `{ category, description, amountCents, dayOfMonth, marketing, endMonth \| null }`; `startMonth` dá 422 | 200 `{ fixedExpense }` | 404; 409 `FIXED_EXPENSE_ENDED`; 422 |
+| `POST /finance/fixed-expenses/:id/end` | — | 200 `{ fixedExpense }` (`endMonth` = mês atual; repetir não muda nada) | 404; 409 `FIXED_EXPENSE_ENDED` |
+| `DELETE /finance/fixed-expenses/:id` | — | 200 `{ removedEntries }` | 404 |
+| `GET /finance/entries` (muda) | + `expenseType?` = `FIXED` \| `VARIABLE` (sem `kind` ou com `EXPENSE`; com `INCOME`: 422) | cada `FinanceEntry` ganha `fixedExpense: { id, dayOfMonth } \| null` | |
+| `PATCH` e `DELETE /finance/entries/:id` (mudam) | — | | lançamento gerado: 409 `FIXED_EXPENSE_ENTRY` |
+| `GET /finance/dashboard` (muda) | — | `totals` e cada grupo de `expenseByCategory` ganham `fixedExpenseCents` e `variableExpenseCents` | |
+| `GET /finance/indicators` (muda) | — | `F` ganha `fixedExpenseCents` e `variableExpenseCents` | |
+| `GET /finance/appointments/:id/income` (muda) | — | + `suggestion: { source: "REGIONS" \| "SERVICE" \| null, regions: [{ key, label, priceCents \| null }], regionsWithoutPrice }`; `suggestedAmountCents` pela regra de 17.4 | |
+
+`FixedExpense = { id, category, description, amountCents, dayOfMonth, startMonth, endMonth | null,
+marketing, ended, generatedMonths, createdAt, updatedAt }` (`ended` = `endMonth` antes do mês
+atual). A tela de Financeiro lista só os em vigor (design 19.3).
+
+**Configurações e agenda**
+
+| Método e rota | Permissão | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- | --- |
+| `GET /settings/services` (muda) | `settings.manage` | — | cada procedimento ganha `faceRegions: [{ key, label, enabled, priceCents \| null }]`, as 11 do catálogo, na ordem | |
+| `PATCH /settings/services/:id` (muda) | `settings.manage` | + `faceRegions?: [{ key, priceCents \| null }]`: o conjunto **inteiro** ligado (0 a 11; vazio = sem rosto); chave do catálogo, sem repetição; preço 1 a 100.000.000 ou nulo. Numa transação com os outros campos | 200 `{ service }` | 404; 422 (inclui procedimento que ficaria com regiões e `priceCents` juntos) |
+| `GET /services` (muda) | `agenda.view` | — | cada procedimento ganha `faceRegions: [{ key, label }]` (só as ligadas, **sem preço**) | |
+| `GET /appointments`, `/appointments/pending`, `/appointments/:id` e as respostas das ações (mudam) | `agenda.view` | — | `Appointment` ganha `faceRegions: [{ key, label }]` e `faceRegionsDeferred` (**sem preço**) | |
+| `POST /appointments` (muda) | `offsite.create` | + `faceRegions?: [chave]` (0 a 11, sem repetição) | 201 | 409 `FACE_REGIONS_CHANGED`; 422 |
+
+**Site do paciente** (cadeia `/api`, sessão do paciente)
+
+| Método e rota | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- |
+| `GET /api/services` (muda) | — | cada procedimento ganha `faceRegions: [{ key, label, priceCents \| null }]` (só as ligadas, na ordem do catálogo; `[]` = sem rosto) | |
+| `POST /api/appointments` (muda) | + `faceRegions?: [chave]` (1 a 11, sem repetição), `displayedTotalCents?: inteiro \| null` (obrigatório quando há regiões; só para conferir), `faceRegionsDeferred?: boolean` | 201; o agendamento ganha `faceRegions: [{ key, label }]` e `faceRegionsDeferred` | 409 `FACE_REGIONS_CHANGED` (inclui total diferente do recalculado); 422 (os dois juntos, chave fora do catálogo, repetição, total sem regiões, campo a mais, inclusive outro campo de preço) |
+| `GET /api/appointments` (muda) | — | cada agendamento ganha `faceRegions: [{ key, label }]` e `faceRegionsDeferred`; **nenhum preço** | |
+
+**Anamnese** (prefixo `/api/admin/anamnesis`, cadeia própria montada antes da geral; todo `GET` com
+`Sec-Fetch-Site` estrito; corpo de até 128 kB lido depois de sessão, permissão e limitador; se a
+verificação das chaves na subida falhou, todas as rotas dão 503 `ANAMNESIS_UNAVAILABLE`)
+
+| Método e rota | Permissão | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- | --- |
+| `GET /templates` | `anamnesis.view` | — | `{ templates: [{ id, title, builtin, active, provisional, version, questionCount, updatedAt }] }`: os em uso; com `anamnesis.templates`, todos. Prontos primeiro, depois por título | |
+| `GET /templates/:id` | `anamnesis.view` | — | `{ template: { id, title, builtin, active, provisional, reviewedAt, version, questions } }` | 404 (inexistente, ou fora de uso para quem não tem `anamnesis.templates`) |
+| `POST /templates` | `anamnesis.templates` | `{ title, questions }` | 201 `{ template }` | 422 |
+| `PUT /templates/:id` | `anamnesis.templates` | `{ title, questions, version }` | 200 `{ template }` (versão + 1) | 404; 409 `ANAMNESIS_TEMPLATE_BUILTIN`; 409 `ANAMNESIS_TEMPLATE_CHANGED`; 422 |
+| `PATCH /templates/:id` | `anamnesis.templates` | `{ active }` | 200 `{ template }` | 404; 422 |
+| `POST /templates/:id/review` | `anamnesis.templates` | — | 200 `{ template }` (grava quem e quando; repetir não muda) | 404; 422 (modelo personalizado, que não tem revisão) |
+| `GET /appointments/:appointmentId/records` | `anamnesis.view` | — | `{ records: [RecordSummary], previous: [PreviousRecord] }` | 404; 403 (recepção fora da janela) |
+| `GET /records/:id` | `anamnesis.view` | — | `{ record: Record }` + auditoria `anamnesis.record_viewed` na mesma transação | 404; 403 (janela); 429 (`anamnesisRead`) |
+| `POST /records` | `anamnesis.fill` | `{ appointmentId, templateId, templateVersion, answers }` | 201 `{ record: Record }` | 404 (consulta, ou modelo fora de uso); 403 (janela); 409 `ANAMNESIS_NOT_ALLOWED` (estado ou consulta anonimizada); 409 `ANAMNESIS_EXISTS`; 409 `ANAMNESIS_TEMPLATE_CHANGED`; 422 |
+| `PUT /records/:id` | `anamnesis.fill` | `{ version, answers }` | 200 `{ record: Record }` | 404; 403 (janela); 409 `ANAMNESIS_CHANGED`; 409 `ANAMNESIS_NOT_ALLOWED` (consulta anonimizada); 422 |
+
+```text
+Question       { label, type: "SIM_NAO"|"SIM_NAO_DETALHE"|"TEXTO_CURTO"|"TEXTO_LONGO"|"ESCOLHA_UNICA"|"MULTIPLA_ESCOLHA",
+                 detailLabel | null, required, options: [{ label, exclusive }],
+                 showWhen: null | { optionIndex } | { answer: true } }
+RecordSummary  { id, appointmentId, templateId, templateTitle, version, createdAt, createdBy: { id, name },
+                 editedAt | null, editedBy: { id, name } | null }
+PreviousRecord { id, appointmentId, startsAt, serviceName, patientName, templateTitle, createdAt }
+Record         { ...RecordSummary, appointment: { id, startsAt, service: { name }, professional: { name },
+                 patient: { name } }, templateVersion, questions: [Question], answers: [resposta | null] }
+```
+
+`answers` tem o tamanho e a ordem de `questions` (formato de cada resposta em 17.5). O `Record` não
+traz telefone nem e-mail.
+
+**Códigos de erro novos**: 409 `FIXED_EXPENSE_ENTRY`, `FIXED_EXPENSE_ENDED`, `FIXED_EXPENSE_LIMIT`,
+`FACE_REGIONS_CHANGED`, `ANAMNESIS_TEMPLATE_BUILTIN`, `ANAMNESIS_TEMPLATE_CHANGED`,
+`ANAMNESIS_NOT_ALLOWED`, `ANAMNESIS_EXISTS` e `ANAMNESIS_CHANGED`; 503 `ANAMNESIS_UNAVAILABLE`. Já
+existem e passam a valer aqui: 413 `PAYLOAD_TOO_LARGE`, 503 `SERVICE_BUSY` e 403
+`FORBIDDEN_ORIGIN`.
+
+**Limitador novo**: `anamnesisRead`, 60 por hora por pessoa da equipe (chave = id da pessoa), só em
+`GET /records/:id`.
+
+### 17.9 Auditoria
+
+Ações novas em `backend/src/modules/audit/audit.actions.js` (esquema Zod `.strict()` por ação;
+nenhuma grava IP).
+
+| Ação | `entity_type` | `details` |
+| --- | --- | --- |
+| `staff.permissions_changed` | `staff_user` (a pessoa alterada) | `{ granted: [liberável], revoked: [liberável] }` (ao menos uma mudança) |
+| `finance.fixed_expense_created` | `fixed_expense` | `{ marketing, generatedMonths }` |
+| `finance.fixed_expense_updated` | `fixed_expense` | `{ fields: [category \| description \| amountCents \| dayOfMonth \| marketing \| endMonth] }` |
+| `finance.fixed_expense_ended` | `fixed_expense` | sem detalhes (o campo `removedCurrentMonth` saiu na implementação) |
+| `finance.fixed_expense_deleted` | `fixed_expense` | `{ removedEntries }` |
+| `settings.service_updated` (muda) | `service` | `fields` passa a aceitar `faceRegions` |
+| `anamnesis.template_created` | `anamnesis_template` | `{ questions }` |
+| `anamnesis.template_updated` | `anamnesis_template` | `{ version, questions }` |
+| `anamnesis.template_visibility_changed` | `anamnesis_template` | `{ active }` |
+| `anamnesis.template_reviewed` | `anamnesis_template` | sem detalhes |
+| `anamnesis.record_created` | `anamnesis_record` | `{ appointmentId, builtinTemplate }` |
+| `anamnesis.record_updated` | `anamnesis_record` | `{ appointmentId, version }` |
+| `anamnesis.record_viewed` | `anamnesis_record` | `{ appointmentId }` |
+| `anamnesis.records_rekeyed` | `anamnesis_record` (sem `entity_id`; autor nulo = script) | `{ count }` |
+| `anamnesis.record_deleted` | `anamnesis_record` (autor nulo = script, por decisão jurídica) | `{ appointmentId }` |
+
+`staff.permissions_changed` também é gravada por "Desativar" e "Redefinir acesso" quando a pessoa
+tinha `anamnesis.view` ou `anamnesis.fill` (só `revoked`), na mesma transação (17.2).
+| `stock.item_removed` (feita) | `stock_item` | `{ outcome }` |
+
+Valores, categorias, descrições, títulos, enunciados e respostas **nunca** entram. "Encerrar" pelo
+`PATCH` com `endMonth` grava `finance.fixed_expense_updated`; pelo botão, `finance.fixed_expense_ended`.
+A tela de Auditoria ganha os textos ("Mudou as permissões de <pessoa>: ligou …, desligou …", "Viu
+uma anamnese"; imprimir é ver). Retenção: 12 meses (D10), salvo decisão diferente para as leituras
+da anamnese (D27).
+
+### 17.10 Telas
+
+A aparência, os textos e os estados de cada tela estão na seção 19 do design (permissões 19.2;
+gastos fixos e Vendas 19.3; regiões no painel 19.4; modelos 19.5; ficha 19.6; impressão 19.7;
+navegação 19.8) e, no site, em `docs/design-area-do-paciente.md` (o rosto). Valem também os estados
+comuns da seção 9.2. O que este plano fixa:
+
+| Tela | Regra |
+| --- | --- |
+| Equipe → "Permissões" | Abre com `GET /staff/:id/permissions`; salva com `PUT` e o código; "Preencher anamnese" só com "Ver" (a API também recusa) |
+| Financeiro → "Gastos fixos" | Lista os em vigor; "Encerrar" = `POST /end`; o lançamento gerado não tem "Corrigir" nem "Apagar", só "Editar gasto fixo"; acréscimo de "Apagar gasto fixo" na folha (17.3) |
+| Configurações → procedimento | Interruptor "Cobrar por região do rosto": ligado, a folha envia `faceRegions` e `priceCents: null` no mesmo `PATCH`; desligado, `faceRegions: []` |
+| Folha da consulta | "Regiões escolhidas" com os nomes, "A decidir na consulta" (`faceRegionsDeferred`) ou "Nenhuma região escolhida"; sem preço; bloco Anamnese com as fichas desta consulta e as anteriores (17.5) |
+| Nova consulta | "Regiões (opcional)" depois do procedimento (acréscimo ao design) |
+| Diálogo de valor | Bloco "Regiões escolhidas" com o preço copiado de cada uma e a "Soma" (`suggestion`) |
+| Anamneses (`/anamneses`) | Menu e lista com `anamnesis.templates` (design 19.8): a recepção usa a anamnese pela folha da consulta. "Revisei" nos prontos provisórios |
+| Rotas | `/anamneses`, `/anamneses/modelos/novo`, `/anamneses/modelos/:id` (`anamnesis.templates`); `/anamneses/modelos/:id/imprimir` (`anamnesis.view`); `/anamneses/ficha/nova?consulta=<id>` e `/anamneses/ficha/:id/editar` (`anamnesis.fill`); `/anamneses/ficha/:id` e `/anamneses/ficha/:id/imprimir` (`anamnesis.view`). As duas de impressão fora do `AdminLayout` |
+| Preencher, ver e editar | Renova a sessão ao digitar (17.5); a pergunta escondida não é enviada; exclusiva desmarca as outras; 409 de cada tipo com o texto do design; `autocomplete="off"` e `spellcheck="false"`; fecha depois de 10 min sem interação, com aviso aos 8 min |
+| Impressão | Título do documento sem o nome do paciente (T14, bloqueante); aviso de PDF perto de "Imprimir" |
+| Site → Agendar | Rosto e a mesma escolha numa lista de caixas de marcar (o controle acessível); preço por região ou "a confirmar com a clínica"; total só das que têm preço; "Prefiro decidir na consulta" exclusivo; "Agendar" só com a escolha feita; 409 `FACE_REGIONS_CHANGED` recarrega, mantém a data e limpa as regiões; procedimento sem regiões segue o fluxo de hoje |
+| Site → resultado, Minha agenda e Histórico | Só os nomes das regiões ou "Regiões: a definir na consulta"; sem preço, sem "pago" |
+
+### 17.11 Plano de testes
+
+Regras da seção 12: banco `*_test`, dados fictícios, relógio injetado, nada enviado. **Um banco de
+testes só**: os dois agentes de backend nunca rodam a suíte ao mesmo tempo (o agente principal dá a
+vez).
+
+**Backend (Vitest + Supertest)**
+
+| Grupo | Casos obrigatórios |
+| --- | --- |
+| Permissões | `effectivePermissions` (proprietária fixa e indiferente à tabela; recepção = sempre + liberadas; `offsite.withdraw` só com `offsite.create`; linha `finance.view` inserida à mão é ignorada); liberação revogada no banco → a **próxima** requisição dá 403, sem novo login; liberada → 200; `/auth/me` com a lista efetiva; convite com as seis padrão e sem anamnese; `PUT` sem código ou com código errado → 401 e nada muda; cada nunca liberável, `offsite.withdraw` sozinha, repetição e `fill` sem `view` → 422; alvo proprietária ou a própria conta → 403; recepção chamando → 403; diferença auditada e "sem mudança" sem auditoria; dois `PUT` paralelos → as duas linhas com as diferenças reais; para cada liberável desligada, as rotas dela dão 403 e `allowedActions` não traz a ação; linha `anamnesis.fill` sem `anamnesis.view` na tabela → `fill` descartada na leitura; desativar e redefinir acesso removem as duas de anamnese (e só elas), com `staff.permissions_changed` |
+| Gasto fixo | Cadastro gera do início ao mês atual; retroativo de 12 meses aceito e de 13 recusado; início futuro só gera quando o mês chega (relógio avançado); dia 31 em fevereiro (comum e bissexto) e em abril; virada de mês no fuso (23:00 de 30/11 local = 02:00 de 01/12 UTC é novembro); duas leituras paralelas → um lançamento por mês; edição muda o mês atual e não o anterior; "Encerrar" grava o mês atual; fim = mês anterior apaga só o mês atual; fim antes do mês anterior → 422; gasto encerrado → 409; lançamento gerado: `PATCH` e `DELETE` → 409; apagar remove todos os gerados; totais e grupos por categoria com fixo + variável = gastos; ROI e CAC com fixo marcado como divulgação; filtro `expenseType`; recepção → 403 em todas as rotas novas; varredura de dinheiro com as chaves novas; 51º gasto fixo vigente → 409 `FIXED_EXPENSE_LIMIT`; dia 0, 32, fracionado e valor 0 → 422; `POST` e `PATCH /finance/entries` com `fixedExpenseId` ou `fixedMonth` → 422; `GET` de `/finance/*` com `Sec-Fetch-Site: same-site` → 403 e nada gerado; violação de chave única numa geração paralela tratada fora da transação; `P2034` simulado repete uma vez e, de novo, dá 503 `SERVICE_BUSY` |
+| Regiões | `PATCH` com `faceRegions` (chave fora do catálogo, repetição, preço 0, negativo, acima do máximo → 422; nulo aceito; regiões com `priceCents` → 422; auditoria com `faceRegions` nos campos e sem valor); `GET /api/services` só com as ligadas, na ordem; pedido com regiões copia os preços; mudar o preço ou desligar depois não muda a consulta; "decidir na consulta"; os dois juntos → 422; nenhum com regiões ligadas → 409; região desligada → 409; procedimento sem regiões com regiões → 409; preço enviado pelo paciente (fora `displayedTotalCents`) → 422; `displayedTotalCents` diferente do recalculado (preço mudou entre a tela e o pedido) → 409 e nada gravado; total sem regiões → 422; duração igual; respostas do paciente sem chave de preço; **canário de região** (preço 987655 numa região: nenhuma rota da agenda, dos indicadores, do estoque ou do paciente o traz, nos dois perfis); consulta por fora com e sem regiões e com região desligada → 409; sugestão de valor (todas com preço, parte, nenhuma → preço do procedimento, nada → `null`; sempre o preço copiado) |
+| Anamnese: cifra e ambiente | Ida e volta; AAD de outra ficha, consulta, modelo ou versão falha; chave errada; `kid` desconhecido; leitura com chave anterior pelo chaveiro; formato adulterado; a API não inicia com chave ausente, de tamanho errado, `kid` fora de `^k\d{1,3}$` ou repetido, chave igual à `ADMIN_TOTP_KEY`, à `AUTH_HMAC_KEY` ou a outra do chaveiro; em produção simulada, também com a chave do `.env.example`, a de `test/setup.js` e uma de baixa entropia; verificação na subida: amostra de um `kid` sem chave no ambiente → rotas da anamnese 503 `ANAMNESIS_UNAVAILABLE` e o resto do painel 200; `admin:anamnesis-rekey -- --check` conta e confere sem gravar |
+| Anamnese: modelos | Cada tipo e cada limite; `detailLabel` só em `SIM_NAO_DETALHE`; opções só nas de escolha, sem repetir; `exclusive` só em `MULTIPLA_ESCOLHA`; `showWhen` só da 2ª em diante, só sobre a anterior, com opção existente ou "Sim"; teto de 60.000 bytes; pronto → 409 no `PUT`; versão diferente → 409; fora de uso: 404 para a recepção com `view`, visível para a proprietária; revisão grava quem e quando e personalizado dá 422; seed duas vezes não duplica nem muda versão nem revisão; texto mudado soma 1 à versão e zera a revisão sem mexer em "em uso"; os prontos saem com a condição da pergunta 3 e as três exclusivas |
+| Anamnese: fichas | Matriz (sem `view` → 403 em tudo; `view` sem `fill` → 403 em `POST` e `PUT`); janela da recepção; estados (falta e pedido → 409); uma por modelo e consulta (paralelo → 201 e 409); versão do modelo diferente → 409; obrigatória visível sem resposta → 422 com posições e **sem** o texto enviado; escondida não é obrigatória e preenchida → 422; exclusiva com outra → 422; quebra de linha só em texto longo; detalhe só com "Sim"; índice fora do intervalo → 422; **canário de saúde** ("CANARIO-SAUDE-7319" não aparece em claro no banco, em nenhum log capturado no sucesso, no 422 e no 500, na auditoria nem no corpo do 422); cada `GET` da ficha grava uma linha de auditoria, e com a gravação falhando a resposta é 500 sem conteúdo e sem decifrar (espião na função de decifrar); decifração que falha depois do registro → 500 com a linha de auditoria gravada; `Sec-Fetch-Site: same-site` num `GET` → 403; `no-store`; corpo de 100 kB chega à validação na anamnese (422, não 413) e dá 413 no resto do painel; corpo grande sem sessão, sem permissão ou sem cota → 401, 403 ou 429 sem ler o corpo; edição com versão velha → 409, e duas edições paralelas com a mesma versão → uma 200 e uma 409; consulta anonimizada → 409 ao criar e ao editar; caracteres de direção e de largura zero removidos antes dos limites e da cifra; anteriores trazem o nome do paciente daquela consulta; `admin:anamnesis-delete` pede confirmação, apaga só a ficha indicada e grava `anamnesis.record_deleted`; editar o modelo depois não muda a ficha; anteriores (mesmo `patient_id`; mesmo telefone e nome com acento e maiúsculas diferentes; mesmo telefone e outro nome fica fora; anonimizada fica fora; janela da recepção); 61ª leitura na hora → 429; `admin:anamnesis-rekey` recifra, não muda versão nem `edited_at`, é idempotente e imprime só contagens |
+| Auditoria | Cada ação nova com chave fora do esquema → a gravação falha; nenhum detalhe com texto livre |
+
+**Painel (`admin/`, Vitest)**
+
+| Grupo | Casos |
+| --- | --- |
+| Permissões | Os estados de 19.2; "Preencher" desabilitada sem "Ver" e desligada junto; o envio leva o conjunto inteiro e o código; "Nada foi alterado."; 401 do código; 403 em qualquer chamada e a volta à aba relêem `/auth/me` e escondem tela e botão |
+| Financeiro | Formulário e estados de 19.3; "Encerrar"; "Apagar gasto fixo" com a contagem; chip "Gasto fixo" e "Gasto variável"; lançamento gerado só com "Editar gasto fixo"; filtro de quatro opções; totais e colunas de Vendas; sugestão do diálogo de valor com a soma; a recepção não chama rota nova de `/finance` |
+| Regiões | Interruptor mestre e 11 regiões (19.4); envio de `faceRegions` com `priceCents: null`; nomes na folha da consulta, sem preço; "A decidir na consulta"; Nova consulta envia as regiões marcadas; 409 recarrega |
+| Anamnese | Lista por permissão e chips (Provisório, Em uso, Oculto, Desativado), "Revisei"; editor (adicionar, subir e descer com o foco, excluir, tipos, opções, exclusiva, "Mostrar esta pergunta" que volta a "Sempre", limites, saída sem salvar); preenchimento (cada tipo, detalhe com "Sim", condicional que aparece e não é enviada escondida, exclusiva, obrigatórias com foco no primeiro erro, cada 409, renovação da sessão no máximo a cada 5 min e só com digitação); ficha e edição; impressão (emblema, cabeçalho, em branco × preenchida, condicional, assinaturas, selo provisório fora do papel, aviso de PDF perto de "Imprimir"); **título das rotas de impressão sem o nome do paciente (bloqueante)**; campos da ficha e do editor com `autocomplete="off"` e `spellcheck="false"`; ficha desmontada depois de 10 min sem interação, com aviso aos 8 min (relógio falso); nenhum `dangerouslySetInnerHTML` (texto com marcação aparece como texto); anteriores com o nome do paciente; aviso novo do título do modelo; nada em `localStorage` ou `sessionStorage` (espião); 401 e "Sair" desmontam a ficha; as 8 rotas na matriz de permissões |
+| Estoque | 7.9.1 e a ordem "em falta" primeiro (linha "Estoque" da seção 12.2) |
+
+**Site (`frontend/`, Vitest)**: escolha por teclado na lista; desenho e lista sincronizados;
+"decidir na consulta" exclusivo; total só com as que têm preço; "a confirmar com a clínica"; nenhuma
+com preço; "Agendar" só com escolha; o pedido leva `faceRegions` com o `displayedTotalCents` que a tela mostrou, ou `faceRegionsDeferred`; 409
+recarrega e limpa; procedimento sem regiões igual a hoje; cartões e resultado só com os nomes;
+`schedulingApi` confere o formato novo; nenhum texto com "pago" ou "cobrança".
+
+**Manual (navegador)**: só teclado e NVDA na folha de permissões, no rosto do site, no editor de
+modelo e no preenchimento; impressão preenchida e em branco no Chrome e no Firefox (A4, quebra de
+página, emblema, tema escuro imprime claro); 320 a 1440 px; movimento reduzido; contraste dos
+chips novos.
+
+**Abuso (security-tester, só local, com autorização escrita)**: recepção liberando permissão para
+si ou enviando nunca liberáveis; lista antiga de `/auth/me` usada contra rota revogada; ficha de
+consulta fora da janela e de outra consulta (IDOR); `GET` forjado a partir do site; corpo grande sem
+sessão; XSS em título, enunciado, opção, resposta e na página de impressão; preço enviado pelo
+paciente; região de outro procedimento; regiões e "decidir" juntos; leitura em massa de fichas
+(limite e auditoria); logs sem dado de saúde.
+
+### 17.12 Divisão do trabalho
+
+Regra da seção 13: cada arquivo tem um dono por etapa; etapas paralelas têm arquivos disjuntos. A
+contagem de testes de base é a do início de cada etapa, anotada pelo agente principal.
+
+**Etapa 0 — feita**: backend do estoque (17.6).
+
+**Etapa 1 — security-engineer** (nenhum arquivo): revisão de 17.2 (lista de permissão,
+reautenticação), 17.3 (o `GET` que gera meses), 17.4 (preço fora da agenda e do paciente) e 17.5
+inteira. Aceite: cada ponto aprovado ou com mudança; nada alto pendente.
+
+**Etapa 2 — em paralelo**
+
+| Agente | Arquivos | Aceite |
+| --- | --- | --- |
+| database-engineer | `backend/prisma/schema.prisma`, `backend/prisma/migrations/<data>_ampliacao_painel_2026_12_07/`, `docs/banco-de-dados.md`, `backend/test/helpers.js` (`resetDb` com as tabelas novas, na ordem das chaves) | `npm run db:validate`; SQL só aditivo mais o `INSERT` de preenchimento (conferido no arquivo); `npm run db:migrate` no banco de desenvolvimento e `PRISMA_DB=test npm run db:deploy` no de testes; `npm run db:generate`; suíte do backend com a mesma contagem de antes, sem mudar teste; seis liberações por recepção existente conferidas por consulta |
+| ui-ux-designer (site) | `docs/design-area-do-paciente.md` (rosto) | Desenho com as 11 chaves; lista acessível; 320 px |
+| ui-ux-designer (painel) | `docs/design-painel-administrativo.md` | Ajustes da seção 19 a este plano: "Apagar gasto fixo", "Regiões (opcional)" na Nova consulta, "Revisei", "A decidir na consulta", menu da anamnese só da proprietária com impressão em branco por `anamnesis.view`, título do PDF sem nome |
+
+**Etapa 3 — backend, dois agentes em paralelo** (depois da etapa 2; a suíte roda um de cada vez)
+
+| Agente | Dono exclusivo de | Tarefas, em ordem |
+| --- | --- | --- |
+| backend A | `backend/src/modules/staff/**` (inclui `staff.permissions.js`, `staff.middleware.js` e `staff.routes.matrix.test.js`), `backend/src/modules/agenda/agenda.actions.js`, `backend/src/modules/finance/**`, `backend/src/modules/indicators/**`, `backend/src/modules/audit/audit.actions.js`, `backend/test/staff.js` | **A1** núcleo das permissões (`effectivePermissions`, `hasPermission(staff, …)`, `findStaffSession` com as liberações, `/auth/me`, ids `anamnesis.*`) e **todas** as ações de auditoria de 17.9, inclusive as do B (B não toca o arquivo). **A2** `GET`/`PUT /staff/:id/permissions`, `permissions` no `Staff`, padrão no convite, desativar e redefinir acesso removendo as duas de anamnese. **A3** gasto fixo (teto de 50, travas em ordem de id, `P2002` fora da transação, `P2034` com uma repetição, `Sec-Fetch-Site` estrito nos `GET` de `/finance/*`). **A4** fixo × variável nos totais e indicadores; sugestão pelas regiões (lê `appointment_face_regions`; não depende do código do B) |
+| backend B | `backend/src/modules/faceRegions/**` (novo), `backend/src/modules/anamnesis/**` (novo), `backend/src/modules/settings/**`, `backend/src/modules/services/**`, `backend/src/modules/appointments/**`, `backend/src/modules/agenda/**` **menos** `agenda.actions.js`, `backend/src/app.js`, `backend/src/routes/admin.js`, `backend/src/config/env.js`, `backend/.env.example`, `backend/test/setup.js`, `backend/prisma/seed.js`, `backend/scripts/anamnesis-rekey.js`, `backend/scripts/anamnesis-delete.js`, `backend/package.json` | **B1** regiões: catálogo, `PATCH` de configurações, `/api/services`, pedido do paciente (com `displayedTotalCents`), agenda e consulta por fora. **B2** (depois da A1) anamnese base: chaveiro e verificação na subida (503), cifra com o AAD completo, texto normalizado, modelos (com condição, exclusivas e revisão), seed dos prontos, cadeia própria da anamnese no `app.js` antes da geral (`express.json` de 128 kB só depois de sessão, permissão e limitador). **B3** fichas: criar, editar com versão atômica, ler na ordem ler-auditar-confirmar-decifrar, consulta anonimizada, anteriores com o nome, `Sec-Fetch-Site`, matriz própria (`anamnesis.routes.matrix.test.js`). **B4** `admin:anamnesis-rekey` (com `--check`), `admin:anamnesis-delete` e o limitador `anamnesisRead` em `backend/src/middlewares/rateLimiters.js`, **só depois que a outra sessão liberar esse arquivo** (o agente principal avisa) |
+
+Aceite de cada tarefa: os casos dela em 17.11 existem e passam; `npm test` e `npm run lint` em
+`backend/` sem erro; nenhuma resposta fora de `/finance` e `/settings/services` com chave de
+dinheiro.
+
+**Etapa 4 — frontend, três agentes em paralelo** (cada tarefa depois da fatia de backend dela; antes
+disso, com respostas simuladas). Os componentes de base do design 19.11 (`SwitchField`,
+`OptionListField`, máscaras `dayOfMonthMask` e `monthMask` em `utils/inputMask.js`) são do **admin
+A**, na primeira tarefa; o admin B os usa depois.
+
+| Agente | Dono exclusivo de | Tarefas |
+| --- | --- | --- |
+| admin A | `admin/src/pages/{Team,Finance,Sales,Indicators,Stock}/**`; `admin/src/components/{StaffCard,EntriesList,EntryForm,KindChip,IncomeDialog,IndicatorCard,CategoryExpenseChart,StockRow,StockItemForm,ChoiceField}/**`; novos `SwitchField`, `OptionListField`, `PermissionsSheet`, `FixedExpenseForm`, `FixedExpensesList`; `admin/src/services/{teamApi,financeApi,indicatorsApi,stockApi}.js`; `admin/src/utils/{inputMask,permissionsSchema,teamSchemas,financeSchemas,salesSummary,indicators,stock,stockSchemas,audit,auditSchemas,apiErrors}.js`; `admin/src/content/{permissions,team,finance,sales,indicators,stock,audit,errors}.js`; `admin/src/contexts/StaffAuthContext.jsx` (**só depois que a outra sessão liberar**) | **AF1** base (`SwitchField`, `OptionListField`, máscaras), todos os códigos de erro de 17.8 e todos os textos de auditoria de 17.9 (B não toca esses arquivos), releitura de `/auth/me` no 403 e na volta à aba. **AF2** folha de permissões. **AF3** gastos fixos, Vendas e diálogo de valor (o bloco de regiões dele também). **AF4** estoque (7.9.1 e em falta primeiro) |
+| admin B | `admin/src/pages/{Settings,Agenda,Requests,NewAppointment}/**`; `admin/src/pages/Anamnesis/**` (novo); `admin/src/components/{AppointmentSheet,ServiceForm,ServicesList}/**`; novos `TemplateCard`, `TemplateStateChip`, `QuestionBlock`, `AnamnesisForm`, `AnamnesisAnswers`, `AnamnesisPaper`; `admin/src/services/{appointmentsApi,settingsApi,anamnesisApi}.js`; `admin/src/utils/{schedulingSchemas,settingsSchemas,settings,anamnesisSchemas}.js`; `admin/src/content/{agenda,newAppointment,settings,anamnesis,navigation}.js`; `admin/src/layouts/navigationIcons.js`; `admin/src/routes/**` | **BF1** regiões (Configurações, folha da consulta, Nova consulta). **BF2** Anamneses, editor, rotas e menu. **BF3** preencher, ver e editar (com `autocomplete="off"`, `spellcheck="false"` e o fechamento após 10 min sem interação). **BF4** impressão; **aceite bloqueante**: o `<title>` das rotas de impressão nunca contém o nome do paciente |
+| frontend-developer (site) | `frontend/src/pages/Scheduling/**`; `frontend/src/components/{FaceRegionPicker (novo),ServiceSummary,AppointmentCard,BookingSuccess}/**`; `frontend/src/services/schedulingApi.js`; `frontend/src/utils/schedulingSummary.js`; `frontend/src/content/scheduling.js` | **S1** rosto no agendamento. **S2** regiões no resultado e nos cartões |
+
+Ninguém desta etapa edita `admin/src/components/Sheet/Sheet.jsx` nem
+`admin/src/hooks/useApiResource.js` (outra sessão); só usam. CSS: cada agente edita o `.css` dos
+próprios componentes, seguindo o design; `admin/src/styles/**` (os tokens novos de 19.11) só o
+admin A, na AF1. Aceite de cada tarefa: casos de 17.11; `npm run lint`, `npm test` e `npm run build`
+na pasta do app.
+
+**Etapa 5 — passe visual** (designers; donos de `admin/src/styles/**` e dos `.css` novos e
+alterados; os desenvolvedores não editam CSS). Aceite: 320 a 1440 px, teclado, movimento reduzido,
+impressão conferida, lint e build.
+
+**Etapa 6 — QA** (só arquivos de teste): casos que faltarem de 17.11, a parte manual e estas
+mutações, que precisam derrubar testes: aceitar liberação nunca liberável; ler as liberações da
+sessão em vez do banco; gerar o mesmo mês duas vezes; mudar meses passados ao editar o fixo;
+devolver preço de região na agenda; devolver preço no agendamento do paciente; gravar a ficha sem
+cifra; tirar a auditoria da leitura da ficha; aceitar `GET` da anamnese com `Sec-Fetch-Site:
+same-site`; aceitar `fill` sem `view`; aceitar resposta em pergunta escondida; pôr o nome do
+paciente no título da impressão; decifrar antes de gravar a auditoria; aceitar `fixedExpenseId`
+num lançamento manual; manter a anamnese depois de desativar a pessoa. Junta a matriz da anamnese à
+matriz geral.
+
+**Etapa 7 — revisões**: security-engineer (código contra 17.2 e 17.5), security-tester (abuso de
+17.11, só com autorização escrita) e code-reviewer (diff inteiro; lint, testes e build rodados por
+ele).
+
+**Etapa 8 — fechamento**: agente principal em `docs/arquitetura.md`,
+`docs/seguranca-e-privacidade.md` (anamnese, chave, permissões), `docs/requisitos.md` e
+`docs/decisoes-tecnicas.md`; o `admin-panel-planner` marca esta seção como implementada. Ponta a
+ponta com o usuário: liberar a anamnese para uma recepção fictícia, preencher e imprimir uma ficha,
+cadastrar o aluguel como fixo, ligar duas regiões num procedimento e pedir pelo site, conferir o
+valor sugerido.
+
+### 17.13 Riscos
+
+| Risco | Impacto | Mitigação |
+| --- | --- | --- |
+| Perda da `ANAMNESIS_KEY` | Alto (todas as fichas ilegíveis) | Gerenciador de segredos da hospedagem; cópia separada da do banco; teste de restauração antes de publicar |
+| Chave e banco vazados juntos | Alto | Cópias separadas; troca de chave com o script; acesso ao servidor restrito |
+| Fichas de pessoas diferentes juntadas por telefone | Alto (dado de saúde no atendimento errado) | Telefone **e** nome, ou a mesma conta (17.5) |
+| Liberação esquecida ligada | Médio | Em Equipe, "N de 8" por pessoa; auditoria das leituras |
+| Preço de região vazar para a recepção ou para o paciente depois do pedido | Médio | Agenda e paciente só com nomes; canário de região |
+| Modelos prontos usados sem revisão clínica | Médio | Selo "Provisório" e "Revisei"; aviso fixo na lista (design 19.5) |
+| Sessão cair no meio do preenchimento | Médio | Renovação só com digitação (17.5) |
+| Gasto fixo retroativo com valor errado | Baixo | "Apagar gasto fixo" e cadastrar de novo |
+
+### 17.14 Dúvidas que dependem do usuário
+
+| # | Dúvida | Padrão adotado (ajustável) | Recomendação |
+| --- | --- | --- | --- |
+| D24 | Base legal e prazo de guarda da anamnese (prontuário) | Nada é apagado automaticamente | Definir com profissional qualificado antes de usar com pacientes; registrar na Política de Privacidade |
+| D25 | Pedido de eliminação de dados: a ficha é apagada ou guardada pelo prazo do prontuário? | Guardada; decisão caso a caso | Mesma orientação jurídica da D24 |
+| D26 | Cabeçalho da impressão: entram registro profissional, endereço ou termo de ciência antes da assinatura? | Só emblema, "Brilhant Clinic", título, paciente, data e assinaturas | A Brunna dizer o que o protocolo dela exige |
+| D27 | Por quanto tempo guardar o registro de quem viu cada ficha? | 12 meses, como a auditoria (D10) | Alinhar ao prazo da ficha (D24) |
+| D28 | Paciente menor de idade: quem responde a anamnese e quem assina (responsável legal)? | Nada específico: a ficha não pergunta idade nem responsável, e a folha tem só "Assinatura do paciente" | Definir com orientação jurídica; se preciso, uma linha "Responsável legal" na impressão e uma pergunta no modelo, escritas pela clínica |
+| D29 | Relatório de impacto à proteção de dados (LGPD, art. 38) para a anamnese | Não feito | Fazer antes de usar com pacientes, com profissional qualificado |
+| D30 | Encarregado (LGPD, art. 41) e plano de resposta a incidente (art. 48) | Não definidos | A clínica nomear e escrever o plano antes de usar com pacientes |
+| D31 | Onde ficam os dados e os backups, por quanto tempo os backups ficam e como são cifrados | Pendente (hospedagem não escolhida, pendência 19) | Definir junto com a hospedagem; o prazo de guarda das chaves antigas da anamnese segue o dos backups (17.5) |
+| D32 | A região do rosto escolhida no agendamento é dado de saúde? | Tratada como dado da consulta: sem preço para a recepção e o paciente depois do pedido, sem log | Validar com profissional qualificado; se for, a Política de Privacidade e a base legal precisam citar |
+| D33 | Política para a folha impressa e o PDF salvo (onde guardar, quem pode, quando descartar) | Só o aviso perto de "Imprimir" | A clínica escrever a regra e treinar a equipe |
+| D34 | Termo de confidencialidade da recepção que receber `anamnesis.view` | Fora do sistema (como na seção 11.6) | Assinar antes de liberar a anamnese para qualquer pessoa da recepção |
+| D35 | **Condição**: não usar anamnese com paciente real enquanto o sistema rodar no ambiente local (XAMPP) exposto por ngrok | Só dados fictícios até a hospedagem definitiva com HTTPS próprio, backups e chave guardada | Manter; liberar o uso real só depois de D24, D29, D30 e D31 |
+| D36 | O limite geral do painel (`adminApi`) subiu de 300 para 1000 requisições por 15 min por IP, numa mudança feita em outra sessão (motivo no comentário de `backend/src/middlewares/rateLimiters.js` e na seção 8.10: a equipe divide o IP da clínica e o painel caía com 429) | 1000, em uso | **Pendente de aprovação do usuário.** Aprovar: os limites específicos (login, primeiro acesso, escrita por pessoa, leitura de ficha) não mudaram |
+
+---
+
+## 18. Estoque com quantidade (2026-12-13)
+
+Situação: **especificada, a implementar** (2026-12-14). Substitui o estoque mínimo (6.4 e D19).
+Autor: `admin-panel-planner`. Base: decisão do usuário (CLAUDE.md 3.5), respostas do agente
+principal de 2026-12-14, a tela em `docs/design-painel-administrativo.md` 7.9.2 e o código de
+`backend/src/modules/stock/`, `agenda.service.js` (`transition`) e `finance.service.js`
+(`putIncome`) em 2026-12-13.
+
+### 18.1 Decisão e escolhas
+
+Palavras do usuário: "Na hora de adicionar o produto, eu quero que tenha como pôr o nome do
+produto e a quantidade. Quando clicasse em reposto, colocasse a quantidade que foi reposta.
+Dependendo do procedimento que a Bruna fizer, o produto seja descontado do estoque
+automaticamente: ela fez preenchimento labial e tem 50 frascos de ácido hialurônico; quando
+terminar o procedimento, vai ter 49. O botão Acabou não precisa, vai acabar sozinho. Ao adicionar
+produto: nome, valor e a quantidade que ainda resta."
+
+| Id | Escolha | Por quê |
+| --- | --- | --- |
+| Q1 | Quantidade inteira de 0 a 99.999, com **unidade numa lista fixa de 8** (unidade, frasco, ampola, seringa, caixa, pacote, tubo, par), cada uma com singular e plural no conteúdo do painel; padrão "unidade" | "1 frasco" e "49 frascos" saem certos sem adivinhar plural (design 7.9.2). Fração fica fora (D39): conta-se na menor unidade usada |
+| Q2 | **Valor unitário** (o que a clínica paga por unidade) nas rotas do estoque, mas **só para quem tem `finance.view`** (a chave `unitPriceCents` nem existe na resposta dos outros); só quem tem `finance.manage` informa. O valor total do estoque é somado no painel (quantidade × valor) | Uma tela só, como a 7.9.2 desenhou. É uma exceção nova ao invariante de dinheiro da seção 8, coberta por um canário próprio (18.7) |
+| Q3 | **"Usado nos procedimentos"** (procedimento e quantidade por atendimento) fica na folha do produto e é editado por quem tem `stock.manage` | Quem usa pensa "este produto vai no preenchimento labial", e é no Estoque que o número desce; não é dinheiro (resposta 3 do agente principal) |
+| Q4 | O desconto acontece quando a consulta vira `COMPLETED`, nas duas rotas que concluem, na mesma transação, uma vez por consulta; reabrir (`outcome.reopen`) devolve **exatamente** o que foi descontado | Pedido do usuário e resposta 2 |
+| Q5 | Estoque insuficiente **não trava** a conclusão: a quantidade para em 0 (nunca negativa), o que faltou fica no movimento de consumo e a tela da consulta avisa | Resposta 2. Travar a consulta por causa do estoque atrapalharia o atendimento |
+| Q6 | "Acabou" e "Desfazer" saem (design 7.9.2: um engano se acerta com "Corrigir quantidade", que fica no histórico). As rotas `POST /stock/items/:id/events` e `DELETE /stock/events/:id` saem da API (passam a dar 404, como qualquer rota inexistente do painel) e no lugar entram `restocks` e `corrections` | Rotas com o nome do que fazem; nada fica aceitando um corpo antigo |
+| Q7 | Valor informado na reposição (só a proprietária) passa a ser o valor unitário do produto; o histórico não guarda valor | Resposta 4 |
+| Q8 | Reposição **não** gera gasto no Financeiro | O usuário não pediu; D37 |
+| Q9 | Sem "Acabando" | Não foi pedido (resposta 1); seção 15 |
+
+### 18.2 Modelo de dados (uma migration, aditiva)
+
+Migration `<data>_estoque_com_quantidade`. Só `ADD COLUMN` (nula ou com padrão), o `MODIFY` do enum
+com valores novos no fim, `CREATE TABLE`, índices e chaves. Nenhum dado é apagado nem alterado.
+
+```prisma
+// StockItem ganha:
+//   quantity       Int     @default(0)                               // 0 a 99.999, conferido no service
+//   unit           String  @default("unidade") @db.VarChar(16)       // código da lista fixa (Q1), não ENUM
+//   unitPriceCents Int?    @map("unit_price_cents")                  // dinheiro: só finance.view vê
+//   quantityKnown  Boolean @default(false) @map("quantity_known")    // false = veio do estoque antigo
+//   usages         ServiceStockUsage[]
+
+// StockEventKind ganha, no fim: INITIAL, CONSUMPTION, CORRECTION.
+// RAN_OUT e RESTOCKED continuam (RESTOCKED passa a ter quantidade; os antigos ficam sem).
+
+// StockEvent ganha (todos nulos nos registros antigos):
+//   quantityDelta Int?    @map("quantity_delta")                 // +N reposição, -N consumo, ±N correção
+//   balanceAfter  Int?    @map("balance_after")                  // quantidade logo depois
+//   shortfall     Int?                                           // consumo: quanto faltou (nulo = nada)
+//   reason        String? @db.VarChar(16)                        // correção: COUNT, LOSS, DISCARD, OTHER
+//   appointmentId String? @map("appointment_id") @db.Char(36)    // consumo: a consulta
+//   serviceId     String? @map("service_id") @db.Char(36)        // consumo: o procedimento (o histórico
+//                                                               // mostra o nome sem ler a consulta)
+//   appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+//   service     Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+//   @@unique([appointmentId, stockItemId])   // no máximo um consumo do produto por consulta
+
+model ServiceStockUsage {
+  serviceId      String   @map("service_id") @db.Char(36)
+  stockItemId    String   @map("stock_item_id") @db.Char(36)
+  perAppointment Int      @map("per_appointment") // 1 a 999
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  service   Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, stockItemId]) // consumo da consulta: usos do procedimento
+  @@index([stockItemId])         // "Usado em" do produto
+  @@map("service_stock_usages")
+}
+```
+
+- **Produtos que já existem** ficam com quantidade 0, unidade "unidade", sem valor e
+  `quantityKnown = false`: a tela mostra "Conferir quantidade" (no lugar de "Em falta") e um aviso
+  no alto ("N produtos vieram do estoque antigo. Informe quanto há de cada um em Corrigir."). A
+  primeira reposição ou correção marca `quantityKnown = true`. Produto novo já nasce com `true`.
+  **Para o designer**: o chip e o aviso não estão na 7.9.2.
+- Os registros antigos (`RAN_OUT`, `RESTOCKED` sem quantidade) ficam no banco e continuam no giro
+  dos meses passados; não aparecem no histórico de movimentos (não têm quantidade).
+- `onDelete`: os usos saem com o procedimento ou com o produto apagado (`Cascade`, são parte
+  deles); consumo aponta para consulta e procedimento com `Restrict`, como as demais referências.
+- `docs/banco-de-dados.md` (database-engineer): colunas, tabela, enum, o significado de
+  `quantityKnown`, a chave única do consumo e a ordem de limpeza nos testes
+  (`service_stock_usages` antes de `stock_items` e `services`).
+
+### 18.3 Regras
+
+| Assunto | Regra |
+| --- | --- |
+| Adicionar | Nome (1 a 80, único como hoje), unidade (padrão "unidade"), quantidade (0 a 99.999, obrigatória), valor unitário (opcional, só `finance.manage`) e usos. Grava um movimento `INITIAL` com a quantidade. Recepção: igual, sem valor |
+| Editar | Nome, unidade, valor (só `finance.manage`; vazio limpa) e usos (o conjunto inteiro). **A quantidade não se edita aqui** (422): só por Repor ou Corrigir, para tudo ficar no histórico |
+| Repor | Quantidade que chegou (1 a 99.999; o total não passa de 99.999). Soma à atual. Quem tem `finance.manage` pode mandar o novo valor unitário, que passa a valer (Q7). Produto removido: 409 `STOCK_ITEM_INACTIVE` |
+| Corrigir | Quantidade certa agora (0 a 99.999), a quantidade que a pessoa viu (`expectedQuantity`) e o motivo da lista: `COUNT` (Contagem), `LOSS` (Perda ou quebra), `DISCARD` (Descarte), `OTHER` (Outro motivo). Sem texto livre. Igual à atual: 422. A quantidade mudou desde que a folha abriu (outro registro ou um consumo): 409 `STOCK_QUANTITY_CHANGED`, e a lista recarrega |
+| Usos | Até 30 procedimentos por produto, sem repetir, cada um ativo, com 1 a 999 por atendimento. Procedimento inexistente ou inativo: 422 |
+| Em falta | Quantidade 0 com `quantityKnown`. Sem "Acabando" (Q9) |
+| Remover | Como hoje (17.6), com "movimento" = qualquer registro **fora o `INITIAL`** (`hasMovements`). Produto só com o `INITIAL` é apagado junto com ele e com os usos. Produto guardado não é consumido; restaurado, volta a ser |
+| Ordem da lista | Conferir quantidade, depois em falta, depois os demais, cada grupo por nome (feita no painel, como em 17.6) |
+
+**Consumo automático** (`stock.consumption.js`, no módulo `stock`, chamado pelas duas rotas que
+concluem):
+
+1. Rotas: `POST /appointments/:id/complete` (`agenda.service.transition`, ação `complete`) e
+   `PUT /finance/appointments/:id/income` quando a consulta está `CONFIRMED` (`putIncome`). A
+   correção de valor de uma consulta já `COMPLETED` não consome de novo.
+2. Na **mesma transação**, depois do `UPDATE` condicional do estado: lê os usos do procedimento da
+   consulta só de produtos ativos; trava esses produtos com `SELECT ... FOR UPDATE` **em ordem
+   crescente de id**; para cada um, usado = menor entre a quantidade e o "por atendimento",
+   faltou = o resto; grava a quantidade nova e um movimento `CONSUMPTION` (`quantityDelta` = −usado,
+   `balanceAfter`, `shortfall` se faltou, `appointmentId`, `serviceId`). Usado 0 (produto já em
+   falta) também grava o movimento, para registrar o que faltou.
+3. **Uma vez por consulta**: o `UPDATE` condicional deixa passar uma só conclusão, e a chave única
+   `(appointment_id, stock_item_id)` impede dois consumos do mesmo produto pela mesma consulta.
+4. **Reabrir** (`outcome.reopen`, de `COMPLETED`): na mesma transação, trava os produtos dos
+   consumos da consulta (ordem de id), soma de volta exatamente o que cada consumo tirou e apaga
+   esses movimentos. De `NO_SHOW` não há nada a devolver. Produto removido depois recebe a
+   devolução assim mesmo.
+5. **Ordem das travas**: consulta, depois produtos por id, em concluir, informar valor e reabrir;
+   repor e corrigir travam só o produto. Sem ciclo. Impasse (`P2034`): 503 `SERVICE_BUSY`, que já
+   existe.
+6. **Aviso**: a resposta de quem concluiu traz `stockAlerts`, os produtos consumidos que ficaram em
+   0, com o que faltou. A folha da consulta e o diálogo de valor mostram: "Ácido hialurônico acabou
+   com esta consulta." ou "Ácido hialurônico acabou: faltou 1 frasco para esta consulta." (o
+   content-writer pode revisar). O alerta não tem dinheiro e é igual para os dois perfis.
+
+### 18.4 API
+
+**Estoque** (`stock.manage`, salvo indicação; prefixo `/api/admin`)
+
+| Método e rota | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- |
+| `GET /stock/items` | `includeInactive?` | `{ items: [StockItem] }`, por nome | |
+| `POST /stock/items` | `{ name, unit, quantity, unitPriceCents?, usage? }` | 201 `{ item }` | 403 (`unitPriceCents` sem `finance.manage`); 409 `STOCK_ITEM_EXISTS`; 422 |
+| `PATCH /stock/items/:id` | `{ name?, unit?, unitPriceCents? \| null, usage?, active? }` (`quantity` dá 422) | 200 `{ item }` | 403 (valor sem `finance.manage`); 404; 409 `STOCK_ITEM_EXISTS`; 422 |
+| `DELETE /stock/items/:id` | — | como hoje (`DELETED` ou `ARCHIVED`), com `hasMovements` de 18.3 | 404 |
+| `POST /stock/items/:id/restocks` | `{ quantity, unitPriceCents? }` | 201 `{ item }` | 403 (valor sem `finance.manage`); 404; 409 `STOCK_ITEM_INACTIVE`; 422 |
+| `POST /stock/items/:id/corrections` | `{ quantity, expectedQuantity, reason }` | 201 `{ item }` | 404; 409 `STOCK_ITEM_INACTIVE`; 409 `STOCK_QUANTITY_CHANGED`; 422 |
+| `GET /stock/items/:id/movements` | — | `{ movements: [Movement] }`, os 30 mais recentes, mais novos primeiro | 404 |
+| ~~`POST /stock/items/:id/events`~~, ~~`DELETE /stock/events/:id`~~ | — | **saem** (404) | |
+
+A lista de procedimentos para "Usado nos procedimentos" vem de `GET /services` (`agenda.view`, que
+toda a equipe tem): sem rota nova.
+
+```text
+StockItem { id, name, unit, quantity, quantityKnown, active, hasMovements,
+            status: "OUT" | "IN_STOCK" | "CHECK",            // CHECK = quantityKnown false
+            usage: [{ serviceId, serviceName, perAppointment }],
+            unitPriceCents | null }                            // a chave só existe para finance.view
+Movement  { id, kind: "INITIAL" | "RESTOCK" | "CONSUMPTION" | "CORRECTION",
+            delta, balanceAfter, shortfall | null, occurredAt,
+            serviceName | null,                                // só no consumo
+            reason: "COUNT" | "LOSS" | "DISCARD" | "OTHER" | null }  // só na correção
+```
+
+O `kind` da API traduz o do banco (`RESTOCKED` → `RESTOCK`). O movimento **nunca** traz nome, id
+ou telefone de paciente, nem o id da consulta, nem valor.
+
+**Agenda e financeiro**
+
+| Rota | Mudança |
+| --- | --- |
+| `POST /appointments/:id/complete` | 200 `{ appointment, stockAlerts }` |
+| `PUT /finance/appointments/:id/income` | quando conclui: `{ appointment, entry, stockAlerts }` |
+| `POST /appointments/:id/reopen` | resposta igual; devolve o consumo (18.3) |
+
+`stockAlerts = [{ itemId, name, unit, quantity, shortfall }]` (`quantity` = 0; `shortfall` = 0 se
+só acabou).
+
+**Invariante de dinheiro (seção 8)**: passa a ter uma exceção. `unitPriceCents` aparece nas rotas
+de `/stock/items*` **só** para quem tem `finance.view`, montado por um mapeador que recebe a pessoa;
+para os demais a chave não existe. Nenhuma outra rota de estoque, nem `stockAlerts`, nem os
+movimentos, nem os indicadores têm valor.
+
+**Códigos de erro**: novo 409 `STOCK_QUANTITY_CHANGED`. Saem de uso `STOCK_ALREADY_OUT` e
+`NOT_LAST_EVENT`.
+
+**Indicadores**: o giro (6.2) continua contando as reposições do mês (`RESTOCKED`, antigas e
+novas); o consumo não entra no giro. Sem mudança na rota.
+
+### 18.5 Auditoria
+
+| Ação | `details` |
+| --- | --- |
+| `stock.item_created` (muda) | `{ quantity, unit, usage, priced }` (`usage` = quantos procedimentos; `priced` = veio valor; nunca o valor) |
+| `stock.item_updated` (muda) | `fields` passa a aceitar `unit`, `unitPriceCents` e `usage` |
+| `stock.restocked` (nova) | `{ quantity, priceChanged }` |
+| `stock.corrected` (nova) | `{ delta, reason }` |
+| `appointment.completed` e `finance.income_reported` (mudam) | + `{ stockItems, stockShortfall }` opcionais (quantos produtos consumiu; se faltou algum) |
+| `appointment.reopened` (muda) | + `{ stockReturned }` opcional |
+
+`stock.event_recorded` e `stock.event_undone` deixam de ser gravadas e continuam na lista para os
+registros antigos aparecerem na tela de Auditoria. O consumo não tem linha própria: é parte da
+conclusão.
+
+### 18.6 Telas
+
+A tela é a de `docs/design-painel-administrativo.md` 7.9.2 (resumo no alto com o valor do estoque
+só para a proprietária; cartão com quantidade e unidade; folhas de adicionar, editar, repor,
+corrigir e histórico; "Em falta" primeiro). O que este plano acrescenta:
+
+- **Estoque antigo**: chip "Conferir quantidade" e aviso no alto para os produtos com
+  `quantityKnown = false` (para o designer incluir).
+- **Folha da consulta e diálogo de valor**: aviso com os `stockAlerts` depois de "Compareceu" ou
+  de informar o valor (para o designer incluir; texto em 18.3).
+- **Máscara de valor** (`moneyMask`, design 7.9.2): vale para **todo** `MoneyField` do painel
+  (resposta 5): digitar "120" é R$ 120,00.
+- **Recepção**: nenhum campo, linha, texto ou espaço de valor (o painel decide pela presença de
+  `finance.view` em `/auth/me`; a API já não manda a chave).
+
+### 18.7 Testes
+
+**Backend (Vitest + Supertest)**: criar com quantidade, unidade, usos e valor (proprietária) e
+com valor pela recepção (403); quantidade fora de 0 a 99.999, unidade fora da lista e `quantity`
+no `PATCH` → 422; repor soma e passa a 99.999 → 422; repor com novo valor muda o valor unitário;
+corrigir com motivo, sem motivo (422), igual (422) e com `expectedQuantity` velho (409); consumo
+ao concluir pelas duas rotas, com os usos do procedimento, só de produtos ativos, um movimento por
+produto; correção de valor de consulta já concluída não consome de novo; estoque insuficiente
+fica em 0 com `shortfall` e `stockAlerts`; duas consultas concluídas ao mesmo tempo consumindo o
+mesmo produto → as duas descontam, sem valor negativo nem perda (travas); reabrir devolve
+exatamente o consumido (inclusive depois de uma reposição no meio) e apaga os movimentos;
+concluir de novo consome outra vez; `NO_SHOW` não consome; histórico com os 30 mais recentes e
+sem nenhum dado de paciente (varredura de chaves: `patient`, `name` de pessoa, `phone`,
+`appointmentId`); `hasMovements` ignora o `INITIAL`; as rotas antigas dão 404; **canário de
+valor do estoque**: valor 987653 num produto, e nenhuma resposta da recepção (lista, criar,
+editar, repor, corrigir, movimentos, concluir, indicadores) traz o número nem a chave
+`unitPriceCents`, enquanto a da proprietária traz; produtos migrados com `quantityKnown = false`
+e a primeira reposição ou correção que o liga.
+
+**Painel (`admin/`, Vitest)**: os casos do mapa de 7.9.2 (recepção sem nada de valor no DOM,
+máscaras, plural, repor e corrigir com prévia, histórico sem paciente, ordem); "Conferir
+quantidade"; aviso de `stockAlerts` na folha da consulta e no diálogo de valor; `moneyMask` em
+todos os `MoneyField` (Financeiro, valor recebido, Configurações, regiões).
+
+**Mutações que precisam derrubar testes (QA)**: consumir duas vezes a mesma consulta; deixar a
+quantidade ficar negativa; reabrir sem devolver; mandar `unitPriceCents` para a recepção; aceitar
+valor enviado pela recepção; mostrar o paciente no histórico.
+
+### 18.8 Divisão do trabalho
+
+| Etapa | Agente | Dono exclusivo de | Aceite |
+| --- | --- | --- | --- |
+| 1 | database-engineer | `backend/prisma/schema.prisma`, `backend/prisma/migrations/<data>_estoque_com_quantidade/`, `docs/banco-de-dados.md`, `backend/test/helpers.js` | `npm run db:validate`; SQL só aditivo; migra no banco de desenvolvimento e no de testes; suíte do backend com a mesma contagem de antes |
+| 1 (em paralelo) | ui-ux-designer (painel) | `docs/design-painel-administrativo.md` (7.9.2) | Inclui "Conferir quantidade", o aviso de `stockAlerts` e a máscara em todo `MoneyField` |
+| 2 | backend-developer | `backend/src/modules/stock/**` (inclui `stock.consumption.js`), `backend/src/modules/agenda/agenda.service.js`, `backend/src/modules/finance/finance.service.js`, `backend/src/modules/audit/audit.actions.js`, `backend/src/modules/staff/staff.routes.matrix.test.js` e os testes desses módulos | Casos de 18.7; `npm test` e `npm run lint` em `backend/` |
+| 3 | frontend-developer (admin) | os arquivos do mapa de 7.9.2 (`admin/src/content/stock.js`, `utils/inputMask.js`, `utils/stock.js`, `utils/stockSchemas.js`, `services/stockApi.js`, `pages/Stock/**`, `components/StockRow/`, `components/StockItemForm/` e os novos `StockRestockForm/`, `StockCorrectForm/`, `StockHistory/`, `StockUsageFields/`, `StockSummary/`), mais `components/MoneyField/`, `components/AppointmentSheet/`, `components/IncomeDialog/`, `services/appointmentsApi.js`, `services/financeApi.js`, `content/audit.js`, `content/errors.js`, `utils/apiErrors.js` e `routes/*.test.jsx` | Casos de 18.7; `npm run lint`, `npm test` e `npm run build` em `admin/` |
+| 4 | qa-tester | só arquivos de teste | Casos que faltarem e as mutações de 18.7 |
+| 5 | security-engineer e code-reviewer | nenhum | Exceção do invariante de dinheiro (18.4) e o canário; diff inteiro |
+
+Os desenvolvedores começam depois da migration; o frontend pode começar com respostas simuladas
+pelo contrato de 18.4. Um banco de testes só: a suíte do backend roda uma de cada vez.
+
+### 18.9 Dúvidas que dependem do usuário
+
+| # | Dúvida | Padrão adotado (ajustável) | Recomendação |
+| --- | --- | --- | --- |
+| D37 | A reposição com valor deve lançar um gasto no Financeiro? | Não: o valor só atualiza o valor unitário; a compra continua sendo lançada à mão como gasto | Manter: lançar sozinho duplicaria gastos já lançados à mão e mexeria no lucro sem a Brunna ver |
+| D38 | O consumo depende da região do rosto (por exemplo, Botox na testa usa mais que nos pés de galinha)? | Um número fixo por procedimento | Manter até a Brunna dizer quanto cada região usa; aí entra "por região" |
+| D39 | Algum produto é usado em fração (meio frasco, 0,5 ml)? | Só números inteiros | Contar na menor unidade usada (por exemplo, "seringa" ou "ampola"); se não servir, fração entra depois |

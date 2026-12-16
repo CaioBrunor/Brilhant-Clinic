@@ -30,7 +30,7 @@ cartões** (Minha conta, Configurações, Estoque e as outras telas, sem espaço
 **17**, o **tema claro e escuro** com o *theme switcher* ao lado do avatar. A **18** reúne o mapa de
 arquivos, a verificação e as dúvidas dessas três. Elas complementam a seção 0 (a pele vidro clara é
 o tema claro, sem mudança) e substituem, só nos pontos que citam, 0.9 (o avatar), 0.8 (a folga embaixo)
-e 7.14 (a coluna de 48 rem).
+e 7.14 (a coluna de 48 rem). **Acrescentada em 2026-12-07:** a seção **19** especifica permissões por pessoa (Equipe), gastos fixos e variáveis (Financeiro e Vendas), preço por região do rosto (Configurações), anamnese (modelos, ficha e impressão A4) e o item "Anamneses" da navegação; ela não altera as seções anteriores.
 
 Base: [painel-administrativo.md](painel-administrativo.md) (seções 3.3, 4.1, 5, 6, 9 e 10 e a
 etapa 4 da 13), [design-system.md](design-system.md),
@@ -166,6 +166,9 @@ animação e **sem** `background-attachment: fixed` (instável e caro no iOS): e
 esticam com a altura. Cores medidas por pixel no protótipo (1440 x 900): canto `#D6C092`, vidro no centro
 da mancha âmbar `#E6C794`, painel `#EDDDB8`, dock `#F9ECD0`. O pior caso usado na tabela de contraste
 (0.15) é mais escuro que o medido (`#E3C38F`), para ter folga.
+
+> Atualização de 2026-12-07: o fundo do claro ganhou feixes de luz, lavagem vertical e manchas mais fortes (17.12); o
+> bloco acima descreve a versão anterior.
 
 `html { background-color }` usa a mesma cor de `--gw-background` (a área de rolagem elástica do iOS
 mostra essa cor). `<meta name="color-scheme" content="light">`, `theme-color` e o
@@ -2289,6 +2292,549 @@ alteração. Grade em 5.4.
 | 409 | "Acabou" duplicado: `Notice warning` "Este item já está em falta." e a linha recarrega; nome repetido (folha): erro no campo "Já existe um item com este nome." |
 | Em falta | Chip âmbar + filete + texto "Em falta desde 12/11" (ícone `PackageX`) |
 | Sem permissão | Não se aplica (P e R) |
+
+A tela foi revisada em 2026-12-07: ver 7.9.1, que **substitui** os textos, o vazio e a linha de
+6.13 e 7.9 (a regra de estado, o vidro e os tokens continuam os deles).
+
+#### 7.9.1 Estoque, revisão de usabilidade (2026-12-07)
+
+> **Em 2026-12-13 a 7.9.2 substitui o que trata de "Acabou", "Reposto", "Desfazer", situação por
+> data, cartão, formulário e textos de uso.** Seguem valendo daqui: vocabulário, "Remover" e
+> "Restaurar", "Produtos removidos", busca, botão único no vazio e acessibilidade da estrutura.
+
+Pedido do usuário: "Revise a área do estoque para ficar mais intuitivo. Porque não tem como
+remover o produto, não tem como adicionar, tá muito difícil para quem é leigo do sistema
+compreender como que cadastra um produto." Análise **estática** (código e docs); o painel não
+estava no ar, então nada foi visto no navegador. Só tokens e componentes que já existem.
+
+**Diagnóstico (por que a pessoa leiga não acha).**
+
+1. **Remover não existe.** O único caminho é "Editar" e depois a caixa "Item ativo", e a palavra
+   é "desativar", que a pessoa não liga a "remover". Ao salvar, o item some sem dizer para onde
+   foi (o aviso diz só "Item atualizado"), e o único jeito de achá-lo é uma caixa solta no alto,
+   "Mostrar itens desativados", que ninguém sabe para que serve.
+2. **"Desfazer último registro" é o botão mais óbvio de "tirar"** e não tira o produto: apaga o
+   último toque de "Acabou" ou "Reposto". É o que a pessoa tenta primeiro.
+3. **"Incluir item"**: "incluir" e "item" são palavras de sistema; a pessoa pensa em "adicionar
+   produto". O botão fica só no canto do título, sem frase que diga o que a tela faz.
+4. **Estado vazio** ("Nenhum item cadastrado. Comece pelo primeiro material que a clínica
+   controla.") não ensina o uso e repete um segundo botão "Incluir item" ao lado do primeiro;
+   quando só há itens desativados, ele mente ("nenhum item cadastrado").
+5. **"Acabou" e "Reposto"** aparecem sem nenhuma explicação; os dois botões têm o mesmo peso. A
+   situação "Sem registro" também não diz o que fazer.
+6. **Três botões de texto no cartão** (Editar no alto, Desfazer embaixo) sem hierarquia, todos
+   com cara de link; nenhum deles diz "remover".
+7. **Formulário**: título "Incluir item", campo "Nome do item", botão "Salvar" (o verbo da ação
+   muda três vezes) e, na edição, uma caixa técnica ("Item ativo").
+8. **Estrutura**: os nomes dos itens são `h3` direto sob o `h1` (pula o `h2`).
+
+**Vocabulário único.** "Produto" em toda a tela, no lugar de "item" (também em
+`content/indicators.js`, "os itens do estoque" vira "os produtos do estoque", e nos rótulos de
+auditoria em `content/audit.js`). A ação é sempre **Adicionar**, **Editar nome**, **Remover**,
+**Restaurar**. "Acabou" e "Reposto" não mudam (D19).
+
+**O que muda, em uma frase cada.**
+
+- O botão `primary` passa a ser **"Adicionar produto"**, e a tela ganha uma frase que explica o uso.
+- **"Remover"** passa a existir no próprio cartão, com diálogo de confirmação.
+- Remover **apaga de verdade** o produto que nunca teve registro e **guarda** o que já teve (para o
+  giro do mês não perder histórico); o guardado fica em "Produtos removidos", com "Restaurar".
+- A caixa "Item ativo" e a caixa "Mostrar itens desativados" **saem**.
+- "Desfazer último registro" encolhe para um "Desfazer" junto da situação, longe de "Remover".
+- Estado vazio que ensina em duas frases; busca só quando a lista cresce.
+
+**Composição (celular de 390 px, uma coluna; de `md` em diante a mesma grade de cartões de 16.5).**
+
+```
+Estoque                                     ← h1
+Marque “Acabou” quando um produto terminar e   ← --text-sm --text-muted, até 60ch
+“Reposto” quando ele chegar.
+[ + Adicionar produto ]                     ← primary; largura total no celular, à direita no título a partir de md
+[ Buscar produto ........ ]                 ← só com 8 ou mais produtos
+(h2 oculto: "Produtos em uso")
+┌───────────────────────────────────────────┐
+│ Luvas                                     │  h3 --text-md 600
+│ [PackageX Em falta desde 12/11]  Desfazer │  situação (6.13) + ghost "Desfazer" à direita
+│ [ Acabou ]  [ Reposto ]                   │  secondary, 1fr cada, 44 px (como hoje)
+│ ✎ Editar nome     🗑 Remover               │  dois ghost; Remover não é alert (o alert fica para o diálogo)
+└───────────────────────────────────────────┘
+▸ Produtos removidos (2)                    ← h2 com botão de abrir/fechar, fechado; só existe se N > 0
+```
+
+Cartão de produto removido (dentro de "Produtos removidos"): nome, chip tracejado **Removido** (o
+`stock-row__inactive` de hoje), a última situação em `--text-muted`, e um único botão `secondary`
+**Restaurar** (`ArchiveRestore`). Sem "Acabou", "Reposto", "Editar nome" e "Remover". Abaixo do
+título da seção, uma frase: "Estes produtos não aparecem na lista nem recebem registros. As
+reposições deles continuam contando nos indicadores."
+
+**Textos exatos (`content/stock.js`).**
+
+| Onde | Texto |
+| --- | --- |
+| Título da tela | Estoque |
+| Frase de uso (com produtos) | Marque “Acabou” quando um produto terminar e “Reposto” quando ele chegar. |
+| Botão principal | Adicionar produto |
+| Vazio (nenhum produto, nem removido) | `Package` 24 px + `h2` "Nenhum produto no estoque ainda" + "Aqui você acompanha os produtos da clínica. Adicione o primeiro e, depois, marque “Acabou” e “Reposto” conforme o uso." + botão `primary` "Adicionar produto" |
+| Vazio (só há removidos) | "Nenhum produto na lista." + o mesmo botão + a seção "Produtos removidos (N)" logo abaixo |
+| Busca | Rótulo "Buscar produto"; resultado `aria-live="polite"`: "3 produtos encontrados." / "Nenhum produto com “luva”." + botão `ghost` "Limpar busca" |
+| Situação | "Em falta desde 12/11" · "Reposto em 05/11" · **"Ainda sem registro"** (era "Sem registro") |
+| Botões do cartão | Acabou · Reposto · Desfazer · Editar nome · Remover · Restaurar |
+| Rótulo falado (`aria-label`, começa pelo texto visível) | "Acabou: Luvas", "Reposto: Luvas", "Desfazer último registro: Luvas", "Editar nome: Luvas", "Remover: Luvas", "Restaurar: Luvas" |
+| Folha de adicionar | Título "Adicionar produto"; campo "Nome do produto"; dica "Escreva como a equipe chama o material. Só o nome: sem quantidade, valor ou dados de pacientes."; botão "Adicionar produto" (ocupado: "Adicionando") |
+| Folha de editar | Título "Editar nome do produto"; mesmo campo e dica; botão "Salvar nome" (ocupado: "Salvando"). **Sem** caixa "Ativo" |
+| Nome repetido (campo) | "Já existe um produto com este nome." Se o repetido está em "Removidos" (a lista já está carregada, comparar sem maiúsculas e sem acentos): "“Luvas” foi removido antes. Restaure-o em vez de criar outro." e, dentro da folha, botão `secondary` "Restaurar “Luvas”" |
+| Nome vazio / longo | "Digite o nome do produto." / "Use até 80 caracteres." |
+| Aviso: adicionado | "Produto adicionado: Luvas." |
+| Aviso: nome salvo | "Nome atualizado: Luvas." |
+| Aviso: acabou / reposto / desfeito | "Registrado: Luvas em falta." / "Registrado: Luvas reposto." / "Registro desfeito: Luvas." |
+| Aviso: removido | Apagado: "Produto removido: Luvas." Guardado: "Produto removido: Luvas. Para voltar com ele, abra “Produtos removidos”, no fim da página." |
+| Aviso: restaurado | "Produto restaurado: Luvas." |
+| Erros que recarregam | "Este produto já está em falta." · "Este produto foi removido. Restaure-o para registrar de novo." · "Este já não é o último registro do produto. A lista foi atualizada." · "Este produto não existe mais. A lista foi atualizada." |
+| Seção de removidos | Botão "Produtos removidos (2)" (`aria-expanded`) |
+
+**Diálogo "Remover" (`ConfirmDialog` com `hard`, 6.9: "Voltar" é o principal e leva o foco;
+quem confirma é o `alert`).** O texto depende de `item.lastEvent === null`.
+
+| | Produto que nunca teve registro | Produto com registro |
+| --- | --- | --- |
+| Título | Remover “Luvas”? | Remover “Luvas”? |
+| Texto | “Luvas” será apagado da lista. Como nunca teve registro, não fica nada guardado. | “Luvas” sai da lista e deixa de receber registros. As reposições dele continuam contando nos indicadores. Dá para restaurar depois, em “Produtos removidos”. |
+| Confirmar / ocupado | Remover produto / Removendo | Remover produto / Removendo |
+
+O aviso final diz o que **de fato** aconteceu (a resposta da API traz `outcome`), mesmo que o
+texto do diálogo tenha ficado desatualizado por uma corrida entre duas pessoas.
+
+**Como reativar.** "Produtos removidos" → "Restaurar" (usa o `PATCH` de hoje com `{ active: true }`,
+sem diálogo: não é destrutivo). O produto volta à lista com a situação que tinha.
+
+**Dados.** O painel passa a pedir **sempre** `includeInactive=true` e separa na tela os ativos dos
+removidos (uma chamada só; a lista de uma clínica é curta). Assim, "Produtos removidos (N)" só
+aparece quando N > 0, a recarga não pisca ao abrir a seção e o aviso de nome repetido sabe se o
+produto está removido.
+
+**Busca.** Aparece com 8 ou mais produtos ativos; filtra no navegador, sem acento e sem maiúsculas,
+por qualquer trecho do nome; `type="search"`, rótulo visível; busca ativa não esconde "Produtos
+removidos". Esc limpa o campo.
+
+| Estado | Comportamento |
+| --- | --- |
+| Carregando | O botão "Adicionar produto" já aparece; quatro esqueletos de linha (6.16) e `<output>` "Carregando o estoque" |
+| Erro ao carregar | `Notice error` "Não foi possível carregar o estoque." + "Tentar novamente"; o botão "Adicionar produto" continua |
+| Erro ao remover, restaurar ou registrar | `Notice error` no alto (404 recarrega e avisa; 429 com o tempo; 403 "Você não tem acesso a esta ação."); no diálogo, o erro fica dentro dele |
+| Sem conexão | Botões que gravam `disabled` e faixa global (6.15); nada é enfileirado |
+| Ocupado | Só o botão tocado mostra "Removendo" ou fica `disabled`; o resto da lista segue usável |
+
+**Um primário por tela.** Com produtos, "Adicionar produto" fica no alto; no estado vazio ele fica
+dentro do painel vazio e **sai do alto** (nunca dois botões iguais; hoje são dois).
+
+**Acessibilidade.**
+
+- Ordem de leitura e de Tab: `h1`, frase, "Adicionar produto", busca, cartões (Acabou, Reposto,
+  Editar nome, Remover; "Desfazer" vem logo depois da situação, antes de "Acabou"), "Produtos
+  removidos". Hierarquia certa: `h2` oculto "Produtos em uso" sobre a lista e `h2` "Produtos
+  removidos"; os nomes ficam `h3`.
+- Todo botão repetido tem rótulo falado com o nome do produto (tabela acima); o texto visível é o
+  começo do rótulo (WCAG 2.5.3).
+- "Remover" abre diálogo modal: foco em "Voltar", Esc fecha, foco preso e devolvido a "Remover"
+  se o cartão continuar na tela; se o produto saiu da lista, o foco vai ao `h1` (`useRescueFocus`)
+  e o aviso (`role="status"`) diz o que aconteceu. Clique no fundo não confirma.
+- Estado nunca só por cor: situação com ícone e texto; "Removido" em chip tracejado com texto.
+- Alvos de 44 px (`--size-touch`); os botões `ghost` do rodapé do cartão têm espaço de 8 px
+  (`--space-2`) entre si, para não tocar um no outro.
+- Resultado da busca e a abertura de "Produtos removidos" anunciados por `aria-live="polite"` e
+  `aria-expanded`/`aria-controls`.
+- Sem animação nova; a seção abre sem transição (respeita `prefers-reduced-motion` por não ter
+  movimento).
+
+**Responsividade.** 320 a 390 px: uma coluna; botão "Adicionar produto" com largura total logo
+abaixo da frase; "Acabou" e "Reposto" `1fr` cada; rodapé do cartão com "Editar nome" e "Remover"
+lado a lado (quebram em duas linhas só se faltar largura); diálogo com botões empilhados de largura
+total; folha de baixo (6.10). `md` e acima: grade de cartões de 16.5, botão à direita do título.
+O rodapé do cartão usa o recuo negativo do botão `ghost` (`margin-inline-start: calc(var(--space-3)
+* -1)`) para alinhar o texto com o nome; a busca ocupa a largura da grade.
+
+**Mapa para o frontend-developer.**
+
+| Arquivo | Mudança |
+| --- | --- |
+| `admin/src/content/stock.js` | Todos os textos acima; sai `include`, `showInactive`, `form.active`, `form.activeHint` |
+| `admin/src/pages/Stock/StockPage.jsx` (+ `.css`) | Frase de uso; busca; separar ativos e removidos; seção "Produtos removidos"; diálogo de remover; vazio com um só botão; `h2`s; sempre `includeInactive: true` |
+| `admin/src/components/StockRow/StockRow.jsx` (+ `.css`) | Rodapé com "Editar nome" e "Remover"; "Desfazer" na linha da situação; variante de removido com "Restaurar"; sai "Editar" do alto |
+| `admin/src/components/StockItemForm/StockItemForm.jsx` | Sem a caixa "Ativo"; textos novos; botão com o verbo certo; "Restaurar “X”" no erro de nome removido |
+| `admin/src/services/stockApi.js`, `utils/stockSchemas.js` | `removeItem(id)`; `buildItemChanges` só com o nome |
+| `admin/src/content/indicators.js`, `audit.js` | "item" vira "produto"; rótulo de `stock.item_removed` |
+| Testes | Adicionar; remover sem registro (apaga) e com registro (guarda); restaurar; nome repetido de removido; busca; foco depois de remover; rótulos falados distintos |
+
+**Contrato novo da API (`backend/src/modules/stock/`).** Uma rota, sem tocar nas existentes:
+
+`DELETE /api/admin/stock/items/:id` — permissão `stock.manage` (proprietária e recepção), mesmo
+limite de escrita das outras (`adminWrite`), sem corpo. Numa transação, com `lockItem` (como o
+registro e o desfazer):
+
+| Situação do produto | O que faz | Resposta |
+| --- | --- | --- |
+| Não existe (ou já foi apagado) | nada | 404 `NOT_FOUND` "Produto não encontrado." |
+| Existe e **não tem nenhum registro** (ativo ou não) | apaga a linha de `stock_items` | 200 `{ "outcome": "DELETED", "id": "<id>" }` |
+| Existe e **tem registro** e está ativo | `active = false` | 200 `{ "outcome": "ARCHIVED", "item": StockItem }` |
+| Existe, tem registro e **já está removido** | nada (idempotente, sem auditoria nova) | 200 `{ "outcome": "ARCHIVED", "item": StockItem }` |
+
+- Não há 409 novo: quem decide entre apagar e guardar é o servidor, depois de travar o produto,
+  então não há corrida a resolver. Um "Acabou" que chegue junto com a remoção espera a trava e
+  recebe 404 (apagado) ou 409 `STOCK_ITEM_INACTIVE` (guardado), que a tela já trata.
+- A chave estrangeira `stock_events.stock_item_id` continua `RESTRICT`: o banco também impede
+  apagar um produto com registro.
+- Auditoria nova: `stock.item_removed`, `entityType: "stock_item"`, `details: { outcome:
+  "DELETED" | "ARCHIVED" }` (`audit.actions.js`; `entity_id` não tem chave estrangeira, então o id
+  do apagado fica no registro). Sem nome do produto no detalhe.
+- O nome de um produto **guardado continua reservado** (nome único): criar outro igual dá 409
+  `STOCK_ITEM_EXISTS`, e a tela explica e oferece "Restaurar". Apagado de verdade, o nome fica livre.
+- `PATCH /items/:id` fica como está (a tela só manda `name`, ou `active: true` para restaurar).
+- Mensagens do servidor passam de "item" para "produto" (`MESSAGES` em `stock.service.js`).
+- Testes do backend: sem registro apaga e libera o nome; com registro guarda e o giro do mês
+  (`restocksByItem`) continua contando o produto; segunda chamada idempotente; 404; recepção
+  pode; sem sessão 401; resposta sem nenhuma chave de dinheiro (varredura da seção 12.1).
+- `docs/painel-administrativo.md` (6.4 e 8.6) precisa ganhar a linha da rota nova e trocar
+  "Ativo ou inativo (o inativo some...)" por "removido (guardado) ou apagado".
+
+**Fora do plano (por decisão D19):** quantidade, validade, lote, fornecedor e valor.
+
+**Perguntas para o usuário.**
+
+1. Remover apagar de vez só o produto que nunca teve registro e guardar o que já teve (para o giro
+   do mês e a lista de "Produtos removidos") serve? A alternativa é apagar sempre, o que faria o
+   giro perder o nome e as reposições do produto.
+2. O Estoque hoje só diz "Acabou" e "Reposto", sem quanto resta. Quantidade faria falta no dia a
+   dia (por exemplo "restam 3")? Não está no plano; só registro a pergunta.
+3. A dica do campo pode dar exemplos de produtos (como "luvas")? 6.4 diz que o plano não sugere
+   itens, então ficou sem exemplo.
+4. Faz sentido mostrar os produtos "Em falta" primeiro na lista? Hoje é só por nome.
+
+#### 7.9.2 Estoque com quantidade (2026-12-13, alinhada à seção 18 em 2026-12-14)
+
+**Substitui em parte a 7.9.1.** Decisão do usuário (CLAUDE.md 3.5): o produto tem nome, valor e
+quantidade que ainda resta; "Reposto" pede a quantidade que chegou; **"Acabou" sai**; a quantidade
+cai sozinha quando a consulta de um procedimento que usa o produto é concluída; chegando a zero,
+o produto fica "Em falta". O valor é dinheiro: só quem tem `finance.view` (a proprietária, P) vê e
+só quem tem `finance.manage` informa; a recepção (R) vê nome e quantidade e adiciona e repõe sem
+valor. O contrato é o da seção 18 de `docs/painel-administrativo.md` (18.2 a 18.6). Análise
+estática; só tokens, componentes e peças que já existem (`SwitchField` de 19.1, `MoneyField`,
+`Sheet`, `ConfirmDialog`, `Notice`).
+
+**Continua da 7.9.1:** vocabulário "produto"; "Adicionar produto" como único botão `primary`
+(no alto, ou dentro do painel vazio); "Remover" (apaga se nunca teve movimento, guarda se teve) e
+"Restaurar"; "Produtos removidos"; busca com 8 ou mais produtos; `h2` oculto "Produtos em uso";
+rótulos falados com o nome do produto; diálogo `hard`; carregando, erro e sem conexão.
+**Sai:** "Acabou", "Reposto", "Desfazer" (um engano se acerta com "Corrigir"), a situação "Em
+falta desde 12/11" e a frase de uso antiga. **Sem "Acabando"** (plano 18.1, Q9): só "Em falta".
+**Lista:** produtos "A conferir" primeiro, depois "Em falta", depois os demais, cada grupo por
+nome.
+
+**O que a tela lê (18.4).** Produto: `id`, `name`, `unit`, `quantity`, `quantityKnown`,
+`status` (`OUT` = quantidade 0 e conferida, `IN_STOCK`, `CHECK` = veio do estoque antigo, sem
+quantidade), `active`, `hasMovements` (ignora o movimento inicial), `usage`
+(`[{ serviceId, serviceName, perAppointment }]`) e `unitPriceCents`, **chave que só existe para
+quem tem `finance.view`**: R nunca a recebe, e o painel não deixa espaço para ela. Movimento: `id`,
+`kind` (`INITIAL`, `RESTOCK`, `CONSUMPTION`, `CORRECTION`), `delta`, `balanceAfter`, `shortfall`,
+`occurredAt`, `serviceName` (só no consumo) e `reason` (`COUNT`, `LOSS`, `DISCARD`, `OTHER`; só na
+correção); **nunca paciente, consulta ou valor**. Rotas que a tela chama: `GET /stock/items`,
+`POST /stock/items`, `PATCH /stock/items/:id`, `DELETE /stock/items/:id`, `POST
+/stock/items/:id/restocks`, `POST /stock/items/:id/corrections` (manda `expectedQuantity`),
+`GET /stock/items/:id/movements` (30 mais recentes) e, para "Usado nos procedimentos", o `GET
+/services` que já existe (`agenda.view`, toda a equipe; só procedimentos ativos).
+
+**Unidade.** Lista fixa num campo de escolha (assim "1 frasco" e "49 frascos" saem certos, sem
+adivinhar plural): Unidade/unidades (padrão), Frasco/frascos, Ampola/ampolas, Seringa/seringas,
+Caixa/caixas, Pacote/pacotes, Tubo/tubos, Par/pares. O texto da tela usa a forma certa pela
+quantidade (1 = singular).
+
+**Cartão do produto (celular de 390 px, uma coluna; a partir de `md`, a grade de 16.5).**
+
+```
+┌─▌─────────────────────────────────────────┐   barra âmbar só se "Em falta"
+│ Ácido hialurônico                         │   h3 --text-md 600
+│ 49 frascos                                │   número --text-xl 600 tabular-nums + unidade --text-md
+│ [PackageX Em falta]                       │   chip âmbar (6.5), só com status OUT
+│ Usado em: Preenchimento labial            │   --text-sm --text-muted
+│ (1 frasco por atendimento)                │
+│ Valor unitário R$ 120,00 · Total R$ 5.880,00   ← só P, --text-sm
+│ [ Repor ]  [ Corrigir ]                   │   secondary, 1fr cada, 44 px
+│ Histórico   Editar   Remover              │   ghost (History, Pencil, Trash2)
+└───────────────────────────────────────────┘
+```
+
+- **Quantidade é a informação principal**: número grande e a unidade, lidos juntos ("49 frascos")
+  em um só `<p>`. Com 0: "0 frascos" mais o chip **Em falta** (ícone e texto; a cor sozinha não
+  basta). Sem estado "Em estoque": o número já diz.
+- **"Usado em"**: até 2 procedimentos ("Usado em: Preenchimento labial (1 frasco por
+  atendimento)"; com mais: "…e mais 2"); nenhum: "Não está ligado a nenhum procedimento. A
+  quantidade só muda quando você repõe ou corrige."
+- **Valor (só com `finance.view`)**: "Valor unitário R$ 120,00 · Total R$ 5.880,00"
+  (`formatMoney`; o total é quantidade vezes valor, só com `status` diferente de `CHECK`). Sem
+  valor: "Valor não informado" e "Editar" leva ao campo. R não vê a linha.
+- "Corrigir" mostra só esse texto; o rótulo falado é "Corrigir quantidade: Ácido hialurônico". Com
+  menos de 20 rem de cartão (320 px), "Repor" e "Corrigir" empilham em largura total (container
+  query, como em `StockRow.css`).
+
+**Produto que veio do estoque antigo (`status` `CHECK`; chip "Conferir quantidade").** Os produtos
+que já existiam nasceram com quantidade 0 que **ninguém conferiu**; mostrar "0 frascos" ou "Em
+falta" seria mentira. É um terceiro estado, diferente de "Em falta":
+
+```
+┌───────────────────────────────────────────┐   sem barra âmbar
+│ Toxina botulínica                         │
+│ Quantidade a conferir                     │   no lugar do número, --text-md 600
+│ [ClipboardCheck Conferir quantidade]      │   chip de borda tracejada, texto --text
+│ Usado em: Botox (1 ampola por atendimento)│
+│ [ Informar quantidade ]                   │   secondary, largura total; sem "Repor" nem "Corrigir"
+│ Histórico   Editar   Remover              │
+└───────────────────────────────────────────┘
+```
+
+- O chip "Em falta" é cheio, âmbar, com `PackageX`; o "Conferir quantidade" é **tracejado**, com
+  `ClipboardCheck`: as duas formas e os dois ícones diferem sem depender de cor.
+- Sem número, sem "Total" (P vê só o valor unitário). Fora da soma do estoque (resumo, abaixo).
+- **"Informar quantidade"** abre a mesma folha de "Corrigir quantidade" com estas diferenças:
+  título "Informar quantidade: Toxina botulínica"; contexto "Este produto veio do estoque antigo,
+  sem quantidade. Conte quanto há agora."; campo "Quantas unidades há agora" (foco inicial, 0
+  vale); **sem "Motivo"** (a tela manda `COUNT`) e sem prévia; botão `primary` "Salvar quantidade"
+  (ocupado: "Salvando"). Aviso: "Quantidade informada: Toxina botulínica tem 12 ampolas." Depois,
+  o cartão vira um cartão normal ("Repor" e "Corrigir").
+- **"Repor" fica escondido** no cartão `CHECK`: repor sobre uma quantidade desconhecida soma ao
+  zero errado.
+- **Aviso no alto da tela** (`Notice warning`, sem fechar; some quando não resta nenhum `CHECK`),
+  logo abaixo da frase de uso: "3 produtos vieram do estoque antigo e estão sem quantidade. Toque
+  em “Informar quantidade” em cada um." (um produto: "1 produto veio do estoque antigo e está sem
+  quantidade. Toque em “Informar quantidade” nele.").
+
+**Resumo no alto (`dl` em painel de 6.0, abaixo da frase de uso e do aviso acima).** 3 colunas a
+partir de `md`, uma linha por dado (rótulo à esquerda, valor à direita) no celular: **Produtos**
+(12, só os ativos), **Em falta** (2, `PackageX`, só `OUT`) e, só com `finance.view`, **Valor do
+estoque** (R$ 12.340,00, `tabular-nums`; soma quantidade vezes valor dos produtos com valor e
+quantidade conferida). Se algum ficou fora, uma linha `--text-xs --text-muted`: "3 produtos sem
+valor ou sem quantidade conferida não entram na soma." R vê só Produtos e Em falta.
+
+**Folha "Adicionar produto".** Campos, nesta ordem (um por linha; `focusFirstField`):
+
+| Campo | Rótulo e dica | Regra |
+| --- | --- | --- |
+| Nome | "Nome do produto" / "Escreva como a equipe chama o material. Sem dados de pacientes." | 1 a 80, igual a hoje |
+| Unidade | "Unidade" / "Como você conta este produto." | Escolha da lista acima, padrão "Unidade" |
+| Quantidade | "Quantidade que tem agora" / "Só números. Conte o que está guardado hoje." | `quantityMask`, 0 a 99.999; vazio é erro ("Digite a quantidade.") |
+| Valor (só com `finance.view`) | "Valor de cada unidade" / "Só números; se tiver centavos, use a vírgula: 120 ou 120,50. Só a proprietária vê este valor." | `MoneyField` (com a máscara de 7.9.3); opcional |
+| Usado nos procedimentos | Grupo (`fieldset`, legenda "Usado nos procedimentos") com apoio: "Quando uma consulta destes procedimentos for concluída, a quantidade diminui sozinha. Pode deixar tudo desligado e ligar depois." | Uma linha por procedimento ativo (de `GET /services`) |
+
+Cada linha de procedimento repete o molde de 19.4: `SwitchField` com o nome do procedimento
+(Ligado/Desligado) e, **ligado**, logo abaixo um campo "Quantidade usada por atendimento:
+Preenchimento labial" (`quantityMask`, 1 a 999, padrão 1, sufixo com a unidade: "frasco(s)"). Desligado, o
+número fica guardado até fechar a folha. Rótulo falado distinto por procedimento. Botão
+`primary` **"Adicionar produto"** (ocupado: "Adicionando"), fixo no fim da folha como em 19.4.
+Aviso: "Produto adicionado: Ácido hialurônico, 50 frascos."
+
+**Folha "Editar produto"** (substitui "Editar nome do produto"): Nome, Unidade, Valor (só com
+`finance.view`; esvaziar o campo limpa o valor) e o mesmo grupo "Usado nos procedimentos". **A
+quantidade não se edita aqui** (a API recusa): aparece só como texto ("Quantidade agora: 49
+frascos. Para mudar, use Repor ou Corrigir.") para toda mudança ficar no histórico; no produto
+`CHECK`: "Quantidade ainda não informada. Use “Informar quantidade”." Botão "Salvar produto"
+(ocupado: "Salvando"). Aviso: "Produto atualizado: Ácido hialurônico."
+
+**Folha "Repor" (título "Repor: Ácido hialurônico").**
+
+- Linha de contexto: "Agora há 49 frascos."
+- Campo **"Quantidade que chegou"** (foco inicial; `quantityMask`; dica "Só o que chegou agora. A
+  quantidade é somada ao que já há."). Mínimo 1; com a soma acima de 99.999: "O total não pode
+  passar de 99.999."
+- Prévia `aria-live="polite"`, que muda ao digitar: "Vão ficar 99 frascos."
+- **Só com `finance.manage`**: `MoneyField` "Novo valor de cada unidade (opcional)", já
+  preenchido com o valor atual, dica "Deixe como está se o valor não mudou." O valor novo passa a
+  ser o valor unitário do produto; a reposição **não** lança gasto no Financeiro (D37).
+- Botão `primary` **"Registrar reposição"** (ocupado: "Registrando"). O aviso usa a quantidade
+  que a **resposta** traz (não a prévia, que pode ter ficado velha): "Reposto: Ácido hialurônico,
+  mais 50. Agora há 99 frascos."
+- Erros: vazio "Digite a quantidade que chegou."; zero "Digite 1 ou mais."; produto removido
+  (409 `STOCK_ITEM_INACTIVE`): a folha fecha e a página avisa "Este produto foi removido.
+  Restaure-o para registrar de novo."
+
+**Folha "Corrigir quantidade" (título "Corrigir quantidade: Ácido hialurônico").** Para acertar a
+contagem (perda, quebra, conferência), não para repor.
+
+- Contexto: "O sistema diz que há 49 frascos."
+- **"Quantidade certa agora"** (foco inicial; `quantityMask`; já preenchida com a atual; 0 vale).
+- **"Motivo"** (campo de escolha, obrigatório): Contagem, Perda ou quebra, Descarte, Outro motivo
+  (`COUNT`, `LOSS`, `DISCARD`, `OTHER`; sem texto livre).
+- Prévia: "Vai de 49 para 47 (2 a menos)." / "(2 a mais)."; igual à atual: erro "A quantidade é a
+  mesma. Não há nada para corrigir."; sem motivo: "Escolha o motivo."
+- A tela manda `expectedQuantity` = a quantidade que a pessoa **viu**. Se outra pessoa repôs ou uma
+  consulta consumiu nesse meio-tempo, a API devolve 409 `STOCK_QUANTITY_CHANGED`: a folha fecha, a
+  lista recarrega e a página mostra `Notice warning` "A quantidade mudou enquanto você corrigia. A
+  lista foi atualizada; confira e corrija de novo."
+- Botão `primary` **"Corrigir quantidade"** (ocupado: "Corrigindo"). Aviso: "Quantidade
+  corrigida: Ácido hialurônico agora tem 47 frascos."
+
+**Histórico (folha "Histórico: Ácido hialurônico")**, os 30 movimentos mais recentes, mais novos em
+cima, em `ul`:
+
+| Tipo | Linha |
+| --- | --- |
+| Quantidade inicial | "12/11, 09:10 · Quantidade inicial: 50" |
+| Reposição | "05/12, 14:30 · Reposição: mais 50 · Ficaram 99" |
+| Consumo | "12/12, 10:00 · Consumo: menos 1 · Preenchimento labial · Ficaram 98" |
+| Consumo com falta | "13/12, 11:00 · Consumo: menos 1; faltou 2 · Preenchimento labial · Ficaram 0" |
+| Correção | "12/12, 18:00 · Correção: de 98 para 96 · Contagem" (o "de" vem de `balanceAfter` menos `delta`) |
+
+O sinal vai em palavra ("mais", "menos"), não só em cor ou símbolo. Vazio: "Ainda não há
+movimentos. Reposições, consumos dos procedimentos e correções aparecem aqui." Carregando: três
+esqueletos de linha; erro: `Notice error` "Não foi possível carregar o histórico." + "Tentar
+novamente". O consumo mostra o procedimento e **nunca o paciente**. Os registros antigos de
+"Acabou" e "Reposto" (sem quantidade) não aparecem.
+
+**Remover (muda só o texto).** "Sem movimento" vale por `hasMovements` (o registro inicial não
+conta). Sem: "“Luvas” será apagado da lista. Como nunca teve movimento, não fica nada guardado.
+As consultas concluídas daqui para a frente não descontam mais dele." Com movimento: "“Luvas” sai
+da lista e deixa de receber reposições e consumos. O histórico dele continua guardado. Dá para
+restaurar depois, em “Produtos removidos”." Se `quantity > 0`, a frase "Ainda há 49 frascos."
+vem antes.
+
+**Aviso de produto que acabou, na consulta (`stockAlerts`).** Quando concluir uma consulta (botão
+"Compareceu" ou "Concluir com valor", o `PUT` do valor) deixa algum produto em 0, a resposta
+traz `stockAlerts` = `[{ itemId, name, unit, quantity, shortfall }]` (`shortfall` 0 = só acabou;
+maior que 0 = faltou). Sem alerta, nada muda. Com alerta, um `Notice warning` (ícone
+`TriangleAlert`), igual para P e R (não tem dinheiro), no mesmo lugar onde o aviso de sucesso da
+ação já aparece:
+
+| Onde | Como |
+| --- | --- |
+| **Folha da consulta** (`AppointmentSheet`) | Pelo `notice` que a folha já tem (anunciado e com o foco, 6.10): o aviso de sucesso fica e o `Notice warning` entra logo abaixo, **sem sumir sozinho** |
+| **Diálogo de valor recebido** (`IncomeDialog`, modo concluir) | Hoje fecha ao dar certo. **Com alerta**, em vez de fechar vira uma tela de resultado dentro do mesmo diálogo: título "Consulta concluída", `Notice success` "Consulta marcada como realizada. Valor registrado.", o `Notice warning` e um só botão `primary` "Entendi" (foco no aviso, `tabindex="-1"`; Esc e "Entendi" fecham e entregam `onDone` como hoje). Sem alerta: o comportamento de hoje |
+| **Lista sem folha** (cartão de Pedidos, linha da Agenda) | O aviso da própria página, `Notice warning` abaixo do de sucesso, até a pessoa fechar |
+
+Texto (o conteúdo é de `content/stock.js`; o content-writer pode revisar): um produto,
+"Ácido hialurônico acabou com esta consulta." (`shortfall` 0) ou "Ácido hialurônico acabou:
+faltou 1 frasco para esta consulta." (`formatQuantity(shortfall, unit)`); vários produtos,
+título "Produtos que acabaram com esta consulta" e uma lista com uma frase por produto. Fecha com
+a frase "Confira o estoque e use “Repor” quando chegar mais." e, para quem tem `stock.manage`, um
+link `ghost` "Ir para o Estoque". A reabertura da consulta devolve o consumo sem aviso (a
+resposta não traz alerta).
+
+**Textos novos (resumo; o resto de 7.9.1 vale).**
+
+| Onde | Texto |
+| --- | --- |
+| Frase de uso | Aqui você vê quanto resta de cada produto. A quantidade diminui sozinha quando uma consulta é concluída; use “Repor” quando chegar mais. |
+| Vazio | `h2` "Nenhum produto no estoque ainda" + "Aqui você acompanha quanto resta de cada produto. Adicione o primeiro e diga quantos há; depois ligue-o aos procedimentos que o usam e a quantidade diminui sozinha." + `primary` "Adicionar produto" |
+| Botões do cartão | Repor · Corrigir · Informar quantidade (só `CHECK`) · Histórico · Editar · Remover · Restaurar |
+| Rótulos falados | "Repor: X", "Corrigir quantidade: X", "Informar quantidade: X", "Histórico: X", "Editar: X", "Remover: X", "Restaurar: X" |
+| Erros (recarregam a lista) | "Este produto foi removido. Restaure-o para registrar de novo." · "A quantidade mudou enquanto você corrigia. A lista foi atualizada; confira e corrija de novo." · "Este produto não existe mais. A lista foi atualizada." |
+
+**Estados e acessibilidade (somam-se aos de 7.9.1).**
+
+| Estado | Comportamento |
+| --- | --- |
+| Carregando | Botão "Adicionar produto", resumo e quatro esqueletos de cartão com a forma do cartão |
+| Erro | `Notice error` "Não foi possível carregar o estoque." + "Tentar novamente"; o botão de adicionar fica |
+| Corrigir com a quantidade desatualizada | 409 `STOCK_QUANTITY_CHANGED`: folha fecha, lista recarrega, aviso na página (texto acima) |
+| Sem conexão | "Repor", "Corrigir", "Informar quantidade", "Remover" e os botões das folhas `disabled`; faixa global (6.15) |
+| Sem `finance.view` (R) | Nenhum campo, linha, texto ou dica de valor; nem espaço vazio no lugar |
+
+- Número e unidade num só texto para o leitor de tela ("49 frascos"; no `CHECK`, "Quantidade a
+  conferir"). Os chips "Em falta" e "Conferir quantidade" têm texto.
+- Folhas: foco no primeiro campo; Esc fecha; foco volta ao botão que abriu (ou ao `h1` se o
+  produto sumiu); erros por campo ligados por `aria-describedby`; o campo com erro recebe o foco.
+- A prévia ("Vão ficar 99 frascos.") é `aria-live="polite"` e não repete a cada tecla: só quando o
+  número fecha (pausa de 400 ms).
+- `SwitchField` por procedimento: nome do procedimento no rótulo; o campo de quantidade de cada um
+  tem rótulo próprio com o nome do procedimento.
+- O aviso de `stockAlerts` é `role="status"` (o `Notice warning` já é) e leva o foco quando a
+  folha ou o diálogo o mostram, para quem usa leitor de tela ouvir antes de fechar.
+- Alvos de 44 px; sem animação nova (a seção de removidos e as folhas seguem 6.10).
+
+**Responsividade.** 1440 px: resumo em 3 colunas, grade de cartões de 16.5, folha lateral. 768 px:
+2 colunas de cartões, folha lateral a partir de `lg` (1024), de baixo antes disso. 390 px: uma
+coluna, resumo em linhas, "Adicionar produto" em largura total, folhas de baixo com o botão
+fixo no fim, rodapé do cartão em duas linhas se faltar largura; o aviso de `stockAlerts` na
+folha da consulta ocupa a largura da folha e quebra o texto. 320 px: "Repor" e "Corrigir"
+empilhados, linha de valor quebra em duas ("Valor unitário R$ 120,00" e "Total R$ 5.880,00"),
+o diálogo de resultado com botão de largura total.
+
+**Campos que se formatam sozinhos (`admin/src/utils/inputMask.js`).** A pessoa digita só
+números. Duas máscaras novas, no mesmo molde `{ max, isKept, strip, format }` das de telefone e
+código.
+
+- `quantityMask`: só dígitos, até 5 (até 3 no "por atendimento"), sem separador; teclado
+  numérico (`inputMode="numeric"`). Letras e sinais colados são descartados.
+- `moneyMask`: ver 7.9.3, vale para todo valor em reais do painel.
+
+#### 7.9.3 Máscara de valor em todo campo de dinheiro (2026-12-14)
+
+**Comportamento.** Quem digita "120" fica com **R$ 120,00** e vê "120" enquanto digita; "1200"
+vira "1.200" na hora (o ponto de milhar aparece sozinho); "120,5" fica "120,5" e, ao sair do campo,
+"120,50". Os centavos só entram com a **vírgula**; não é a máscara de "centavos que andam da
+direita" (quem digita 120 não pode receber 1,20). Os cinco usos (`EntryForm`, `FixedExpenseForm`,
+`ServiceForm`, `FaceRegionsField`, `IncomeDialog`) mais o do estoque ganham o mesmo
+comportamento, sem mudar nenhum deles.
+
+**`moneyMask` (em `utils/inputMask.js`, mesmo molde).**
+
+| Peça | Regra |
+| --- | --- |
+| `isKept` | Dígito ou vírgula (o ponto é enfeite que a máscara recoloca, como o parêntese do telefone) |
+| `strip(raw)` | Tira "R$", espaços e letras; **só a primeira vírgula** vale; no máximo **7 dígitos** antes dela e **2** depois; zeros à esquerda saem ("007" vira "7"; "0" fica "0"). Um ponto que **não** é de milhar vale como vírgula: texto colado "120.50" ou "120.5" (sem vírgula, 1 ou 2 dígitos depois do último ponto) vira "120,50" e "120,5", em vez de virar 12.050; "1.234" (3 dígitos) continua sendo milhar. Uma vírgula sozinha vira "0," |
+| `format(chars)` | Parte inteira em grupos de 3 com ponto; mantém a vírgula e os centavos como foram digitados, inclusive a vírgula no fim ("120,") para a pessoa poder continuar |
+| `max` | 10 (7 + vírgula + 2); o corte fino é o do `strip` |
+
+Exemplos: "120" → "120"; "1200" → "1.200"; "1234567" → "1.234.567"; "12345678" → "1.234.567" (corta
+no 8º); "120,567" → "120,56"; "R$ 1.234,56" colado → "1.234,56"; ",5" → "0,5"; "abc" → ""; "120.50"
+colado → "120,50". O cursor segue a lógica atual (conta os caracteres úteis antes dele, então
+inserir um ponto de milhar não o desloca); Backspace sobre o ponto apaga o dígito ao lado, como
+já faz com o parêntese do telefone.
+
+**O que muda no `MoneyField`** (`components/MoneyField/MoneyField.jsx`, é o único arquivo de
+componente que muda; os chamadores continuam com `{...register('campo')}`):
+
+1. O campo passa a embrulhar o `onChange` que recebe: `onChange={(event) => { applyMask(moneyMask,
+   event); onChange?.(event) }}`. A máscara roda **antes** de o React Hook Form ler o valor
+   (igual a `withMask`, só que dentro do componente, para ninguém esquecer).
+2. `onBlur`: antes de `parseMoney`, tira uma vírgula solta no fim ("120," vira "120"); depois o
+   que já existe (um valor claro fica "120,00" via `formatMoneyInput`; um texto que não é valor
+   fica como está, para o formulário mostrar o erro).
+3. Dica e substituto de texto continuam (`fieldContent.moneyHint` "Use vírgula para os
+   centavos.", `moneyPlaceholder` "0,00"); `inputMode="decimal"` e o "R$" dentro da caixa e fora
+   do `<input>` continuam como estão.
+4. `parseMoney` e `formatMoney`/`formatMoneyInput` **não mudam**: o valor que a máscara deixa ("1.234,56",
+   "120") já é aceito por `parseMoney`; valores que a tela preenche ("1.234,56" vindo de
+   `formatMoneyInput`) passam pela máscara sem mudar.
+5. Testes: `inputMask.test.js` ganha os exemplos acima, mais cursor no meio, colar, Backspace
+   sobre o ponto; `MoneyField.test.jsx` confere que digitar "1200" mostra "1.200" e que o valor
+   lido pelo formulário continua em centavos corretos; os testes dos cinco chamadores que
+   digitam valor continuam passando (o valor final não muda) e os de `routes/*.test.jsx` do
+   estoque cobrem "120" = R$ 120,00.
+
+**Mapa para o frontend-developer.**
+
+| Arquivo | Mudança |
+| --- | --- |
+| `admin/src/content/stock.js` | Textos acima; unidades (singular e plural); `status` com `CHECK`; `stockAlerts`; sai "Acabou", "Reposto", "Desfazer" |
+| `admin/src/utils/inputMask.js` (+ teste) | `quantityMask`, `moneyMask` |
+| `admin/src/components/MoneyField/` (+ teste) | O `onChange` com máscara e o `onBlur` de 7.9.3 |
+| `admin/src/utils/stock.js`, `stockSchemas.js` | `formatQuantity(n, unit)`, ordem (conferir, em falta, demais), soma do estoque (sem `CHECK` e sem valor), esquemas de adicionar, repor, corrigir e informar |
+| `admin/src/services/stockApi.js` | `restockItem` (`POST /restocks`), `correctItem` (`POST /corrections` com `expectedQuantity`), `fetchMovements`; leitor aceita `status` `CHECK`, `quantityKnown`, `usage`, e `unitPriceCents` só se vier; sem `recordEvent` nem `undoEvent` |
+| `admin/src/utils/apiErrors.js`, `content/errors.js` | `STOCK_QUANTITY_CHANGED` |
+| `admin/src/pages/Stock/StockPage.jsx` (+ `.css`) | Resumo, ordem, aviso dos `CHECK`, folhas de repor, corrigir, informar e histórico |
+| `admin/src/components/StockRow/` | Quantidade, chips Em falta e Conferir quantidade, "Usado em", valor, botões novos |
+| `admin/src/components/StockItemForm/` | Nome, unidade, quantidade (só ao adicionar), valor, grupo de procedimentos |
+| Novos: `StockRestockForm/`, `StockCorrectForm/`, `StockHistory/`, `StockUsageFields/`, `StockSummary/`, `StockAlertsNotice/` | Cada um com `.css`; `StockUsageFields` usa `SwitchField`; `StockAlertsNotice` serve a folha, o diálogo e a página |
+| `admin/src/components/AppointmentSheet/`, `IncomeDialog/` (+ `.css`), `services/appointmentsApi.js`, `services/financeApi.js` | Ler `stockAlerts` da resposta; mostrar o aviso (folha pelo `notice`, diálogo com a tela de resultado, lista pelo aviso da página) |
+| `admin/src/content/indicators.js`, `audit.js` | Giro por reposições continua; rótulos de repor, corrigir, consumo |
+| Testes | R sem nada de valor no DOM; máscaras; plural; repor e corrigir com prévia e 409; `CHECK` (chip, sem "Repor", "Informar quantidade"); consumo no histórico sem paciente; ordem; `stockAlerts` nos três lugares; `moneyMask` nos cinco `MoneyField` |
+
+**Para o planejador (a 7.9.2 supõe; ajustar se a seção 18 decidir outro caminho).**
+
+1. **Informar quantidade em produto `CHECK` que tem de fato 0.** "Corrigir" com a mesma quantidade
+   dá 422 (18.3); no `CHECK`, 0 para 0 precisa valer (é o que liga `quantityKnown`).
+2. **Consumo de produto `CHECK`.** Concluir uma consulta consome de um produto cuja quantidade
+   ninguém conferiu e geraria um `stockAlerts` "acabou" falso. Sugestão: pular produto com
+   `quantityKnown = false` no consumo e no alerta.
+3. **`GET /services`** precisa trazer só procedimentos ativos (ou o painel filtra por `active`).
+4. O texto do aviso de 18.3 foi mantido; o `StockAlertsNotice` mostra o `unit` com plural certo.
 
 ### 7.10 Financeiro (`/financeiro`, só P)
 
@@ -4627,6 +5173,67 @@ estado variável).
   não renderiza partículas com movimento reduzido) e `theme.test.js` (a chave e as duas cores de
   `public/tema.js` iguais às de `utils/theme.js`).
 
+### 17.12 Tema claro com luz dourada — 2026-12-07
+
+**Pedido do usuário:** o claro estava "sem sal, uma cor só", diferente do escuro, que tem um brilho dourado no
+fundo. **Diagnóstico** (medido nas capturas): no escuro o brilho existe porque a mancha de âmbar é *mais clara*
+que o espresso do fundo (há contraste de luminosidade). No claro, o fundo era champagne com mocha, as manchas
+eram champagne e âmbar a 20 a 30% sobre o mesmo champagne, e ainda havia um véu de marfim a 10% por cima de
+tudo: a luz e a sombra quase não diferiam, e o vidro (marfim a 30%) e o cartão (31%) tinham o mesmo tom do fundo.
+
+**O que mudou (só no claro; o escuro ficou pixel a pixel igual, conferido por diferença de capturas):**
+
+| Token | Antes | Agora | Por quê |
+| --- | --- | --- | --- |
+| `--gw-shade` | marfim 10% | âmbar 16% | o véu claro chapava; o de âmbar tira o tom oliva do champagne com mocha |
+| `--gw-spot-1` / `-3` | âmbar 30% / 20% | âmbar 58% / 52% | poças de mel que dão sombra e profundidade |
+| `--gw-spot-2` | gold-light 55% | champagne-100 72% | a luz alta, à direita, de onde saem os feixes |
+| `--gw-spot-4` | champagne-100 45% | âmbar com mocha a 42% | sombra quente no canto, para a luz ter contra o quê aparecer |
+| `--gw-beam`, `-soft`, `-glow` | (não existia) | marfim 66%, champagne-100 44%, marfim 78% | feixes de luz dourada vindos de cima (a linguagem do hero do site) |
+| `--gw-wash-top` / `-bottom` | (não existia) | champagne-100 28% / âmbar 34% | lavagem vertical: luz no alto, mel mais fundo embaixo |
+| `--gw-shell-mix` (vidro) | 30% (`--gw-opacity`) | 40% | o vidro mostra o fundo, mas já separa do fundo |
+| `--gw-panel-mix` (cartão) | 31% | 68% | o cartão passa a ser a peça mais clara da tela, como no escuro |
+| `--gw-shell-sheen`, `--gw-panel-sheen` | (não existia) | marfim 55% e champagne 72% em diagonal | reflexo de luz no canto, sem blur |
+| `--gw-rail-active` / `--gw-dock-active` | marfim 75% / marfim | champagne 88% com marfim / champagne | item atual em champagne (o anel de 1,5 px continua dizendo "atual") |
+| `--gw-icon-surface` (chips, ícones) | champagne 45% | champagne 78% | |
+| `--gw-label` (título do cartão de indicador, linha de saudação, ícones do trilho) | `--text-muted` (mocha) | `--gw-accent-ink` (âmbar-café `#71461C`) | acento nos pontos certos, sem pintar o texto corrido |
+
+No escuro, os tokens novos valem o que o escuro já usava (`transparent`, `none`, 30%, 31%, `--gw-muted`), por isso
+nada muda lá. **Estrutura:** `layout.css` ganhou a camada de lavagem no fundo e o pseudoelemento
+`:is(.admin-layout, .auth-shell)::before` com os feixes (radial de brilho mais um `conic-gradient` a partir de um
+ponto acima do canto direito), com máscara que esvanece para baixo. É estático: sem animação, sem `filter`, sem
+`backdrop-filter` (custo de GPU igual ao de antes no celular). Some com `prefers-contrast: more` e
+`forced-colors`. `glass.css` lê `--gw-shell-mix`, `--gw-panel-mix` e as duas camadas de reflexo.
+`IndicatorCard.css`, `PageHeading.css` e `Rail.css` trocaram `--text-muted` por `--gw-label` (no escuro é o mesmo valor).
+
+**Não mudou:** a cor de abertura `#D6C092` (`THEME_COLORS.light`, `tema.js`, manifesto), a paleta de estados
+(verde só em "Confirmada", cinza só em estados de agenda), os tokens `--chart-*` (o lucro a 68% de âmbar mede 3,4 : 1
+sobre a área mais escura; subir para 78% cairia a 2,8 : 1 e reprovaria) e o escuro.
+
+**Contraste medido em 2026-12-07** (captura com o texto transparente; o pior pixel de fundo sob a caixa de cada
+texto, contra a cor calculada do texto; telas de entrada e de prévia, a 1440 e 390 px):
+
+| Par | Antes (0.15) | Agora |
+| --- | --- | --- |
+| Tinta sobre cartão e vidro | 11,0 a 12,8 | 13,5 a 16,5 |
+| Texto de apoio (mocha) sobre cartão / sobre a barra de topo | 5,3 / 5,3 | 6,7 a 7,5 / 6,2 |
+| Texto de apoio na tela de entrada (dica, rodapé) | | 5,2 a 5,6 |
+| Título do cartão e saudação (âmbar-café) | 4,8 | 6,2 a 6,5 |
+| Link ("Ver detalhes") direto sobre o vidro, o mais escuro da página (fim, sob a mancha âmbar) | 4,8 | 4,7 a 4,9 (o par mais justo; passa) |
+| Link da tela de entrada | 4,8 | 5,2 a 5,3 |
+| Ícones do trilho (âmbar-café) sobre o trilho | (eram mocha; não medido) | 5,6 a 6,3 (mínimo 3 : 1) |
+| Tinta sobre o item atual (champagne) | 15,6 a 17,4 | 13,5 |
+| Anel de 1,5 px (mocha) sobre o item atual (champagne) | 4,9 / 4,3 | 6,5 |
+| Série Lucro (68% de âmbar) sobre a área mais escura do gráfico | 3,5 | 3,4 |
+| Borda do chip "Pendente" sobre o fundo do chip | 3,5 | 4,3 |
+
+**Acessibilidade:** estado continua dito por ícone, texto e anel (o champagne do item atual é reforço). Movimento:
+nada se anima. Mais contraste ou cores forçadas: sem feixes, painéis opacos (já era assim). Os alvos de 44 px e o foco
+não mudaram.
+
+**Não verificado:** telas reais logadas (a prévia usou o markup real de cartões, trilho, dock e gráfico, sem banco);
+modais, folhas, Agenda com a barra do dia e Financeiro no claro novo; navegadores que não sejam o Chromium.
+
 ---
 
 ## 18. Mapa de implementação, verificação e dúvidas (seções 15, 16 e 17)
@@ -4733,3 +5340,539 @@ de tipo e tamanho no servidor.
 de 15.9 e 17.9), `dataviz` (o validador de paleta do escuro, 17.4), `frontend-design` e `ui-taste` (a
 regra de grade e a crítica das alternativas, 16.1 e 16.4), `image-to-ui` (a leitura do componente do
 usuário, 17.6, só por código: não havia imagem).
+
+---
+
+## 19. Ampliação de 2026-12-07: permissões por pessoa, gastos fixos, preço por região, anamnese e impressão
+
+**Só especificação.** Nenhum arquivo de `admin/` foi escrito nem alterado por esta seção. Pedido do usuário
+(2026-12-07): cinco funções novas para a proprietária. O coordenador chamou esta seção de "18", mas a 18 já é o
+mapa das seções 15 a 17; por isso ela é a **19**. Os textos são proposta; o content-writer pode revisar sem mudar o desenho.
+A pele é a "vidro" das seções 0 e 17 (tema claro e escuro, 17.12 para o claro novo). **Nada de pele nova:** tudo
+reaproveita os painéis, linhas, chips, folhas e diálogos que já existem; as únicas peças novas de verdade são a
+chave liga/desliga (19.1), a folha de papel da impressão (19.7) e duas máscaras de digitação.
+
+**O que ainda precisa casar com o planejador.** A seção 17 de `docs/painel-administrativo.md` (fluxo, API,
+permissões) ainda não existia quando isto foi escrito. Os nomes abaixo são os de `backend/src/modules/staff/staff.permissions.js`
+para o que já existe e **propostos** para o que é novo; cada ponto marcado com **[alinhar]** depende dessa seção.
+O que vem de `docs/anamnese-modelos.md` (tipos, `detailLabel`, 113 caracteres de privacidade, os dois modelos
+provisórios) está escrito conforme esse arquivo.
+
+### 19.1 Peças novas e tokens
+
+| Peça | O que é | Onde |
+| --- | --- | --- |
+| `SwitchField` | Chave liga/desliga com rótulo, dica e a palavra do estado ("Ligado"/"Desligado"; "Ligada"/"Desligada" nas regiões) | Permissões (19.2), regiões do rosto (19.4) |
+| `SwitchField` na grade das regiões | Mesma peça, com o campo de preço logo abaixo da linha quando ligada | 19.4 |
+| `TemplateStateChip` | Chip de estado do modelo: Em uso, Desativado, Oculto, Provisório | 19.5 |
+| `AnamnesisPaper` | Folha A4 (tela e impressão), em branco ou preenchida | 19.7 |
+| `dayOfMonthMask`, `monthMask` | Máscaras de `utils/inputMask.js`: dia (1 a 31) e mês (MM/AAAA), a pessoa digita só números | 19.3 |
+| `KindChip` com `recurring` | Chip "Gasto fixo" ou "Gasto variável" | 19.3 |
+| `IndicatorCard` com `breakdown` | Lista curta de duas linhas dentro do cartão de Gastos | 19.3 |
+
+**`SwitchField`** (a única peça de interação nova).
+
+- Marcação: `<label class="switch-field">` inteiro (alvo de toda a linha, mínimo 56 px de altura) com o texto à
+  esquerda e o controle à direita; dentro, `<input type="checkbox" role="switch">` (Espaço liga e desliga; o leitor
+  de tela diz "interruptor, ligado"), a dica ligada por `aria-describedby`. A palavra do estado é `aria-hidden` (o
+  `role="switch"` já diz o estado; a palavra é só para quem enxerga).
+- Linha: `display: grid; grid-template-columns: minmax(0, 1fr) 4rem; gap: var(--space-3); align-items: center; min-height: 56px;
+  padding-block: var(--space-2)`. Texto: rótulo 13 px 600 `--gw-ink`; dica 12 px `--gw-muted`. Controle: coluna de 4 rem
+  (64 px) centrada, o interruptor em cima e a palavra do estado embaixo (12 px 600 `--gw-ink`). A palavra fica **sempre embaixo**,
+  em qualquer largura: assim a linha não muda de desenho entre 320 e 1440 px e o texto ainda tem 204 px em 320 px.
+- Interruptor: trilho 52 x 32 px, raio `--radius-pill`, polegar de 24 px com 4 px de respiro (`--gw-toggle-w`, `--gw-toggle-h`,
+  `--gw-toggle-thumb`, `--gw-toggle-pad`, geometria sem cor, no bloco de 17.6 do `tokens.css`).
+
+| Estado | Trilho | Polegar | Outro canal além da cor |
+| --- | --- | --- | --- |
+| Desligado | Fundo `--gw-segment`, borda de 2 px `--gw-line-strong` (4,9 : 1 sobre o marfim, medido) | `--gw-muted`, à esquerda | Polegar à esquerda, sem ícone, palavra "Desligado" |
+| Ligado | Fundo `--gw-accent` (o polegar `--gw-on-accent` sobre ele: 5,5 : 1 no claro, 6,7 : 1 no escuro, medido) | `--gw-on-accent`, à direita (desloca 20 px), com `Check` de 14 px na cor `--gw-accent` | Polegar à direita, `Check`, palavra "Ligado" |
+| Foco (`:focus-visible` do `input`) | Anel de 2 px `--focus-ring`, `outline-offset: 3px`, em volta do trilho | | |
+| Hover (só ponteiro fino) | Borda `--border-field-hover`; ligado: `filter: brightness(1.08)` | | |
+| Desabilitado | `opacity: 0.5`, borda **tracejada**, `cursor: not-allowed`; o **motivo escrito** na dica, nunca `title` | | |
+| `forced-colors` | Borda `ButtonText`; ligado: fundo `Highlight`, polegar `HighlightText` | | `Check` e palavra seguem |
+| `prefers-contrast: more` | Borda `--gw-ink` | | |
+
+Transição do polegar e do fundo: 0,22 s com `--gw-ease`; com `prefers-reduced-motion: reduce`, nenhuma. O `Check` é um `<svg>` irmão do
+`input` (`pointer-events: none`), visível só com `input:checked + svg`. O `input` fica com `appearance: none` e é o próprio
+trilho; o polegar é `::before`. As props: `label`, `hint`, `stateLabels = ['Ligado', 'Desligado']`, e o resto vai para o `input`
+(compatível com `register` do React Hook Form).
+
+**Tokens.** Só os quatro `--gw-toggle-*` são novos (geometria; entram junto dos `--gw-switch-*`). Todo o resto usa os do
+tema claro e escuro que já existem: `--gw-ink`, `--gw-muted`, `--gw-line`, `--gw-line-strong`, `--gw-accent`, `--gw-accent-ink`,
+`--gw-on-accent`, `--gw-segment`, `--gw-segment-active`, `--gw-icon-surface`, `--gw-search`, `--gw-popover`, `--gw-fallback`,
+`--alert`, `--focus-ring`, `--gw-radius-*`, `--gw-text-*`, `--space-*`, `--gw-gap-*`, `--gw-card-min` e `--gw-card-cols` (16.2).
+Nenhuma cor, raio ou espaço solto.
+
+### 19.2 Permissões por pessoa (Equipe, só proprietária)
+
+**Entrada.** No `StaffCard` de cada pessoa que **não é a proprietária** (qualquer estado: ativa, aguardando primeiro acesso ou
+desativada), um botão `secondary` novo **"Permissões"** (`SlidersHorizontal`) vem **antes** de "Redefinir acesso" e "Desativar"
+(ordem de 6.9: o seguro antes do destrutivo). Nome acessível: "Permissões: Maria Silva". Abaixo da linha de perfil e último
+acesso, uma linha de apoio `staff-card__meta`: **"5 de 8 permissões ligadas."** Os botões já quebram linha (`flex-wrap`), então em 320 px
+são três botões em duas linhas.
+
+**A folha** (`Sheet`, título "Permissões de Maria Silva"; abre com o foco no título, sem `focusFirstField`, para o leitor de tela
+ouvir a introdução primeiro). Desktop (≥ 64rem): lateral de 28 rem, altura total. 768, 390 e 320 px: de baixo, 90svh, rola por dentro.
+Largura útil do corpo: 404 px no desktop, 350 em 390 px, 280 em 320 px. Ordem:
+
+1. **Introdução** (13 px `--gw-muted`): "Escolha o que Maria pode fazer no painel. Só você muda isto. Vale assim que você salvar."
+2. **Sempre ligado** (uma linha, sem interruptor): título "Ver a agenda", dica "Toda a equipe vê a agenda. Isto não pode ser desligado.",
+   no lugar do interruptor um chip estático (receita 0.10, E) `Lock` + "Sempre ligado", borda `--border-strong` contínua.
+3. **Os oito interruptores**, em três grupos. Cada grupo é um `<fieldset>` com `<legend>` (13 px 600 `--gw-label`); linhas separadas por filete
+   `--gw-line` de 1 px, sem cartões (evita o "kit de cartões idênticos"):
+
+| Grupo (legend) | Interruptor | Dica | Permissão |
+| --- | --- | --- | --- |
+| Pedidos e consultas | Confirmar e recusar pedidos do site | Responde aos pedidos de horário que chegam pelo site. | `requests.review` |
+| | Registrar consulta feita por fora | Anota consultas marcadas por telefone ou pessoalmente. Elas só valem depois que você aprovar. | `offsite.create` |
+| | Marcar compareceu ou faltou | Registra se o paciente veio à consulta. | `outcome.mark` |
+| Agenda, estoque e números | Bloquear dias e horários | Fecha a agenda em folgas, feriados e imprevistos. | `blocks.manage` |
+| | Cuidar do estoque | Dar baixa e repor os materiais. | `stock.manage` |
+| | Ver os indicadores sem dinheiro | Atendimentos, faltas, retorno de pacientes e estoque. Nenhum valor em reais. | `indicators.view` |
+| Anamnese (dado de saúde) | Ver anamneses preenchidas | Lê e imprime as fichas de saúde dos pacientes. | `anamnesis.view` **[alinhar]** |
+| | Preencher anamnese | Escolhe o modelo e anota as respostas com o paciente na consulta. Também permite editar a ficha. | `anamnesis.fill` **[alinhar]** |
+
+   Embaixo da legenda do grupo "Anamnese", uma linha de apoio de 12 px `--gw-muted`: "Anamnese é dado de saúde. Libere só para quem precisa."
+4. **Dependência.** "Preencher anamnese" **depende de** "Ver anamneses preenchidas": com "Ver" desligado, "Preencher" fica desabilitado e a dica troca para
+   **"Ligue "Ver anamneses preenchidas" primeiro."**; desligar "Ver" desliga "Preencher" junto e um `<output>` (polite) diz **"Preencher anamnese também foi desligado,
+   porque depende de ver."** Motivo: quem preenche precisa reabrir a ficha que acabou de salvar. **[alinhar]** com a API (a regra tem de existir no servidor também).
+5. **"Fica só com você"** (peça interna `--gw-icon-surface`, raio 10, padding 16, ícone `Lock` de 16 px `--gw-muted`, `h3` 13 px 600): "Estas áreas nunca são liberadas para a recepção:" e
+   uma lista de 12,5 px (`ul`, marcadores do navegador, sem ícones):
+   - **Dinheiro:** ganhos, gastos, vendas e valores recebidos.
+   - **Equipe:** convidar, redefinir acesso e desativar pessoas.
+   - **Auditoria:** o histórico de tudo que foi feito no painel.
+   - **Configurações:** procedimentos, preços e horário de atendimento.
+   - **Modelos de anamnese:** criar e editar. *(acréscimo do designer: é o que 19.5 decide)*
+   - **Aprovar, cancelar e reabrir consultas.** *(derivado de `offsite.review`, `appointments.cancel` e `outcome.reopen` em `staff.permissions.js`; confirmar com o usuário)*
+6. **Código do autenticador** (`CodeField` com a máscara `totpMask`; mesma dica de `teamContent.reauth.codeHint`), porque mudar permissão é mudança de segurança, como as
+   outras ações da Equipe (7.11). Rótulo: "Código do autenticador".
+7. Botão `primary` **"Salvar permissões"** (busy "Salvando…"). Sem mudança: ao salvar, `Notice info` "Nada foi alterado." (mesmo padrão do `EntryForm`). Fechar a folha sem salvar
+   descarta as mudanças (a folha não consegue interceptar o fechamento); por isso, perto do botão, 12 px `--gw-muted`: "As mudanças só valem depois de Salvar permissões."
+
+**Valores iniciais.** Quem nunca teve permissões personalizadas vê **ligado o que a recepção já faz hoje** (os seis primeiros) e **desligadas as duas de anamnese**. **[alinhar]**
+
+**Efeito nas telas** (o frontend só esconde; a API decide): sem `requests.review`, "Confirmar" e "Recusar" não são oferecidos (nem desabilitados); sem `offsite.create`,
+some "Nova consulta" do menu; sem `blocks.manage`, "Bloqueios"; sem `indicators.view`, "Indicadores"; sem `stock.manage`, "Estoque". "Ver a agenda" nunca some.
+**[alinhar]** se o menu deve atualizar sem a pessoa entrar de novo (sugestão: reler `GET /auth/me` ao voltar o foco para a aba).
+
+| Estado | Comportamento |
+| --- | --- |
+| Carregando | `aria-busy`, `<output class="visually-hidden">Carregando as permissões</output>`; 8 esqueletos de linha de 56 px |
+| Erro de carga | `Notice error` "Não foi possível carregar as permissões." + `secondary` "Tentar novamente" |
+| Salvando | Botão ocupado, interruptores desabilitados, Esc não fecha |
+| Sucesso | Folha fecha; na Equipe, `Notice success` **"Permissões de Maria Silva atualizadas."**; a linha "5 de 8" atualiza; o foco volta ao botão "Permissões" daquele cartão |
+| Código errado (401 `REAUTH_FAILED`) | Erro no campo: "Código incorreto. Tente de novo." (texto que já existe) |
+| 429 | `describeRateLimit` ("Muitas tentativas. Tente de novo em 14 minutos.") |
+| 404 | Folha fecha, `Notice warning` "Esta conta não existe mais. A lista foi atualizada." (já existe) |
+| Sem conexão | A faixa global avisa; interruptores funcionam, o botão salvar fica desabilitado com o motivo escrito ao lado: "Sem conexão. Volte a ficar online para salvar." |
+| Pessoa desativada | A introdução ganha a frase "A conta está desativada. As permissões valem quando ela for reativada." |
+| Entrou com código de recuperação | Botões desabilitados como os outros da Equipe (`actionsOff`), com o texto que `teamContent.recoveryUsed` já mostra |
+
+**Acessibilidade.** `fieldset`/`legend` por grupo; o interruptor tem nome (rótulo), estado (`role="switch"`) e descrição (dica). A ordem de Tab é a visual. Nenhum estado depende só de
+cor (polegar, `Check`, palavra). O foco inicial no título, e devolvido ao botão "Permissões" ao fechar (o `<dialog>` faz isso).
+
+### 19.3 Gastos fixos e variáveis (Financeiro e Vendas, só proprietária)
+
+**Ideia.** *Variável* é o lançamento comum de hoje. *Fixo* é cadastrado uma vez, entra sozinho todo mês e acaba quando for encerrado. A tela precisa de: lista dos fixos
+ativos com criar, editar e encerrar; distinguir fixo de variável nos lançamentos do mês; e o dashboard (Vendas) com os dois separados.
+
+**Financeiro: ordem das seções** (a página continua `h1` "Financeiro", `MonthNav`, `Notice info` "Registro interno. Não é cobrança."): 1) Consultas sem valor informado (como hoje);
+2) **Gastos fixos** (novo); 3) Lançamentos (como hoje, com o chip e o filtro novos). A seção "Gastos fixos" **não depende do mês** que o `MonthNav` mostra: lista os fixos **ativos**
+(sem mês de fim, ou com fim ainda não passado). Recurso próprio no `useApiResource` (chave `fixed`); trocar de mês não o recarrega.
+
+**Seção "Gastos fixos"** (`section aria-labelledby`, `h2` "Gastos fixos (3)").
+
+- Cabeçalho: `h2` à esquerda, botão `secondary` **"Novo gasto fixo"** (`Plus`) à direita (o `primary` da tela continua sendo "Novo lançamento"; uma só ação principal). Abaixo, `p` 12 px `--gw-muted`:
+  **"Entram sozinhos todo mês, no dia combinado, até você encerrar."**
+- Lista `ul` na grade de cartões (16.1): `card-grid card-grid--even`, `--gw-card-min: 20rem`, **linha** (receita 0.5, lista 2). Cada cartão:
+
+```
+Aluguel                                   (categoria, 13 px 600; descrição embaixo, 12 px muted, se houver)
+Sala da clínica
+R$ 0,00 por mês · todo dia 5              (valor 14 px 600 tabular; resto 12 px muted)
+Desde 03/2026 · sem data para acabar      (ou "De 03/2026 até 12/2026")
+[Editar]  [Encerrar]
+```
+
+  Botões: "Editar" `ghost` com `Pencil`; "Encerrar" `alert` (verbo e borda de 2 px dizem "destrutivo", 0.10 B). Nomes acessíveis com a categoria ("Editar o gasto fixo: Aluguel", "Encerrar o gasto fixo: Aluguel"). 320 px: o cartão
+  ocupa a largura toda, os dois botões lado a lado cabem (2 x 44 px de altura, `flex-wrap` se não couber).
+- **Vazio:** `Repeat` 24 px `--gw-muted`, **"Nenhum gasto fixo cadastrado."**, apoio "Aluguel, internet e outras contas de todo mês entram sozinhos.", botão `secondary` "Novo gasto fixo".
+- Carregando: dois esqueletos de linha. Erro: `Notice error` "Não foi possível carregar os gastos fixos." + "Tentar novamente". Sem conexão: botões desabilitados, a faixa global explica.
+
+**Folha "Novo gasto fixo" / "Editar gasto fixo"** (`Sheet`, `focusFirstField`; componente `FixedExpenseForm`, irmão do `EntryForm`). Campos, nesta ordem:
+
+| Campo | Componente | Regras e texto |
+| --- | --- | --- |
+| Categoria | `TextField` com `datalist` das categorias já usadas | Obrigatória, até 40. Dica "Escolha uma já usada ou escreva uma nova." (mesma do lançamento) |
+| Descrição | `TextAreaField` (140) | Opcional. Dica "Opcional. Não escreva dados de saúde nem dados de pacientes." |
+| Valor por mês | `MoneyField` | Maior que zero, até R$ 1.000.000,00 (mesmas mensagens de `financeContent.validation`) |
+| Dia do mês | `TextField` numérico, `inputMode="numeric"`, **`dayOfMonthMask`** (só dígitos, até 2) | 1 a 31. Dica "De 1 a 31. Em meses mais curtos, entra no último dia." **[alinhar]** regra do dia 31. Erro: "Use um dia de 1 a 31." |
+| Mês de início | `TextField` com **`monthMask`** (digita `122026`, vira `12/2026`), placeholder `mm/aaaa` | Novo: já vem com o mês atual. Dica "O primeiro mês em que o gasto entra." Erro: "Escreva o mês e o ano, como 03/2027." |
+| Mês de fim (opcional) | O mesmo | Vazio = sem fim. Dica "Deixe vazio se não tem fim. Você também pode encerrar depois." Erro "O mês de fim não pode ser antes do início." |
+
+- **Editar:** o **Mês de início fica somente leitura** (dica "Para mudar o começo, encerre este gasto e cadastre outro.") **[alinhar]**. Se o **valor** mudou, aparece acima do botão um `Notice info` fixo:
+  **"O novo valor vale a partir de {mês}. Os meses anteriores não mudam."** (a regra de qual é o {mês}, proposta: o mês atual, é do planejador **[alinhar]**).
+- Botão `primary`: "Criar gasto fixo" / "Salvar alterações" (busy "Salvando…"). Sem mudança ao editar: "Nada foi alterado."
+- Avisos na tela, `Notice success`: "Gasto fixo criado. Ele entra todo mês a partir de {mês}." / "Gasto fixo atualizado." / "Gasto fixo encerrado."
+- **"Encerrar"** abre o `ConfirmDialog` **`hard`**: título "Encerrar Aluguel?", texto **"Ele entra pela última vez em {mês}. Os meses já lançados continuam na lista. Para voltar a lançar, cadastre um novo gasto fixo."**,
+  confirmar `alert` "Encerrar gasto fixo" (busy "Encerrando…"), seguro "Voltar" (principal e com o foco). Para encerrar em outro mês, a pessoa usa "Editar" e o Mês de fim.
+- Erros: 404 (já não existe) fecha a folha com `Notice warning` "Este gasto fixo já não existe. A lista foi atualizada."; 429 e validação como os outros formulários.
+
+**Lançamentos do mês: fixo ou variável.**
+
+- Chip de tipo (`KindChip`, prop nova `recurring`): **Ganho** (como hoje), **Gasto fixo** (`Repeat` + texto, borda **tracejada** de gasto) e **Gasto variável** (`ArrowUpRight` + texto, tracejada). Fixo e variável
+  se distinguem por **ícone e texto**; a borda tracejada é só "é gasto". Coluna "Tipo" da tabela passa de 8 rem a **9,5 rem** ("Gasto variável" em 12 px 600 mais ícone e respiro cabe em 7,5 rem; a folga é para fonte maior do usuário).
+- Linha de um gasto fixo: sob a descrição, 12 px `--gw-muted`, **"Entrou sozinho · todo dia 5"**. Ações: só **"Editar gasto fixo"** (`ghost`, `Pencil`), que abre a folha do fixo de origem; **sem "Apagar"** (mesma lógica do ganho de consulta, que só tem "Corrigir valor"). **[alinhar]** se um mês avulso pode ser corrigido ou apagado.
+- Filtro (`ChoiceField`, legenda "Mostrar"): **Todos, Ganhos, Gastos fixos, Gastos variáveis** (quatro opções no lugar das três; "Gastos" inteiro sai, "Todos" já o cobre). Até 47,9 rem o controle vira **duas colunas por duas linhas**
+  (`grid-template-columns: repeat(2, 1fr)`, o segmento pode quebrar o texto em duas linhas, `min-height: 44px`); a partir de 48 rem, uma linha. Em 320 px cada célula tem 138 px.
+- No formulário "Novo lançamento", com Tipo = Gasto, uma dica de 12 px abaixo do tipo: **"Gasto que se repete todo mês, como o aluguel? Cadastre em Gastos fixos."** (texto simples, sem link).
+
+**Vendas (o dashboard).** O cartão **Gastos** (`IndicatorCard`) ganha a prop `breakdown`: um `<dl>` de duas linhas, entre `phrase` ("Tudo o que saiu no mês.") e `detail`, com o filete e o `previous` como hoje:
+
+| Linha | Marca | Valor |
+| --- | --- | --- |
+| Gastos fixos | Quadrado cheio de 10 px `--chart-expense` | 13 px 600 tabular, à direita |
+| Gastos variáveis | Quadrado com hachura (`--hatch-soft`) de 10 px, borda 1 px `--chart-expense` | idem |
+
+Rótulos 12 px `--gw-muted`. As duas marcas têm **formas diferentes** (cheio e hachurado) e o nome por escrito; a cor não é o canal. O número grande do cartão continua sendo o total (fixos + variáveis). Receita e Lucro não mudam, e o
+cartão de Gastos fica mais alto que os vizinhos (a grade alinha ao topo). A **tabela equivalente do gráfico 4** (Gastos por categoria) ganha duas colunas, "Fixo" e "Variável" (valores com `formatMoney`, alinhados à direita); as barras
+e o resto não mudam. Sem mês com gasto: as duas linhas mostram "R$ 0,00".
+
+### 19.4 Preço por região do rosto (Configurações, folha da consulta e valor recebido)
+
+**Onde fica: dentro da folha "Editar procedimento"** (`ServiceForm`), em vez de uma tela nova: é o mesmo procedimento, o mesmo "Salvar", e a folha já traz o aviso "O preço aparece no site para os pacientes."
+Ordem do formulário: Nome e categoria (somente leitura) → Duração → **"Cobrar por região do rosto"** (interruptor mestre, novo) → o preço **ou** as regiões → Ativo → `Notice warning` fixo → botão.
+
+- **Interruptor mestre** (`SwitchField`, palavras Ligado/Desligado): rótulo **"Cobrar por região do rosto"**, dica "O paciente escolhe as regiões no site e o preço é a soma delas." Desligado (o padrão, e o certo para facetas e clareamento): a folha é a de hoje, com o campo "Preço".
+- **Ligado:** o campo "Preço" **sai** e entra uma linha de texto 13 px `--gw-muted`: "O preço deste procedimento vem das regiões abaixo." (não há preço duplo). Entram o `h3` **"Regiões do rosto"**, o apoio "Ligue as regiões deste procedimento e informe o preço de cada uma. Sem preço, o site mostra "a confirmar com a clínica"." e o contador
+  `aria-live="polite"` **"3 de 11 regiões ligadas"** (12 px `--gw-muted`).
+- **A lista**, 11 linhas, nesta ordem fixa: Testa, Entre as sobrancelhas, Pés de galinha, Olheiras, Nariz, Maçãs do rosto, Bigode chinês, Boca e lábios, Queixo, Mandíbula, Pescoço. Cada uma é um `<li role="group" aria-labelledby>`:
+  `SwitchField` com o nome da região (13 px 600), sem dica, palavras **Ligada / Desligada**; filete `--gw-line` entre as linhas. **Ligada:** logo abaixo da linha entra um `MoneyField` de largura total, rótulo visível **"Preço de Testa"**, `hint={null}` (a dica geral já está no apoio do topo),
+  sem animação. Desligada: o campo some; **o valor digitado fica guardado** e volta se ela religar na mesma sessão da folha. O foco continua no interruptor; o campo é o próximo na ordem de Tab.
+  Preço vazio é válido (o site mostra "a confirmar com a clínica", como no preço único).
+- **Rosto de referência: não.** Decisão: lista só de texto. O nome já basta para quem usa o painel, o desenho do site (`faceMapArt.js`) ainda está sendo feito por outro designer e um mapa aqui duplicaria o texto para leitor de tela e pesaria a folha. Se
+  o desenho ficar pronto, vale um miniatura de 56 px **só como realce de leitura** (a região em destaque), nunca como controle.
+- **Validação:** com o mestre ligado e nenhuma região ligada, erro no mestre: **"Ligue pelo menos uma região ou desligue o preço por região."**; valor inválido: "Informe um valor, como 150,00." (o de hoje).
+- **Botão salvar fica colado embaixo da folha** (`position: sticky; inset-block-end: 0`, fundo `--gw-popover`, filete `--gw-line` em cima), porque com 11 linhas a folha rola. Só dentro de folha; em páginas não se usa barra colada (o dock já ocupa o rodapé a partir de 701 px).
+- Estados: os de `ServiceForm` (duração e preço de hoje); salvando = botão ocupado; erro por campo com `applyFieldErrors`.
+
+**Lista de procedimentos** (`ServicesList`, coluna "Preço" e linha do celular): procedimento com regiões mostra **"Por região · 5 regiões"** (1: "1 região") no lugar do preço; sem nenhuma região com preço, acrescenta " · a confirmar com a clínica".
+
+**Folha da consulta** (`AppointmentSheet`, Agenda e Pedidos): na `<dl>` entra o item **"Regiões escolhidas"**, depois de Procedimento, só quando o procedimento cobra por região. O `<dd>` é uma lista (`ul role="list"`) de etiquetas na receita de peça interna (`--gw-icon-surface`, raio 8, 12 px 500 `--gw-ink`,
+sem ícone), que quebram linha; nenhuma região: "Nenhuma região escolhida." **Sem preços e sem soma**, para os dois perfis (a folha da consulta nunca mostra dinheiro, 7.4). Não há mudança no `RequestCard`.
+
+**Diálogo de valor recebido** (`IncomeDialog`, só proprietária). Quando a consulta tem regiões, antes do campo entra o bloco "Regiões escolhidas": `<dl>` com o nome da região à esquerda e o preço à direita (13 px, tabular, `formatMoney`; sem preço: "a confirmar"), filete e a linha **"Soma: R$ 0,00"** em 600.
+O campo "Valor" nasce com **a soma** (modo `conclude`); a dica troca para **"Valor sugerido: a soma das regiões escolhidas."** Se alguma região escolhida não tem preço: `Notice warning` acima do botão **"Sem preço cadastrado: Nariz, Queixo. A soma não inclui essas regiões."** e o valor sugerido é a soma das que têm preço (se nenhuma tem, o campo nasce vazio, como hoje). No modo `correct`
+(valor já informado), o campo mantém o valor informado e o bloco serve só de referência. Continua aceitando 0 e editando à mão. **[alinhar]** se o preço da região vale o do dia do pedido ou o de agora.
+
+### 19.5 Anamnese: modelos (lista e editor, só proprietária)
+
+**Dado de saúde.** A ficha preenchida é dado de saúde (CLAUDE.md, seção 9). O painel nunca guarda resposta no navegador (nada em `localStorage`, nada em cache do service worker), a API manda `Cache-Control: private, no-store`, e a frase do
+`docs/anamnese-modelos.md` (113 caracteres) aparece onde a ficha é escrita e lida, **sempre a mesma**, vinda de um único lugar (`anamnesisContent.privacy`):
+**"Estas respostas são informações de saúde. Ficam guardadas com acesso restrito e são usadas só para o atendimento."** Estilo discreto: linha de 12 px `--gw-muted` com `Lock` de 14 px, sem fundo e sem borda.
+
+**Tipos e nomes na tela** (o código é o do `anamnese-modelos.md`):
+
+| Código | Nome para a pessoa | Como aparece no formulário |
+| --- | --- | --- |
+| `SIM_NAO` | Sim ou Não | Segmento de dois (`ChoiceField`) |
+| `SIM_NAO_DETALHE` | Sim ou Não, com detalhe | Segmento de dois; ao marcar "Sim", abaixo entra um campo curto com o **rótulo do detalhe** de cada pergunta ("Qual tratamento?", "A quê?") |
+| `TEXTO_CURTO` | Resposta curta | `TextField` (até 200) |
+| `TEXTO_LONGO` | Resposta longa | `TextAreaField` (até 1000, com contador) |
+| `ESCOLHA_UNICA` | Escolher uma opção | Lista de opções com rádio |
+| `MULTIPLA_ESCOLHA` | Escolher várias opções | Lista de opções com caixa de seleção |
+
+Limites propostos (cabem nos modelos prontos: o maior texto de pergunta tem 98 caracteres e a maior opção 52): título do modelo até 80; pergunta até 200; opção até 80; rótulo do detalhe até 60; até 40 perguntas; até 15 opções por pergunta. **[alinhar]**
+
+**Rota e permissão.** `/anamneses` (`routes.anamnesis`), permissão proposta **`anamnesis.templates`** (só proprietária, **[alinhar]**). Rotas filhas: `/anamneses/modelos/novo` e `/anamneses/modelos/:id`. Título da aba "Anamneses · Painel Brilhant Clinic".
+
+#### Lista de modelos (`/anamneses`)
+
+`h1` "Anamneses"; à direita (a partir de `lg`; embaixo do título antes disso) o botão `primary` **"Novo modelo"** (`Plus`). Duas seções, cada uma com `h2` e contagem:
+
+1. **"Modelos prontos (2)"**. `Notice warning` fixo no topo da seção: **"Estes modelos são rascunhos para você revisar. Confira as perguntas antes de usar com pacientes."** (vem do aviso do próprio `anamnese-modelos.md`: enquanto não houver revisão, os dois ficam provisórios).
+   Cartões na grade (16.1, `--gw-card-min: 20rem`), receita **linha**:
+
+```
+Odontologia                        [Provisório] [Em uso]
+20 perguntas
+[Ver perguntas]  [Duplicar]  [Imprimir em branco]  [Ocultar]
+```
+
+   Os dois prontos: **Odontologia (20 perguntas)** e **Harmonização facial (18 perguntas)**. Estados (chips da receita 0.10, E, ícone + texto + borda; nunca só cor): **Provisório** (`Hourglass`, borda `--status-pending` tracejada) enquanto a clínica não revisou; **Em uso** (`CircleCheck`, `--border-strong`);
+   **Oculto** (`EyeOff`, `--border-strong` tracejada). "Provisório" só some quando o dado `provisional` deixar de ser verdadeiro **[alinhar]**. **"Usar"** acontece na consulta (19.6): um modelo "Em uso" aparece na escolha da ficha; "Ocultar" o tira de lá e o botão vira **"Mostrar"**. Os prontos não se editam nem se apagam: **"Ver perguntas"** abre o modelo em modo leitura (abaixo).
+2. **"Meus modelos (N)"**. O mesmo cartão: título, "N perguntas · atualizado em 07/12", chip **Em uso** ou **Desativado** (`CircleX`, `--border-strong` tracejada) e os botões **"Editar"** (`secondary`, `Pencil`), **"Duplicar"** (`Copy`), **"Imprimir em branco"** (`Printer`), **"Desativar"** / **"Ativar"** (`ghost`; desativar não apaga e não mexe nas fichas). Não há "Excluir": as fichas já preenchidas dependem do modelo.
+   Vazio: `ClipboardList` 24 px, **"Você ainda não criou modelos."**, apoio "Crie um do zero ou duplique um modelo pronto e ajuste.", `secondary` "Novo modelo".
+
+Os botões repetem o verbo e levam o nome do modelo no rótulo falado ("Duplicar o modelo Odontologia"). Em 320 px os quatro botões do cartão quebram em duas linhas (cada um com 44 px de altura); nada é cortado. **Duplicar** cria "Cópia de Odontologia" e leva direto ao editor da cópia, com `Notice success` "Cópia criada. Edite as perguntas à vontade." Carregando: três esqueletos de cartão. Erro: `Notice error` "Não foi possível carregar os modelos." + "Tentar novamente". Sem conexão: os botões que gravam ficam desabilitados, o motivo está na faixa global.
+
+#### Editor do modelo (`/anamneses/modelos/novo`, `/anamneses/modelos/:id`)
+
+Página inteira, não folha: um modelo tem até 40 perguntas. Coluna de até 44 rem dentro do vidro principal. De cima para baixo:
+
+- `ghost` **"Voltar aos modelos"** (`ArrowLeft`), `PageHeading` ("Novo modelo" ou "Editar modelo").
+- Editando um modelo que já tem fichas: `Notice info` fixo **"Mudar as perguntas vale para as próximas fichas. As fichas já preenchidas ficam como estão."** **[alinhar]** (a ficha precisa guardar uma cópia das perguntas).
+- `TextField` **"Título do modelo"** (obrigatório, até 80), dica "É o nome que aparece na lista e no topo da ficha impressa."
+- `h2` **"Perguntas (20)"**; lista `<ol>` de perguntas; botão `secondary` **"Adicionar pergunta"** (`Plus`) no fim da lista; depois, `primary` **"Salvar modelo"** (busy "Salvando…") e `secondary` "Cancelar". Não há barra colada: a partir de 701 px o dock já flutua embaixo (0.9), e uma segunda barra brigaria com ele.
+
+**Cada pergunta é um bloco recolhível** (receita **linha**, `--gw-panel-pad`), todos **recolhidos ao abrir um modelo existente** (20 blocos abertos seriam 5 000 px de rolagem) e **aberto** o da pergunta recém-criada. O cabeçalho do bloco tem o botão do título (`aria-expanded`, `aria-controls`, `ChevronDown`
+que gira 180° sem transição) com **"Pergunta 3"** em 12 px `--gw-muted`, o texto da pergunta em 13 px 600 (quebra linha, nunca é cortado) e, embaixo, "Resposta curta · obrigatória" em 12 px `--gw-muted`; e os três botões `icon` de 44 px: **Subir**
+(`ChevronUp`), **Descer** (`ChevronDown`) e **Excluir** (`Trash2`, `alert`). Abaixo de 30 rem o cabeçalho quebra em duas linhas: o título em cima, os três botões embaixo à direita.
+
+Dentro do bloco aberto:
+
+| Campo | Componente | Regras |
+| --- | --- | --- |
+| Texto da pergunta | `TextAreaField` (200) | Obrigatório. Erro "Escreva a pergunta." |
+| Tipo de resposta | `SelectField` com os seis nomes da tabela acima | Trocar o tipo mantém o texto; as opções somem se o tipo novo não as usa (se havia opções preenchidas, antes um `ConfirmDialog`: "Trocar o tipo apaga as opções desta pergunta?") |
+| Texto do detalhe | `TextField` (60), **só em "Sim ou Não, com detalhe"** | Obrigatório. Dica "Aparece quando a resposta for Sim. Por exemplo: Qual tratamento?" |
+| Opções | **Só em "Escolher uma opção" e "Escolher várias opções"**: uma lista de `TextField` "Opção 1", "Opção 2"... (80), cada uma com botão `icon` "Remover opção N" (`X`) e, no fim, `ghost` "Adicionar opção" (`Plus`) | Mínimo 2 opções preenchidas. Erro "Escreva pelo menos duas opções." Repetida: "Esta opção já existe." |
+| Opção exclusiva (só em "várias") | `CheckboxField` pequeno sob cada opção: "Se marcar esta, as outras desmarcam" | Para "Nenhuma", "Não se aplica" e "Ainda não sei" dos modelos prontos. **[alinhar]**: o `anamnese-modelos.md` não traz o campo; sem ele, a ficha aceita "Diabetes" e "Nenhuma" juntas |
+| Mostrar esta pergunta | `SelectField`, **só da 2ª pergunta em diante, se a anterior for do tipo "uma opção", "várias opções" ou "Sim ou Não"** | Opções: **"Sempre"** (padrão); para cada opção da pergunta anterior, **"Só se marcarem «Outra»"**; para Sim ou Não, **"Só se a anterior for Sim"**. É o que faz a pergunta 3 dos dois modelos ("Se marcou "Outra", qual condição?") aparecer só depois de marcar "Outra" na 2. **[alinhar]**: a regra precisa existir no dado (por exemplo `showWhen: { option }`) e nos dois modelos prontos; hoje o JSON do seed não a traz |
+| Resposta obrigatória | `CheckboxField` | Marcada por padrão (nos modelos prontos a maioria é obrigatória) |
+
+Se a pergunta anterior muda de tipo, perde a opção usada ou a pergunta é movida, o campo "Mostrar esta pergunta" volta a "Sempre" e um `<output>` (polite) diz **"A pergunta 3 voltou a aparecer sempre."**
+
+**Reordenar sem mouse.** Subir e Descer são botões. O foco **acompanha a pergunta movida** (continua no mesmo botão, que agora está na nova posição) e o `<output>` anuncia **"Pergunta movida para a posição 2 de 20."** O "Subir" da primeira e o "Descer" da última usam `aria-disabled="true"` com aparência de desabilitado,
+**sem `disabled`** (para o foco não se perder quando a pergunta chega ao topo). **Arrastar não entra nesta etapa:** com 20 perguntas os botões bastam, e arrastar exigiria alternativa para teclado, rolagem automática e `pointer events`. Fica como melhoria opcional. Os números ("Pergunta 3") fazem parte do dado, porque é uma sequência; não são decoração.
+
+**Excluir pergunta.** `ConfirmDialog` **`hard`**: título "Excluir a pergunta 3?", texto **"Ela sai do modelo. As fichas já preenchidas não mudam."**, confirmar `alert` "Excluir pergunta", seguro "Voltar". Depois, `<output>`: "Pergunta excluída. Agora são 19." e o foco vai ao botão do título da pergunta que ocupou o lugar (ou da anterior, se era a última; ou a "Adicionar pergunta", se não sobrou nenhuma).
+**Adicionar** acrescenta ao fim, abre o bloco, leva o foco ao "Texto da pergunta" e anuncia "Pergunta 21 adicionada."
+
+**Validação ao salvar:** `Notice error` no topo **"Corrija N campos antes de salvar."**, o foco vai para o primeiro campo com erro e **o bloco da pergunta com erro abre sozinho** (um bloco recolhido nunca esconde um erro). Nenhuma pergunta: "Adicione pelo menos uma pergunta."
+**Sair com mudanças:** `useBlocker` + `ConfirmDialog` **`hard`** "Sair sem salvar?" / "As mudanças deste modelo serão perdidas." / seguro "Continuar editando", destrutivo "Sair sem salvar".
+
+**Modelo pronto em modo leitura** (`/anamneses/modelos/:id` de um pronto): nada de campos. Os mesmos blocos recolhíveis mostram, abertos, o texto, o tipo, as opções, o detalhe, a condição e "obrigatória" como `<dl>` (texto, não controles); sem Subir, Descer, Excluir nem Adicionar. No topo, `Notice info` "Modelo pronto: não dá para mudar. Duplique para editar.",
+`primary` **"Duplicar para editar"** e `secondary` "Imprimir em branco".
+
+| Estado | Comportamento |
+| --- | --- |
+| Carregando | Título e três blocos de esqueleto |
+| Erro de carga | `Notice error` "Não foi possível carregar o modelo." + "Tentar novamente" |
+| 404 | Volta à lista com `Notice warning` "Este modelo já não existe." |
+| Salvando | Botão ocupado; os campos continuam editáveis (nada se perde se a chamada falhar) |
+| Sucesso | Volta à lista com `Notice success` "Modelo salvo." |
+| Erro do servidor | `Notice error` no topo, o formulário continua |
+| Sem conexão | "Salvar modelo" desabilitado com o motivo escrito: "Sem conexão. Volte a ficar online para salvar." |
+
+### 19.6 Anamnese: preencher, ver e editar a ficha
+
+**Quem faz o quê.** Preencher: `anamnesis.fill`. Ver e imprimir: `anamnesis.view`. A proprietária tem as duas. A recepção só se a proprietária ligar (19.2). **[alinhar]**
+
+**Entrada: um bloco na folha da consulta** (`AppointmentSheet`), depois da `<dl>` e antes das ações, **só** para consulta **confirmada, realizada ou com falta** (pedido ainda não confirmado, recusado ou cancelado não tem paciente presente) e para quem tem `anamnesis.view` ou `anamnesis.fill`.
+`h3` "Anamnese" com `ClipboardList` de 16 px, a frase de privacidade (acima) em 12 px, e:
+
+- **Sem ficha deste paciente:** "Nenhuma anamnese preenchida." e `secondary` **"Preencher anamnese"** (`NotebookPen`; só com `fill`).
+- **Com fichas** (do mesmo paciente, de qualquer consulta; **[alinhar]** como o paciente é identificado): uma linha por ficha, "Odontologia · 07/12/2026" e dois `ghost`, **"Abrir"** e **"Imprimir"** (`Printer`); depois, `secondary` "Preencher outra anamnese" se tiver `fill`.
+- Quem só tem `fill` sem `view` não existe (a dependência de 19.2).
+
+**"Preencher anamnese" fecha a folha e abre a página** `/anamneses/ficha/nova?consulta=<id>`. Página própria porque o formulário é longo (20 perguntas), o paciente está ali e precisa de espaço para tocar e digitar; uma folha de 90svh em cima de outra folha seria apertada. O voltar do navegador devolve à agenda com a folha aberta (`?consulta=`).
+
+**Página de preencher** (`AnamnesisFillPage`), em dois passos na mesma rota:
+
+1. **Escolher o modelo.** `h1` "Anamnese", linha pequena "Maria Silva · Facetas, 07/12 às 09:00" (nome, procedimento e horário da consulta). `fieldset` com `legend` **"Modelo da anamnese"** e um cartão-rádio por modelo "Em uso" (prontos e meus; desativados e ocultos não aparecem): título 14 px 600, "20 perguntas", chip "Provisório" nos prontos ainda provisórios.
+   Marcado: borda de 2 px `--accent` e `Check`. Botão `primary` **"Começar"** (sem modelo marcado: erro "Escolha um modelo."). Nenhum modelo em uso: `ClipboardList` + "Nenhum modelo disponível. A proprietária precisa deixar um modelo em uso." Um `ghost` "Imprimir em branco" (`Printer`) leva a 19.7, para quem quer a folha em papel.
+2. **Responder.** `h1` com o título do modelo ("Odontologia"), a linha do paciente, a frase de privacidade e o `ghost` "Trocar modelo" (se já digitou algo, `ConfirmDialog` "Trocar o modelo apaga as respostas digitadas?"). Abaixo, uma linha de apoio: **"As perguntas sem "(opcional)" precisam de resposta."**
+
+**As perguntas** ficam num único painel (não um cartão por pergunta), separadas por filete `--gw-line`, coluna de até 40 rem, 24 px de respiro vertical. Cada pergunta é um `fieldset` (ou um campo com rótulo) cujo texto é a `legend`/rótulo, em 14 px 600, **"1. Está em tratamento médico no momento?"**; as **não obrigatórias** levam "(opcional)" em 12 px `--gw-muted` no fim (marca-se a minoria: nos modelos prontos 13 de 20 (Odontologia) e 14 de 18 (Harmonização) são obrigatórias, e o painel já usa "Opcional" nas dicas).
+
+- `SIM_NAO` e `SIM_NAO_DETALHE`: `ChoiceField` com "Sim" e "Não" (segmentos de 44 px, `Check` no marcado). Com "Sim" em `SIM_NAO_DETALHE`, **logo abaixo** entra o `TextField` cujo rótulo é o `detailLabel` da pergunta (200), opcional.
+- `TEXTO_CURTO`: `TextField`. `TEXTO_LONGO`: `TextAreaField` com contador.
+- `ESCOLHA_UNICA` e `MULTIPLA_ESCOLHA`: **`OptionListField`** (novo, 19.11): `fieldset`, uma linha de **44 px** por opção (`--gw-search`, raio `--gw-radius-sm`, padding 8 x 12) com o controle nativo de 24 px (`accent-color: var(--gw-brand)`) e o texto, que quebra linha; marcado = borda de 2 px `--accent` além do controle marcado (nunca só cor).
+  Coluna única em todas as larguras (a leitura segue a ordem da impressão).
+- **Pergunta condicional** (a 3 dos dois modelos): fica **escondida** até a opção ser marcada. Ao marcar "Outra", a pergunta "Se marcou "Outra", qual condição?" aparece **logo abaixo** da 2, sem animação, e um `<output>` (polite) diz **"Nova pergunta abaixo: Se marcou "Outra", qual condição?"**; o foco **fica** na caixa que a pessoa marcou. Se desmarcar, ela some e a resposta digitada **não é enviada** (continua na memória da página até ela religar). Pergunta escondida nunca é obrigatória.
+- **Exclusiva** ("Nenhuma", "Não se aplica"): marcar uma desmarca as outras e vice-versa, com `<output>` "As outras opções foram desmarcadas." **[alinhar]**
+
+**Rodapé do formulário** (no fim da página, **não colado**: a partir de 701 px o dock já flutua embaixo): texto "Obrigatórias respondidas: 9 de 14" (12 px `--gw-muted`, sem `aria-live`; atualiza ao parar de digitar), `primary` **"Salvar anamnese"** (busy "Salvando…") e `secondary` "Cancelar".
+**Ao salvar com pendência:** `Notice error` no topo **"Responda as perguntas obrigatórias: faltam 3."**, foco na primeira sem resposta, e em cada uma, embaixo, "Responda esta pergunta." (12 px 500 `--alert`, ícone `TriangleAlert`, `aria-invalid` e `aria-describedby`; borda de 2 px `--alert` nos campos de texto).
+**Sair com respostas digitadas:** `useBlocker` + `ConfirmDialog` **`hard`** "Sair sem salvar?" / "As respostas digitadas serão perdidas." / "Continuar preenchendo" (seguro, principal) e "Sair sem salvar" (`alert`).
+
+| Estado | Comportamento |
+| --- | --- |
+| Carregando modelos | Esqueleto de dois cartões-rádio |
+| Erro | `Notice error` "Não foi possível carregar os modelos." + "Tentar novamente" |
+| Sem conexão | "Salvar anamnese" desabilitado, motivo escrito: "Sem conexão. As respostas continuam aqui; salve quando a conexão voltar." As respostas ficam só na memória da página |
+| Sessão terminou | O painel já leva ao login; **as respostas digitadas se perdem** (nada é guardado no aparelho por ser dado de saúde). Vale registrar no documento de segurança, não na tela |
+| 403 | Bloco "sem permissão" de 6.16 |
+| 409 (a consulta mudou) | `Notice warning` "Esta consulta foi atualizada por outra pessoa. Confira e salve de novo." |
+| Sucesso | Vai a `/anamneses/ficha/<id>` com `Notice success` "Anamnese salva." (passado por estado de rota e anunciado) |
+
+**Ver a ficha** (`/anamneses/ficha/:id`, `anamnesis.view`). `h1` "Anamnese · Odontologia", linha "Maria Silva · preenchida em 07/12/2026 por Brunna Emanuelly", a frase de privacidade e, num painel, a lista de perguntas e respostas (`<dl>`: pergunta em 13 px 600, resposta embaixo em 13 px;
+"Sim" com o detalhe como "Sim: Dipirona"; várias opções em lista; sem resposta: "Não respondida" em `--gw-muted`; pergunta condicional escondida não aparece). Botões: `secondary` **"Imprimir"** (`Printer`) e, com `fill`, `secondary` **"Editar"** (`Pencil`); `ghost` "Voltar".
+**Editar** (`/anamneses/ficha/:id/editar`, `anamnesis.fill`) é o mesmo formulário de preencher, já respondido, sem o passo do modelo, com "Salvar alterações" e "Cancelar"; ao salvar, volta à ficha com "Anamnese atualizada." Quem editou e quando entram na auditoria (não é tela nova).
+
+### 19.7 Anamnese: impressão A4 (em branco e preenchida)
+
+**Decisão: rota própria, sem a casca do painel.** A impressão sai de uma rota que mostra só a folha, com uma barra de ferramentas que não imprime, em vez de `@media print` sobre a página do painel: o painel tem vidro, fundo dourado, trilho, dock e `<dialog>` (que imprime "flutuando"); esconder tudo isso peça por peça é frágil e, no tema escuro,
+a impressão sairia com a cor errada. Na rota própria **a tela mostra exatamente o que sai no papel** (a pessoa confere antes). A rota não abre a caixa de impressão sozinha: a pessoa aperta **"Imprimir"** (`window.print()`).
+
+| Rota | O que imprime | Permissão |
+| --- | --- | --- |
+| `/anamneses/modelos/:id/imprimir` | A folha **em branco** do modelo | `anamnesis.view` (alinhado com `painel-administrativo.md` 17.5 em 2026-12-07: quem preenche também vê, e o papel em branco não tem dado de saúde) |
+| `/anamneses/ficha/:id/imprimir` | A folha **preenchida** | `anamnesis.view` |
+
+As duas ficam **fora do `AdminLayout`**, dentro de `RequireStaff` e `RequirePermission` (como a tela de erro de rota: só o fundo). Pontos de entrada: "Imprimir em branco" nos cartões de modelo e no passo 1 de preencher; "Imprimir" na ficha e na linha de ficha da folha da consulta.
+
+**Tela (a pré-visualização).** Barra de ferramentas (não imprime): `ghost` "Voltar" (`ArrowLeft`), `primary` **"Imprimir"** (`Printer`), e a dica "Para salvar em PDF, escolha "Salvar como PDF" na janela de impressão." Abaixo, a **folha**: fundo branco do papel (`background: Canvas` com `color-scheme: light` no próprio elemento, para ser branca também no tema escuro, como o papel de verdade),
+largura `min(210mm, 100%)`, padding `var(--space-4)` em tela estreita e `16mm` a partir de `48rem`, sombra `--shadow-sm`. O texto do papel usa as **primitivas** (`--color-espresso-900` no texto, `--color-mocha` no apoio e nas linhas), **nunca** os `--gw-*`, que mudam com o tema. Contraste medido: `--color-espresso-900` sobre branco **18,5 : 1**; `--color-mocha` sobre branco **8,9 : 1**.
+O `<title>` do documento vira "Anamnese · Odontologia · 07-12-2026" (é o nome sugerido do PDF), **sem o nome do paciente**, e volta ao normal ao sair; a versão em branco usa "Anamnese em branco · Odontologia". Critério bloqueante (`painel-administrativo.md` 17.5, revisão de segurança de 2026-12-07): o navegador guarda o título no histórico, e o computador da recepção pode ser compartilhado. O nome continua no cabeçalho do papel; quem salva o PDF renomeia o arquivo, se quiser.
+
+**A folha** (`AnamnesisPaper`). Estrutura: **uma `<table role="presentation">` com `<thead>`, `<tbody>` e `<tfoot>`**. Motivo, **verificado** (ver abaixo): só a tabela de verdade repete cabeçalho e rodapé em cada página; `display: table-header-group` num `div` não repetiu.
+Conteúdo do `<thead>` (repete em todas as páginas, cerca de 18 mm):
+
+```
+[emblema 10 mm]  Brilhant Clinic                     Paciente  ____________________
+                 Anamnese: Odontologia               Data      ____________________
+─────────────────────────────────────────────────────────────────────────────────
+```
+
+- Emblema (`assets/brand/emblem.webp`, `alt=""`) no canto superior esquerdo; "Brilhant Clinic" em 13 pt 600; o título do modelo em 10,5 pt, em `h1`. À direita, **Paciente** e **Data**: na folha preenchida, o nome e a data da ficha (dd/mm/aaaa); **em branco, uma linha para escrever** (borda inferior de 0,3 mm).
+- **Pendente da clínica** (`anamnese-modelos.md`, ponto 7): CRO e outras identificações no cabeçalho, e se a ficha terá termo de ciência. **Nada disso foi inventado**: o cabeçalho só tem o nome "Brilhant Clinic", e acima das assinaturas não há texto de declaração. Os lugares existem (`.paper__identity` e `.paper__consent`, vazios e sem altura) para entrar quando a clínica informar.
+- `<tbody>`: a lista de perguntas (`<ol>`) e as assinaturas. `<tfoot>`: uma linha de 9 pt `--color-mocha`, "Brilhant Clinic · Anamnese: Odontologia"; na ficha preenchida acrescenta " · Contém informações de saúde. Guarde com cuidado."
+
+**Página.** `@page { size: A4 portrait; margin: 14mm 16mm 18mm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 9pt; } }`. **Verificado** no Edge 158 (Chromium): sai "Página 1 de 3". Firefox e Safari ignoram a caixa de margem e ficam sem o número; o `<tfoot>` continua.
+`@page` fica **fora das camadas** (um `print.css` do componente, no fim): é regra de página e não pertence à cascata de elementos. A caixa de margem não lê `var()` de elemento, por isso não leva cor (sai na cor padrão do papel, preto, a 9 pt). **Não verificado:** `@page` dentro de `@layer` (se funcionar, pode ir para a camada). O resto do CSS de impressão entra em `@layer components`, dentro de `@media print`.
+
+**Regras de economia e de quebra:**
+
+- **Nada de fundo, sombra ou gradiente.** `html, body { background: none }` em `@media print` (o `body` do painel pinta `--surface`; quem ligar "Gráficos de fundo" imprimiria o champagne). Só bordas de 0,3 mm e texto. O emblema é o único colorido.
+- Tipografia em pt: corpo 10,5 pt / 1,4; pergunta 10,5 pt 600; apoio 9 pt (nunca abaixo de 9 pt); título do modelo 10,5 pt; "Brilhant Clinic" 13 pt. Fonte `--gw-font`.
+- **Cada pergunta não se parte entre páginas:** `.q { break-inside: avoid; margin-block: 0 4.5mm }`, `.q__label { break-after: avoid }`, cada opção `break-inside: avoid`. Exceção: **resposta longa já preenchida** (`.answer--long { break-inside: auto; orphans: 3; widows: 3 }`), porque um texto de 1000 caracteres pode ser maior que o espaço que sobra na página.
+- O **bloco de assinaturas** (`.sign`, duas colunas com 14 mm de vão, `break-inside: avoid`, 16 mm de espaço para assinar acima da linha) fica **inteiro** e, se couber, junto da última pergunta (`break-before: avoid`). Linhas de 0,3 mm `--color-espresso-900`; embaixo, 9 pt: **"Assinatura do paciente"** e **"Assinatura da profissional"** (na preenchida, o nome da profissional da consulta embaixo; sem registro profissional, que não foi informado para este documento).
+
+**Como cada tipo sai no papel:**
+
+| Tipo | Em branco | Preenchida |
+| --- | --- | --- |
+| `SIM_NAO` | Caixa "Sim" e caixa "Não" (3,6 mm, borda 0,3 mm) | A marcada leva um **X** dentro da caixa **e** o texto em 600; a outra fica vazia |
+| `SIM_NAO_DETALHE` | As duas caixas e, embaixo, o `detailLabel` ("Qual tratamento?") seguido de uma linha para escrever | Idem; se "Sim", o rótulo e a resposta digitada sobre a linha; se "Não", o rótulo não aparece |
+| `TEXTO_CURTO` | Uma linha (borda inferior, 8 mm de altura) | A resposta sobre a linha |
+| `TEXTO_LONGO` | Três linhas de 8 mm | O texto (`white-space: pre-wrap`), com filete à esquerda de 0,5 mm |
+| `ESCOLHA_UNICA` | Opções com **círculo** vazio, em **2 colunas** (`columns: 2; column-gap: 8mm`) | O círculo marcado leva **X** e a opção em 600 |
+| `MULTIPLA_ESCOLHA` | Opções com **caixa** vazia, em 2 colunas | Caixas marcadas com **X** e a opção em 600 |
+| Pergunta opcional sem resposta | n/d | "Não respondida" em 9 pt `--color-mocha` |
+| Pergunta condicional | **Sempre impressa** (o próprio texto diz "Se marcou "Outra"…") | **Só se a condição foi cumprida**; escondida na tela, não sai |
+
+A marca é um **X** de texto, não um fundo: fundo e `box-shadow` somem com "Gráficos de fundo" desligado, o X imprime sempre e se lê em qualquer impressora em preto e branco.
+
+**Acessibilidade e movimento.** A folha é HTML semântico: `h1` do modelo, `ol` de perguntas, `ul` de opções; as caixas desenhadas são `aria-hidden` e o estado vai em texto oculto ("marcada" ou "não marcada"). Sem animação na rota. A barra de ferramentas leva `display: none` em impressão. `forced-colors`: a folha continua `Canvas`/`CanvasText`, bordas `CanvasText`.
+
+**Verificado em 2026-12-07** (Edge 158, PDF gerado por linha de comando, protótipo fora do repositório com este CSS e as 20 perguntas do modelo Odontologia **em branco**, texto de `docs/anamnese-modelos.md`): 3 páginas A4; cabeçalho e rodapé repetem nas três com a tabela de verdade (e **não** repetem com `display: table-header-group`); "Página X de 3" sai; nenhuma pergunta se parte; as perguntas 18 e 19 não se separam do título;
+o bloco de assinaturas ficou inteiro na terceira página; as opções em duas colunas quebram direito (a mais longa tem 52 caracteres). **Não verificado:** a versão preenchida, a pré-visualização em tela, o tema escuro, Firefox e Safari, impressora real e a rota dentro do React.
+Ponto de atenção: o modelo de Odontologia **em branco ocupa 3 páginas** com estas margens (a terceira só leva as perguntas 19 e 20 e as assinaturas). Se a clínica preferir 2 páginas, o ajuste é reduzir as linhas de resposta longa de 8 mm para 7 mm e o espaço entre perguntas de 4,5 para 3,5 mm; não foi feito para não apertar a escrita à mão.
+
+### 19.8 Navegação
+
+| Item | Decisão |
+| --- | --- |
+| Nome, rota, permissão | **Anamneses**, `/anamneses`, `anamnesis.templates` (só proprietária) **[alinhar]**. A recepção que recebeu `view` ou `fill` **não vê item de menu**: chega às fichas pela folha da consulta (19.6). Por isso "só aparece para quem tem permissão" é verdade: o item é da proprietária, e a recepção usa a anamnese dentro da consulta |
+| Ícone | `ClipboardList` (neutro e claro; `ClipboardPen` já é do selo "Por fora" e `FileHeart` pareceria promessa clínica). `navigationIcons.anamnesis = ClipboardList`, traço e tamanho como os outros |
+| Grupo e posição | **Grupo 2** (o da proprietária), **depois de Equipe e antes de Configurações**: Vendas, Financeiro, Equipe, **Anamneses**, Configurações, Auditoria |
+| Sem `tab` | Fica fora do dock e da barra do celular (a grade de 5 colunas não aceita uma sexta). Aparece no **trilho** (≥ 1051 px) e na folha **"Mais"** (até 1050 px), como Vendas e Financeiro |
+| Trilho | A proprietária passa a ter 12 itens: 12 x 44 + 11 x 6 + 16 = **610 px** (eram 560); cabe em 1051 x 650 com folga de 8 px e, abaixo disso, já rola por dentro (`max-height: calc(100svh - 32px)`, 0.9) |
+| "Mais" | A proprietária passa a ter 9 linhas de 52 px (468 px) mais "Sair"; a folha de 90svh rola por dentro |
+| `destinations` | `{ id: 'anamnesis', label: 'Anamneses', to: routes.anamnesis, permission: 'anamnesis.templates', group: 2 }` entre `team` e `settings`; `routes.anamnesis = '/anamneses'` |
+| Rotas | As 8 rotas de 19.5 a 19.7. Só a lista tem item de menu. O teste de matriz de rotas (`routes.test.jsx`, `SPEC`) ganha as 8, cada uma com a permissão dela |
+| Item atual | `aria-current="page"` em `/anamneses` e em qualquer rota sob `/anamneses/modelos`; as fichas e a impressão não passam pelo trilho |
+
+### 19.9 Acessibilidade, movimento e temas (vale para tudo acima)
+
+- **Teclado:** tudo se faz sem mouse. Interruptor: Espaço. Subir e Descer: Enter ou Espaço, e o foco acompanha. Blocos recolhíveis: Enter ou Espaço no botão do título. Diálogos: Esc fecha (menos ocupado).
+- **Foco sempre visível:** anel de 2 px `--focus-ring` (0.10); dentro de peça que corta o anel, `outline-offset: -2px`. **Alvos de 44 px ou mais**, inclusive o interruptor (a linha inteira é o alvo), os botões `icon` de Subir, Descer e Excluir, e as linhas de opção.
+- **Estado nunca só por cor:** interruptor (posição, `Check`, palavra), chips (ícone, texto, borda contínua ou tracejada), opção marcada (controle nativo mais borda de 2 px), erro (ícone e texto), X na impressão.
+- **Anúncios** (`<output>` polite): pergunta que aparece, pergunta movida, excluída ou adicionada, dependência de permissão, opções exclusivas. Erro de envio: o `role="alert"` do `Notice error`.
+- **Movimento:** nada de animação nova; o polegar do interruptor usa 0,22 s e **desliga** com `prefers-reduced-motion: reduce`; o `ChevronDown` do bloco recolhível gira sem transição.
+- **Temas claro e escuro:** os componentes leem só `--gw-*` e os nomes semânticos (o escuro já os troca). Medido: polegar sobre o acento, 5,5 : 1 no claro e 6,7 : 1 no escuro; acento contra o fundo da folha, 5,5 : 1 (claro) e 6,2 : 1 (escuro). A **folha de impressão** é a exceção de propósito: sempre clara, com as primitivas.
+- **`prefers-contrast: more` e `forced-colors`:** as bordas dos interruptores e das opções passam a `--gw-ink` e `ButtonText`; os chips ganham borda de 2 px (0.10, E).
+- **Privacidade e cache:** sem `localStorage` nem cache do service worker para resposta de anamnese; a rota de impressão não é guardada; o título do PDF **não** leva o nome do paciente (alinhado com `painel-administrativo.md` 17.5: o título vai para o histórico do navegador de um computador que pode ser compartilhado).
+
+### 19.10 Onde ficam os textos
+
+Todos os textos desta seção vão para `admin/src/content/`, nenhum dentro do JSX. Arquivos novos: `permissions.js` (19.2) e `anamnesis.js` (19.5 a 19.7). Chaves novas em arquivos que já existem: `team.js` (botão "Permissões", linha "5 de 8", avisos de sucesso), `finance.js` (seção "Gastos fixos", folha, chips, filtro, dica do lançamento), `sales.js` (as duas linhas do cartão de Gastos e as colunas "Fixo" e "Variável"),
+`settings.js` (interruptor mestre, regiões, "Por região · 5 regiões") e `agenda.js`/`finance.js` (`detailContent.fields.regions` "Regiões escolhidas", bloco de regiões e soma no diálogo de valor), `navigation.js` (o destino). Os 11 nomes das regiões e os 6 nomes de tipo são listas dentro dos arquivos de conteúdo, na ordem de 19.4 e 19.5. A frase de privacidade de 113 caracteres é **uma** chave (`anamnesisContent.privacy`) usada
+no formulário, na ficha e no bloco da folha da consulta.
+
+### 19.11 Mapa de arquivos (para o frontend-developer)
+
+**Ordem sugerida.** (1) Máscaras e `SwitchField` (sem eles nada do resto fecha). (2) Permissões na Equipe. (3) Gastos fixos e chip nos lançamentos, depois o cartão de Vendas. (4) Regiões do rosto (Configurações, folha da consulta, diálogo de valor). (5) Navegação e rotas da anamnese. (6) Lista e editor de modelos. (7) Preencher, ver e editar a ficha. (8) Impressão. Cada passo roda `npm run lint`, `npm run build` e `npm test` em `admin/`.
+
+| Arquivo | O que fazer |
+| --- | --- |
+| `styles/tokens.css` | `--gw-toggle-w: 52px`, `--gw-toggle-h: 32px`, `--gw-toggle-thumb: 24px`, `--gw-toggle-pad: 4px` junto dos `--gw-switch-*`. Nenhuma cor nova |
+| `utils/inputMask.js` + teste | `dayOfMonthMask` (só dígitos, até 2) e `monthMask` (até 6 dígitos, `MM/AAAA`), no formato `{ max, isKept, strip, format }`; casos: digitar `122026` mostra `12/2026`, apagar com Backspace no `/`, colar `12/2026` e `12 2026` |
+| `components/SwitchField/` (novo) | 19.1. Teste: Espaço liga e desliga, nome e estado lidos (`getByRole('switch', { name })`), palavra do estado, `disabled` com a dica, `register` do React Hook Form |
+| `components/OptionListField/` (novo) | Lista de opções com rádio ou caixa, linhas de 44 px (19.6). Props: `legend`, `options`, `multiple`, `value`, `onChange`, `error`, `optional`. Teste: setas no rádio, múltiplas, exclusiva |
+| `components/ChoiceField/ChoiceField.css` | Com 4 opções, abaixo de 48 rem, duas colunas por duas linhas e quebra de texto no segmento (19.3) |
+| `components/StaffCard/StaffCard.jsx` + `.css` | Botão "Permissões" antes dos outros; linha "5 de 8 permissões ligadas" |
+| `components/PermissionsSheet/` (novo) + `utils/permissionsSchema.js` | A folha de 19.2 (grupos, dependência, bloco "Fica só com você", `CodeField`, `Sheet` sem `focusFirstField`); `onSaved` e `onGone` como `ServiceForm` |
+| `pages/Team/TeamPage.jsx` | Abrir a folha, aviso de sucesso, devolver o foco ao botão "Permissões" |
+| `components/FixedExpenseForm/` (novo) + `utils/financeSchemas.js` | 19.3; zod: dia 1 a 31, mês `MM/AAAA` válido, fim não antes do início |
+| `components/FixedExpensesList/` (novo) | Cartões `card-grid` com Editar e Encerrar; vazio, carregando, erro |
+| `components/KindChip/KindChip.jsx` + `.css` | Prop `recurring`: "Gasto fixo" (`Repeat`) e "Gasto variável" |
+| `components/EntriesList/EntriesList.jsx` + `.css` | Chip novo, linha "Entrou sozinho · todo dia 5", só "Editar gasto fixo" no gasto fixo, coluna Tipo 9,5 rem |
+| `components/EntryForm/EntryForm.jsx` | Dica de 12 px quando Tipo = Gasto |
+| `pages/Finance/FinancePage.jsx` + `.css` | Seção "Gastos fixos" (recurso `fixed` próprio), filtro de quatro opções, `ConfirmDialog` de encerrar, folha do fixo (carga preguiçosa como `EntryForm`: `lazyDialogs.js`) |
+| `components/IndicatorCard/IndicatorCard.jsx` + `.css` | Prop `breakdown` (`dl` de duas linhas, marcas cheia e hachurada) |
+| `pages/Sales/SalesPage.jsx`, `components/CategoryExpenseChart/` | Cartão de Gastos com `breakdown`; colunas "Fixo" e "Variável" na tabela do gráfico 4 |
+| `components/ServiceForm/ServiceForm.jsx` + `.css` | Interruptor mestre, lista de 11 regiões, `MoneyField` por região, botão salvar colado (`position: sticky`) |
+| `components/ServicesList/ServicesList.jsx` | "Por região · N regiões" |
+| `components/AppointmentSheet/AppointmentSheet.jsx` + `.css` | Item "Regiões escolhidas" na `<dl>`; **bloco "Anamnese"** (19.6); sem preço |
+| `components/IncomeDialog/IncomeDialog.jsx` + `.css` | Bloco de regiões, soma, valor sugerido, aviso de região sem preço |
+| `content/navigation.js`, `layouts/navigationIcons.js` | Destino `anamnesis`, ícone `ClipboardList`, `routes.anamnesis` (19.8) |
+| `routes/routeConfig.jsx` + `routes.test.jsx` | As 8 rotas, as duas de impressão **fora** do `AdminLayout` |
+| `pages/Anamnesis/AnamnesisPage.jsx` + `.css` (novos) | Lista de modelos (19.5) |
+| `components/TemplateCard/`, `components/TemplateStateChip/` (novos) | Cartão de modelo e chip |
+| `pages/Anamnesis/TemplateEditorPage.jsx` + `components/QuestionBlock/` (novos) | Editor, bloco recolhível, reordenar com foco acompanhando, `useBlocker` |
+| `pages/Anamnesis/FillPage.jsx`, `ViewPage.jsx`, `components/AnamnesisForm/`, `components/AnamnesisAnswers/` (novos) | 19.6; `AnamnesisForm` serve a preencher e a editar |
+| `pages/Anamnesis/PrintPage.jsx` + `components/AnamnesisPaper/AnamnesisPaper.jsx` + `.css` + `print.css` (novos) | 19.7; `@page` em `print.css` fora das camadas |
+| `services/anamnesisApi.js`, `utils/anamnesisSchemas.js` (novos) | Chamadas e zod; **nunca** guardar resposta fora da memória da página |
+| `content/permissions.js`, `content/anamnesis.js` (novos) e as chaves de 19.10 | Textos |
+| Testes | Cada componente novo; `AppointmentSheet.test.jsx`, `IncomeDialog.test.jsx`, `TeamPage.test.jsx`, `FinancePage.test.jsx`, `SettingsPage.test.jsx`, `routes.test.jsx` e a matriz de permissões acompanham; `lightTheme.test.js` e `layers.test.js` continuam verdes (o CSS novo está em camadas; `print.css` com `@page` é a exceção documentada) |
+
+### 19.12 Verificação
+
+**Feito**
+
+- Leitura de `design-painel-administrativo.md` (seções 0, 7.3 a 7.14, 14.3, 14.4, 14.11, 17.12 e 18), de `staff.permissions.js`, de `navigation.js`, `navigationIcons.js`, `Sheet`, `ModalDialog`, `ConfirmDialog`, `ChoiceField`, `CheckboxField`, `MoneyField`, `SelectField`, `StaffCard`, `ServiceForm`, `ServicesList`, `SettingsPage`, `FinancePage`, `EntriesList`, `EntryForm`, `IncomeDialog`, `AppointmentSheet`, `IndicatorCard`, `KindChip`, `inputMask.js` e `tokens.css`; e de `docs/anamnese-modelos.md`.
+- **Contraste por conta** (Node): polegar do interruptor sobre o acento, 5,5 : 1 no claro e 6,7 : 1 no escuro; borda de 2 px do interruptor desligado, 4,9 : 1 sobre o marfim; texto do papel, 18,5 : 1 (tinta) e 8,9 : 1 (mocha) sobre branco.
+- **Impressão A4 em navegador real:** protótipo fora do repositório, Microsoft Edge 158 (Chromium) por linha de comando, a folha **em branco** do modelo Odontologia com as 20 perguntas reais: cabeçalho e rodapé repetidos (só com `<table>` de verdade), número de página por `@page`, perguntas inteiras, assinaturas inteiras, duas colunas de opções. 3 páginas. Detalhes e limites em 19.7. As imagens das páginas foram olhadas.
+- Existência dos ícones citados (`lucide-react` 1.79): `Repeat`, `SlidersHorizontal`, `Printer`, `Lock`, `ClipboardList`, `NotebookPen`, `Copy`, `ChevronUp`, `ChevronDown`, `EyeOff`, `Hourglass`, `Trash2`.
+
+**Não feito (não afirmo que funciona)**
+
+- **Nenhuma tela do `admin/` foi renderizada.** Interruptor, folha de permissões, folha do gasto fixo, regiões do rosto, lista e editor de modelos, formulário da ficha e a pré-visualização da impressão são **especificação por leitura de código**. As larguras de 320, 390, 768, 1024 e 1440 px foram calculadas (largura útil, quebra de linha dos botões, altura do trilho) e não conferidas em captura.
+- Foco, leitor de tela, `forced-colors`, `prefers-contrast`, `prefers-reduced-motion`, zoom de 200% e o tema escuro: escritos, não emulados.
+- Impressão: a versão **preenchida**, o tema escuro da rota, Firefox, Safari, impressora e PDF reais, `@page` dentro de `@layer`.
+- Os modelos prontos têm 13 de 20 perguntas obrigatórias (Odontologia) e 14 de 18 (Harmonização): a escolha de marcar "(opcional)" e não "(obrigatória)" parte desta contagem, não de teste com pessoas.
+
+### 19.13 Dúvidas
+
+**Para o usuário (Caio ou a Brunna)**
+
+| # | Dúvida | Recomendação |
+| --- | --- | --- |
+| **A1** | **"Usar" um modelo pronto** (pedido: "usar, duplicar, ocultar"). Entendi "usar" como "deixar em uso", isto é, aparecer na escolha da ficha dentro da consulta; "Ocultar" tira de lá. Não há botão "Usar" na lista porque, sem paciente, não há o que preencher. | Manter. Se "usar" era outra coisa (por exemplo, começar uma ficha direto da lista), diga |
+| **A2** | **Gasto fixo: valor e mês.** (a) Trocar o valor vale "a partir de qual mês"? Propus o mês atual. (b) O mês de início pode ser no passado (e lançar os meses que já passaram)? (c) Dia 31 em mês de 30 dias entra no último dia: certo? (d) Dá para corrigir ou apagar um único mês de um gasto fixo? Propus que não (só Editar o gasto fixo). | Aprovar (a) mês atual, (b) só do mês atual em diante, (c) último dia, (d) não; mudar o fixo vale dali em diante |
+| **A3** | **Preço por região no lugar do preço único.** Com "Cobrar por região" ligado, o preço único some. A soma usa o preço atual da região ou o do dia em que o paciente pediu? | Preço do dia do pedido (não muda um pedido que já foi feito), mas é uma regra do backend |
+| **A4** | **Lista de fichas por paciente.** Hoje a ficha só se abre pela folha da consulta. Não desenhei uma tela com todas as fichas e busca porque não foi pedida. | Deixar de fora por enquanto |
+| **A5** | **Texto antes da assinatura e dados do cabeçalho** (CRO, termo de ciência): pendentes da clínica (`anamnese-modelos.md`, ponto 7). A folha imprime só "Brilhant Clinic" e as duas linhas de assinatura, sem texto legal. | Aguardar o texto da Brunna |
+| **A6** | **As regiões do rosto não são as mesmas nos dois lugares.** O preço por região (site e Configurações) tem 11 regiões (Pés de galinha, Olheiras, Maçãs do rosto, Boca e lábios, Mandíbula, Pescoço...); a pergunta 15 da anamnese de Harmonização tem 10 (Ao redor dos olhos, Bochechas, Lábios, Contorno do rosto e mandíbula...). Não há ligação entre as duas listas. | Só para você saber; unificar exige decidir qual vale |
+| **A7** | **Modelos provisórios.** A lista avisa que os dois modelos prontos são rascunho até a Brunna revisar. Quem marca a revisão como feita? | Por enquanto só o desenvolvedor, trocando o dado; um botão "Marquei como revisado" seria recurso novo |
+
+**Para o agente principal e o planejador ([alinhar])**
+
+1. **Nomes de permissão novos:** `anamnesis.view`, `anamnesis.fill`, `anamnesis.templates`. Os oito interruptores de 19.2 usam os nomes que já existem em `staff.permissions.js` (`requests.review`, `offsite.create`, `outcome.mark`, `blocks.manage`, `stock.manage`, `indicators.view`).
+2. **Dependência** "preencher exige ver" (19.2) precisa existir na API, não só na tela. E o **valor inicial** das duas de anamnese desligado.
+3. **Dado das perguntas:** o seed de `anamnese-modelos.md` não tem (a) a regra "mostrar esta pergunta só se marcarem X" (a pergunta 3 dos dois modelos), (b) a marca de **opção exclusiva** ("Nenhuma", "Não se aplica", "Ainda não sei") nem (c) o campo `provisional`. Os três são necessários para a tela de 19.5 e 19.6.
+4. **A ficha guarda uma cópia das perguntas** do dia em que foi preenchida (senão editar o modelo mudaria fichas antigas).
+5. **Identificação do paciente** nas fichas (por telefone? por conta?) para a folha da consulta listar as fichas anteriores.
+6. **Cache e logs:** `Cache-Control: private, no-store` nas respostas de anamnese; nada de resposta em log nem em auditoria (a auditoria registra quem leu, preencheu ou editou, não o conteúdo).
+7. **Menu ao mudar permissão:** o menu da recepção precisa refletir a mudança sem novo login (sugestão: reler `/auth/me` ao voltar o foco para a aba).
+8. **Gastos fixos:** regra do dia 31, mês de início no passado, "valor novo vale a partir de {mês}", e o filtro por `kind` mais recorrência na API de lançamentos.
+9. **Limites** de 19.5 (título 80, pergunta 200, opção 80, detalhe 60, 40 perguntas, 15 opções, resposta curta 200 e longa 1000).
+
+### 19.14 Skills usadas
+
+`design-skills:interaction-design` (estados e comportamento do interruptor, dos blocos recolhíveis e da reordenação), `design-skills:ux-writing` (todos os textos de 19.2 a 19.7), `design-skills:accessibility-audit` (19.9 e os critérios de cada tela), `design-skills:design-critique`
+(a crítica das alternativas: página x folha para a ficha, barra colada x fim da página, "Gastos" x "fixos e variáveis" no filtro, rosto de referência), `frontend-design` e `ui-taste` (sem pele nova, lista em vez de cartões idênticos, uma só ação principal por tela).

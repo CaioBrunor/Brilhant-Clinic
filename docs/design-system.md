@@ -168,11 +168,41 @@ A altura mínima é de 44 px (`--size-touch`), adequada ao toque.
 
 ### Comparador de antes e depois (`components/BeforeAfter`)
 
-Divisor arrastável, iniciado no centro. Aceita mouse, toque e teclado (setas, Shift + seta,
-PageUp, PageDown, Home e End). O controle acessível é um `<input type="range">` invisível, lido
-por leitores de tela como slider.
+Redesenho de 2026-12-14, a pedido do usuário ("sem sal", "genérico"). Conceito: **régua com
+agulha**. Nada fica sobre o rosto; a precisão da escala remete ao design de sorriso. Divisor
+arrastável, iniciado no centro. Aceita mouse, toque e teclado (setas, Shift + seta, PageUp,
+PageDown, Home e End). O controle acessível é um `<input type="range">` invisível, lido por
+leitores de tela como slider (`aria-label` "Divisor entre as fotos de antes e depois",
+`aria-valuetext` "Mostrando X% antes e Y% depois").
 
-### Sobre: ordem e legenda do comparador (`pages/Landing/sections/About`)
+- **Moldura:** `--radius-sm` (8 px), borda de 1 px em champagne a 35%. O fio é de 1 px em ivory:
+  desce pela foto e, abaixo dela, vira a agulha da escala.
+- **Escala** (abaixo da foto): tiques sem número, de 10 px (comuns) e 18 px (de destaque), em
+  champagne a 70%. Os tiques perto da agulha crescem. A agulha termina num caret de 10 x 7 px em
+  champagne. A faixa também arrasta, mas é decorativa (`aria-hidden`). Sem números, de propósito:
+  um número seria uma medida inventada.
+- **Rótulos "Antes" e "Depois":** botões reais em Bodoni Moda, `clamp(2rem, 4vw, 3.25rem)`, peso
+  400, com tamanho óptico fixo (mais encorpado). O lado à mostra fica em ivory com sublinhado de
+  1 px em champagne; o outro, a cerca de 55% (contraste de pelo menos 4,5 : 1). Tocar num rótulo
+  leva o divisor ao extremo, com mola de cerca de 350 ms.
+- **Selo:** "Caso real, autorizado" é o `<figcaption>`, em `0.875rem`, ivory a 80%, centralizado
+  abaixo dos rótulos. A frase completa (caso real, autorização da paciente, resultado varia de
+  pessoa para pessoa) vai só para leitor de tela, por `aria-describedby`. As duas linhas antigas
+  ("Arraste o divisor…" e o aviso longo) saíram.
+- **Movimento:** inércia de no máximo 300 ms; elástico só nas bordas (agulha até 14 px); ao soltar
+  a menos de 6% de uma borda, encaixa em 0 ou 100%; sem ímã no centro; no toque e na caneta, zona
+  morta de 6 px antes de capturar o ponteiro (o mouse agarra na hora); `touch-action: pan-y
+  pinch-zoom` (a página rola na vertical e o zoom por pinça continua valendo). Varredura única 50, 76,
+  24, 50 em 1,6 s quando o comparador entra na tela; cancela no primeiro toque, clique ou tecla e
+  fica desligada com `prefers-reduced-motion`. Começa no centro.
+- **Ética:** nenhum filtro nem ajuste na foto; nada escurece a pele (sem sombra sobre o rosto);
+  não nomear procedimento nem prazo sem confirmação escrita da clínica.
+- **Descartado:** pílulas de rótulo e alça redonda "<>" (genérico); marcas de corte na testa
+  (os olhos alinham, mas a testa muda de altura com a expressão; cada metade pedia a marca numa
+  altura e a moldura parecia quebrada no divisor); persiana canelada (deformava a pele e cheirava a retoque);
+  lupa (fugia do divisor horizontal do CLAUDE.md e o zoom exagera a pele).
+
+### Sobre: ordem do comparador (`pages/Landing/sections/About`)
 
 Especificação de 2026-11-30, a pedido do usuário: no celular o comparador vinha antes do texto e a
 legenda ficava no fim do texto, longe da imagem. Ordem no celular e no tablet em pé: **rótulo,
@@ -186,28 +216,11 @@ título e texto; depois o comparador; logo embaixo dele, a legenda**.
   grid-row: 1 }` e `.about__text { grid-column: 2; grid-row: 1 }`. Só no desktop a ordem visual
   difere da do DOM, e o texto não tem nada focável, então o Tab não muda. Os `revealProps` ficam
   nos mesmos elementos de hoje (esquerda e direita já viram "subir" no celular, em `reveal.css`).
-- **A `<figure>` é nomeada pela legenda.** Não precisa de `aria-label`. O comparador continua com o
-  slider invisível e os rótulos "Antes" e "Depois" dele.
-- **Legenda** (`.about__caption`): fica colada na moldura, como legenda de figura.
-  `margin-top: var(--space-4)`, `display: grid`, `gap: var(--space-1)`, `max-width: 56ch` (num
-  tablet, a moldura tem 700 px e a linha passaria de 80 caracteres). Duas linhas de texto, sem
-  filete, sem caixa e sem caixa alta:
-  - `.about__caption-hint` (`aboutCopy.hint`, "Arraste o divisor para ver as duas imagens."):
-    `--text-sm`, peso 500, `color: var(--text)`, `line-height: 1.45`. É a instrução, então tem o
-    peso maior.
-  - `.about__caption-note` (`aboutCopy.notice`, o aviso do caso real): `--text-xs`,
-    `color: var(--text-muted)`, `line-height: 1.5`.
-  - Saem `.about__hint` (caixa alta champagne com `--tracking-caps`) e `.about__notice` (filete à
-    esquerda). A caixa alta espaçada fica só para cabeçalho, rótulos de seção e botões; com ela, a
-    instrução ocupava duas linhas no celular e se confundia com um rótulo de seção.
-- **Texto do aviso.** O usuário pediu "Caso real publicado com autorização da paciente. O
-  resultado varia de pessoa para pessoa." (sem a vírgula depois de "Caso real" que está hoje em
-  `aboutCopy.notice`).
+- **A `<figure>` é nomeada pela legenda.** Não precisa de `aria-label`. Desde 2026-12-14 a legenda
+  é só o selo "Caso real, autorizado" (especificado em "Comparador de antes e depois", acima); as
+  duas linhas anteriores (`.about__caption-hint` e `.about__caption-note`) saíram.
 - No desktop o bloco figura + legenda continua centrado na vertical em relação ao texto
-  (`align-items: center`), então a imagem sobe alguns pixels (metade da altura da legenda) em
-  relação a hoje.
-- Conferido num protótipo injetado no navegador (CSS e DOM temporários, sem tocar em `src`), em 390
-  e 1440 px: a instrução ocupa uma linha e o aviso, duas, nas duas larguras.
+  (`align-items: center`).
 
 ### Divisórias entre seções (`.section--divided`, `styles/layout.css`)
 
@@ -1229,8 +1242,8 @@ uma paciente, com autorização escrita dela (confirmada pelo usuário). A foto 
 antes em cima e o depois embaixo; `scripts/generate-before-after.py` acha a emenda, corta as
 duas metades (1320 x 1171) e grava em WebP sem metadados. Nada de retoque, cor ou
 alinhamento: as pupilas já estavam a menos de 1% de distância nas duas metades. A legenda
-logo abaixo do comparador diz que é um caso real, publicado com autorização, e que o resultado
-varia de pessoa para pessoa. As imagens de procedimentos continuam ilustrativas (geradas por IA; o componente de etiqueta
+logo abaixo do comparador diz "Caso real, autorizado"; a frase completa, com "o resultado varia de
+pessoa para pessoa", fica só para leitor de tela. As imagens de procedimentos continuam ilustrativas (geradas por IA; o componente de etiqueta
 `PlaceholderNote` foi apagado em 2026-11-24, por falta de uso).
 
 A foto do login (`public/images/login/`, gerada por `scripts/generate-login-photo.py`) é da

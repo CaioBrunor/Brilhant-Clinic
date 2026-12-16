@@ -148,6 +148,13 @@ credenciais ou prometer resultados.
     depois" que possam induzir o público ao erro.
 -   Só publicar imagens reais de pacientes com autorização válida e
     observância das regras profissionais aplicáveis.
+-   Formato "régua" (decisão do usuário em 2026-12-14; especificação em
+    `docs/design-system.md`): nada sobre o rosto; o fio vira uma agulha
+    numa régua sem números embaixo da foto; "Antes" e "Depois" em Bodoni
+    grande, fora da foto, tocáveis; varredura única ao entrar na tela.
+    Saíram as pílulas, a alça redonda e as duas linhas de baixo (a dica de
+    arrastar e o aviso). No lugar do aviso fica só o selo "Caso real,
+    autorizado"; a frase completa vai para leitor de tela.
 
 ### Seção de procedimentos
 
@@ -250,6 +257,23 @@ e o banner (`Banner-brunna.jpg`) reais da profissional, com a
 autorização dela; eles substituem os placeholders do card. Os registros
 CRO-PB 11782 e PB-EPAO-1329 aparecem no card (2026-11-23).
 
+**Rosto com preço por região (decisão do usuário em 2026-12-07).** No
+agendamento do site, depois de escolher um procedimento em que a
+proprietária ligou o rosto (por exemplo, Botox), aparece um rosto
+desenhado com regiões clicáveis (testa, nariz, boca etc.). O paciente
+escolhe uma ou mais regiões e vê o preço de cada uma e o total; as
+regiões vão junto com o pedido. As regiões de cada procedimento e seus
+preços são cadastrados pela proprietária no painel; sem preço, a tela
+mostra "a confirmar com a clínica". O sistema não liga regiões por
+conta própria nem inventa preços. Ao concluir a consulta, o valor
+sugerido passa a ser a soma das regiões escolhidas. Layout (decisão do
+usuário em 2026-12-13): os três cartões de cima (Dia, Procedimento,
+Horário) têm sempre a mesma altura, mesmo com espaço vazio, e não mudam
+de tamanho ao trocar de procedimento; a região fica numa faixa deitada
+embaixo deles, com o rosto à esquerda e as regiões em colunas, uma
+embaixo da outra; no rosto, a região escolhida fica só marrom, sem
+símbolo por cima.
+
 **Regras essenciais de agenda** - Nunca mostrar um horário ocupado como
 disponível. - Não permitir dois agendamentos para o mesmo profissional
 no mesmo intervalo. - Considerar a duração do procedimento ao calcular
@@ -290,6 +314,38 @@ informa o valor recebido (vem preenchido com o preço do procedimento, se
 houver). Consultas mal-sucedidas saem da contagem. - Ganhos e gastos por
 fora entram no dashboard. É registro interno, não cobrança (seção 3.6).
 
+**Decidido pelo usuário em 2026-12-07** (especificação em
+`docs/painel-administrativo.md`): - **Permissões por pessoa:** a
+proprietária liga e desliga, para cada pessoa da recepção, o que a
+recepção já pode fazer (pedidos, consultas por fora, comparecimento,
+bloqueios, estoque, indicadores sem dinheiro, anamnese). Dinheiro,
+equipe, auditoria e configurações continuam só da proprietária; não há
+como liberá-los. - **Gastos fixos e variáveis:** o gasto fixo (ex.:
+aluguel) é cadastrado uma vez, com valor e dia do mês, e entra sozinho
+em cada mês até a proprietária encerrá-lo; o variável é lançado a cada
+vez. O dashboard mostra os dois totais separados. - **Anamnese:** a
+proprietária cria fichas personalizadas (ela escreve as perguntas) e
+há modelos prontos (fixos) para revisar e usar. A ficha é preenchida
+no painel, a partir da consulta, com o paciente presente. Só a
+proprietária vê as respostas, salvo se liberar para alguém da recepção
+pelas permissões. Respostas guardadas cifradas. Impressão em branco
+(para preencher à mão) ou preenchida, com o emblema da Brilhant no
+canto superior esquerdo e linha de assinatura. - **Estoque:** revisão
+de usabilidade (2026-12-07, `docs/design-painel-administrativo.md`,
+7.9.1): "Adicionar produto" e "Remover" à vista; remover apaga o
+produto sem registros e guarda o que já teve, com "Restaurar".
+
+**Estoque com quantidade (decisão do usuário em 2026-12-13; substitui o
+estoque mínimo "só Acabou/Reposto"):** ao adicionar um produto,
+informa-se nome, valor e quantidade que ainda resta. "Reposto" pede a
+quantidade que chegou. Cada procedimento pode consumir produtos do
+estoque; quando a consulta é concluída, a quantidade é descontada
+sozinha (ex.: 50 frascos de ácido hialurônico, um preenchimento
+labial, ficam 49). O botão "Acabou" sai: o produto fica em falta
+quando a quantidade chega a zero. O valor do produto é dinheiro e
+segue a regra acima: só a proprietária vê e informa; a recepção vê
+nome e quantidade.
+
 ### 3.6 Pagamentos
 
 -   Não implementar gateway de pagamento.
@@ -309,8 +365,20 @@ ou fornecedor autorizado. - Não simular envio de mensagens se a
 integração ainda não estiver configurada. - Manter credenciais no
 backend, em variáveis de ambiente. - Respeitar opt-in, finalidade e
 regras aplicáveis às mensagens. - Registrar falhas de envio sem expor
-dados pessoais em logs. - Web Push é uma funcionalidade separada e
-opcional, com consentimento e suporte do navegador.
+dados pessoais em logs. - Confirmação pelo WhatsApp, com webhook
+(decisão do usuário em 2026-12-04; detalhes em `docs/requisitos.md`):
+quando o paciente pede um horário, o número da clínica pergunta ao
+paciente se confirma ("Não" cancela o pedido) e manda o pedido à
+Brunna, no número pessoal dela (só no `backend/.env`), com
+"Confirmar" e "Recusar". Confirmado, por ela ou pelo painel, o
+paciente recebe "confirmado para o dia X às Y". Recusado, o pedido
+fica recusado, o horário é liberado e o paciente recebe o aviso com a
+justificativa escrita pela Brunna. O webhook também recebe o
+resultado de cada envio e o pedido para não receber mais mensagens,
+confere a assinatura de cada chamada e não registra dados pessoais. -
+Web Push é uma
+funcionalidade separada e opcional, com consentimento e suporte do
+navegador.
 
 ------------------------------------------------------------------------
 
@@ -629,6 +697,12 @@ conformidade jurídica.
     necessários ao escopo de agendamento.
 -   Reconhecer que dados de saúde são dados pessoais sensíveis e exigem
     cuidados específicos.
+-   Exceção decidida pelo usuário em 2026-12-07: a anamnese (seção 3.5)
+    coleta dados de saúde, só no painel, só para o atendimento. Acesso
+    restrito à proprietária (ou a quem ela liberar), respostas cifradas
+    no banco, leitura registrada na auditoria, nada em log nem em cache
+    do service worker. Base legal e prazo de guarda do prontuário ficam
+    pendentes de orientação da clínica.
 
 ### Documentos e mecanismos a preparar
 

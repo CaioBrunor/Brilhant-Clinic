@@ -747,3 +747,134 @@ Supabase:
     dois grupos).
   
   Decidir entre `citext`, uma coluna normalizada ou normalizar na gravação.
+
+## 28. QA do painel: limite geral maior, recarga sem esqueleto e foco preservado (2026-12-07)
+
+**Origem.** Etapa 5 (QA) do painel ([painel-administrativo.md](painel-administrativo.md), seção
+13). O QA manual no navegador achou três problemas que os testes em jsdom não pegavam.
+
+**Limite geral do painel: de 300 para 1000 requisições por 15 min por IP**
+(`backend/src/middlewares/rateLimiters.js`). A proprietária e a recepção saem pelo mesmo IP da
+clínica e somam no mesmo contador. Cada tela faz de 4 a 5 chamadas e o contador de pedidos consulta
+a cada 60 s, então duas pessoas num horário de pico passavam de 300, e o painel inteiro caía com 429
+por até 15 min. O `adminApi` só corta enxurrada (cerca de 1 requisição por segundo). Quem segura o
+abuso continua igual: falhas de login por IP, primeiro acesso, 120 escritas por hora por pessoa,
+registros por fora e os bloqueios no banco (e-mail, códigos errados, reautenticação). Para voltar
+atrás basta mudar o número; o teste `staff.limits.test.js` confere o valor padrão. No 429, a tela
+agora diz quanto esperar, e o contador de pedidos espera o `Retry-After`. A seção 11.3 da
+especificação lista o `adminApi` entre as defesas contra a varredura de contatos pela recepção. A
+defesa que conta ali é a janela de 60 dias para trás e 180 para a frente, sem e-mail e sem busca de
+pacientes: a janela inteira cabe em poucas chamadas mesmo com 300, então subir para 1000 enfraquece
+pouco. A Etapa 6 (security-engineer) confere.
+
+**Recarga sem esqueleto** (`admin/src/hooks/useApiResource.js`). O `reload()` do mesmo pedido
+mantém o dado na tela, com `refreshing: true`, até a resposta. Antes, a lista virava esqueleto e o
+botão que a pessoa usou sumia do documento, e o foco caía no `<body>`. A troca de pedido (outro
+dia, mês ou filtro) continua descartando o dado na mesma renderização: a tela nunca mostra dado de
+outro pedido.
+
+**Resgate do foco** (`admin/src/hooks/useRescueFocus.js`). Chamado só depois de uma ação da
+pessoa, e só quando a recarga termina. Se o foco se perdeu, vai ao botão que agiu (se ainda existe
+e está habilitado) ou ao título da página. Recargas sem ação, como a do contador, não movem o
+foco.
+
+**Dock flutuante.** Acima de 700 px, `html` reserva embaixo a altura do dock mais o afastamento
+(`--dock-clearance`, em `admin/src/styles/layout.css`). Sem isso, o navegador rolava o controle
+focado só até a borda da janela, atrás do dock (WCAG 2.2, 2.4.11).
+
+## 29. Ampliação do painel: permissões, gasto fixo, regiões e anamnese (2026-12-07, planejado)
+
+Especificação em `docs/painel-administrativo.md`, seção 17. Ainda não implementado.
+
+**Permissões por pessoa em lista de permissão, relidas a cada requisição.** Tabela
+`staff_permission_grants`, lida na mesma consulta da sessão (`findStaffSession`). O que não está na
+tabela está negado, e uma linha fora da lista de liberáveis é ignorada. A proprietária tem conjunto
+fixo no código. Alternativas descartadas: guardar a lista na sessão (não valeria na hora) e colunas
+booleanas por permissão (cada permissão nova exigiria migration). Salvar pede o código TOTP, como as
+outras ações de Equipe, porque liberar cria acesso duradouro, inclusive a dado de saúde.
+
+**Gasto fixo materializado, não calculado na consulta.** Cada mês vira um lançamento comum,
+gerado sob demanda pelas leituras do Financeiro e sem duplicar (chave única `(fixed_expense_id,
+fixed_month)`; violação tratada como "já existe", sem `INSERT IGNORE`). Calcular na hora exigiria
+histórico de valores e mudança em todas as somas e na paginação. A rotina de hora em hora não serve
+(não roda nos testes; a virada do mês atrasaria). É a única leitura do painel que grava, e o
+resultado é o mesmo quem quer que chame.
+
+**Anamnese cifrada com chave própria e identificador de chave.** AES-256-GCM pelas funções que já
+cifram o TOTP (`utils/secretBox.js`), formato `<kid>.v1.<iv>.<cifra>.<tag>`, AAD com os ids da
+ficha, da consulta e do modelo e a versão da ficha, `ANAMNESIS_KEY` diferente das outras chaves,
+chaveiro por `kid` (chaves antigas só para leitura, guardadas enquanto houver backup cifrado com
+elas), verificação na subida (uma ficha de amostra por `kid`; falhando, as rotas da anamnese dão
+503) e um script que recifra (`--check` só confere). A ficha inteira (com a cópia das perguntas) fica num `MEDIUMTEXT`,
+única exceção nova à lista de tipos portáveis. Cada leitura do conteúdo grava auditoria na mesma
+transação; por isso os `GET` da anamnese recusam `Sec-Fetch-Site` diferente de `same-origin`.
+
+**Corpo maior só na anamnese, lido depois da permissão.** As rotas de anamnese aceitam 128 kB
+(um modelo de 40 perguntas passa de 10 kB); o `express.json` de 10 kB do painel deixa de valer nesse
+prefixo, e o de 128 kB roda depois de `requireStaff` e `requirePermission`.
+
+## 30. Imagem do rosto do agendamento gerada por IA (2026-12-08)
+
+O usuário achou feio o rosto desenhado em traço (item 4.12 de `design-area-do-paciente.md`, versão de
+2026-12-07) e mostrou, como referência, uma ilustração semirrealista de banco de imagens. A
+referência **não** foi usada como arte nem enviada à ferramenta: só orientou o estilo. O usuário
+autorizou gerar uma imagem original no lugar.
+
+| Item               | Registro                                                                  |
+| ------------------ | ------------------------------------------------------------------------- |
+| Ferramenta         | Geração de imagem do Figma (servidor MCP), num arquivo "Rosto do agendamento" da conta do usuário |
+| Modelo informado   | `gpt-image-2.5-flare`                                                     |
+| Data               | 2026-12-08                                                                |
+| Original           | `frontend/assets-source/rosto/rosto-agendamento.png`, 1024 x 1280, fundo marfim liso `#F7EEDF` |
+| Versões do site    | `frontend/src/assets/rosto/rosto-agendamento-{800,560,400}.{avif,webp}`, recorte de 800 x 1040 (cabeça, pescoço e início dos ombros, rosto no eixo), geradas por `frontend/scripts/generate-face-image.py` (de 9 a 38 kB cada) |
+| Regiões clicáveis  | `frontend/src/components/FaceMap/faceMapArt.js`, desenhadas à mão sobre o recorte (coordenadas de 800 x 1040) |
+
+Prompt usado:
+
+> Semi-realistic digital illustration, medical-aesthetic chart style, of an original adult woman
+> (not resembling any real person) seen perfectly from the front, head and shoulders, face centered
+> and fully symmetrical, looking straight at the viewer. Dark brown hair pulled back smoothly with a
+> center part, forehead fully visible, both ears partly visible. Calm relaxed expression with a soft
+> closed-mouth smile, natural lips, light natural makeup, smooth even warm skin tone, defined
+> eyebrows. Bare neck and shoulders down to the collarbones. Soft even studio lighting, gentle
+> shading that shows the facial anatomy (forehead, brow area, eye area, cheeks, nose, nasolabial
+> folds, lips, chin, jawline, neck). Plain solid warm ivory background (#F7EEDF), nothing else. No
+> text, no labels, no lines, no markings, no arrows, no jewelry, no accessories. Clean, elegant,
+> polished illustration.
+
+Decisões de implementação:
+
+- **Imagem em vez de traço, regiões em SVG por cima.** A imagem só decora (`alt=""`); o controle é
+  a lista de caixas de seleção. As regiões continuam sendo caminhos SVG (clique, estado, rótulo),
+  nunca partes da imagem. Se a imagem ou o recorte mudarem, as coordenadas precisam ser refeitas.
+- **Recorte de 800 x 1040 e três larguras** (800, 560, 400) em AVIF e WebP, para o rosto de 17 rem
+  (até 15 rem em tela larga) em telas de 1x e 2x. A imagem fica abaixo da dobra: `loading="lazy"`,
+  `decoding="async"` e `width`/`height` no `<img>`.
+- **Qualidade conferida a olho** (AVIF 58, WebP 80): a pele lisa mostra faixas com qualidade menor.
+  Não medi o carregamento no site.
+- A imagem **não** é de uma pessoa real e o prompt pede isso; a semelhança com alguém não foi
+  verificada além de olhar a imagem.
+
+Antes da publicação:
+
+- a clínica precisa aprovar a imagem;
+- os termos de uso da ferramenta, quanto a uso comercial, precisam de revisão jurídica;
+- é preciso confirmar que a figura não se parece com uma pessoa real;
+- a clínica precisa decidir se vai informar que a imagem foi gerada por IA.
+
+## 31. Estoque com quantidade: valor nas rotas do estoque e consumo na conclusão (2026-12-13, planejado)
+
+Especificação em `docs/painel-administrativo.md`, seção 18. Ainda não implementado.
+
+**Valor unitário nas rotas do estoque, só para quem vê dinheiro.** Até aqui, campo de valor só
+existia em `/finance/*` e `/settings/services`. O estoque passa a trazer `unitPriceCents`, porque a
+tela é uma só (design 7.9.2). Para não abrir brecha, a chave é montada por um mapeador que recebe
+a pessoa e só existe para quem tem `finance.view`. Só quem tem `finance.manage` envia valor (os
+outros recebem 403). Um canário próprio confere as respostas da recepção. A alternativa, rotas de
+valor separadas em `/finance`, exigiria duas chamadas para adicionar um produto, sem atomicidade.
+
+**Consumo dentro da transação que conclui a consulta.** O desconto roda nas duas rotas que levam a
+consulta a `COMPLETED`, depois do `UPDATE` condicional do estado, com os produtos travados em
+ordem de id. Fica em 0, sem nunca ir para negativo, e registra o que faltou. A chave única
+(consulta, produto) impede consumir duas vezes. Reabrir devolve o que cada consumo tirou e apaga o
+movimento. Não há fila nem tarefa à parte: a consulta e o estoque mudam juntos, ou nenhum muda.

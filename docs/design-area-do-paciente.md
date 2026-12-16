@@ -133,6 +133,9 @@ cabeçalho da página de 69 px, vão de 24 px: **os painéis começam em y≈157
 
 ### 3.2 Desktop largo, a partir de 80 rem (1366×657, 1536×730, 1920×969)
 
+> **2026-12-13:** a coluna 3 deixou de levar a ação; os três cartões têm a mesma altura e a ação é
+> uma barra (3.5). O resto desta seção (colunas, medidas, modo compacto) continua valendo.
+
 Três colunas iguais (`repeat(3, minmax(0, 1fr))`, vão de 16 px): cerca de 341 px cada, painel com
 padding de 16 px (conteúdo de 309 px).
 
@@ -182,6 +185,8 @@ Regras de composição:
 
 ### 3.3 Tablet e notebook estreito, de 48 rem a 79,99 rem (inclui 1024×768 com barra lateral)
 
+> **2026-12-13:** com regiões, a faixa de região entra entre o Horário e a barra (3.5).
+
 Duas colunas no alto, passo 3 em faixa larga embaixo, ação como barra flutuante.
 
 ```
@@ -212,6 +217,8 @@ Duas colunas no alto, passo 3 em faixa larga embaixo, ação como barra flutuant
 - Calendário em 768: conteúdo de 311 px, células de 42 px de largura por 44 de altura.
 
 ### 3.4 Celular, abaixo de 48 rem (390×844 de referência, 320 como mínimo)
+
+> **2026-12-13:** com regiões, o painel de região vem **depois do Horário** (3.5).
 
 ```
  ┌ faixa de abas (rola) ───────────┐
@@ -247,6 +254,129 @@ Duas colunas no alto, passo 3 em faixa larga embaixo, ação como barra flutuant
 - Avisos da PWA (`.pwa-notices`, fixos embaixo, z-index 110): quando aparecem, a barra deixa de
   ser fixa (`body:has(.pwa-notice) .scheduling__action { position: static }`), para os dois não
   se cobrirem.
+
+### 3.5 Revisão de 2026-12-13: alturas iguais, faixa de região e barra de ação
+
+O usuário viu o agendamento com a região na tela real e achou feio: ao escolher Botox, a coluna da
+direita virava a região e os três cartões mudavam de altura. Pedido, em resumo: (1) Dia,
+Procedimento e Horário com a **mesma altura sempre**, mesmo sobrando espaço, e sem mudar ao escolher
+um procedimento com região; (2) a região numa **faixa deitada, em largura total, embaixo** deles,
+com o rosto à esquerda e as regiões à direita em colunas; (3) no rosto, a região escolhida só
+marrom, **sem o check por cima**; (4) decidir o que fazer com a ordem do horário; (5) decidir onde
+fica a barra de ação; (6) corrigir o "DURAÇÃO MÉDIA" que quebra em duas linhas.
+
+Skills usadas: `frontend-design`, `ui-taste` e `anti-ui-slop` (a crítica de cada decisão),
+`design-skills:interaction-design` (ordem, revelação e foco) e `agent-browser` (as capturas da
+prévia estática). Esta seção substitui 3.2 a 3.4 e 4.7, 4.8 e 4.12 onde divergir.
+
+#### 3.5.1 Decisão por item
+
+| # | Item | Decisão | Por quê |
+| --- | --- | --- | --- |
+| 1 | Alturas | Os três cartões de cima ficam **numa linha só da grade**, com `align-items: stretch`, e a linha tem altura mínima comum (`--time-panel-min`, 30,25 rem; 25,75 rem no notebook baixo). A ação **sai** da coluna 3: sem ela, o Horário deixa de ser mais baixo que os vizinhos. Escolher um procedimento com região só acrescenta uma linha **abaixo**; a linha de cima não muda. | É o pedido literal; antes o cartão de ação roubava a segunda linha da coluna 3 e a região substituía o Horário. |
+| 2 | Região | Painel de **largura total** (`grid-column: 1 / -1`) numa linha própria entre os cartões e a barra; rosto à esquerda e a lista de regiões em grade de caixinhas à direita (4 colunas em 1440, 2 em 1024 e 768, 1 no celular). Montado só quando o procedimento tem regiões. | Desenho do usuário; deixa os três cartões intactos e dá ao rosto o espaço que ele pede. |
+| 3 | Check no rosto | **Sai.** A região escolhida fica âmbar a 44% com contorno âmbar-700 de 2,6 px; o estado "escolhida" continua dito na lista (caixa marcada com check, borda e peso). | O rosto é decorativo e `aria-hidden`; a lista é o controle (CLAUDE.md, seção 10). O desenho continua distinguindo escolhida (preenchimento + contorno grosso) de ativa (1,8 px) e de repouso (fio fino marfim): não é só cor. |
+| 4 | Ordem do horário | O **Horário abre direto** (dia + procedimento), como em procedimento sem região. A região **não** trava o horário: trava só o botão Agendar ("Falta escolher: região e horário."). | A faixa fica **abaixo** do Horário, então "horário só depois da região" mandaria o paciente descer, escolher e subir; e o fluxo de quem não tem região (a maioria dos procedimentos) fica idêntico ao de hoje. O risco (o paciente não achar a faixa) é coberto pela barra, pelo anel de "passo atual" do painel de região e pela entrada animada (4.12.4). |
+| 5 | Barra de ação | **Uma barra só, em todas as larguras:** vidro flutuante, `position: sticky` no pé. Em 80 rem ou mais ela é compacta e alinhada à direita (`width: min(100%, 44rem)`, `justify-self: end`), embaixo do Horário, com o resumo numa linha só. **Exceção:** em 80 rem ou mais **com a faixa de região**, a barra fica **estática**, logo depois da faixa. | Sem região ela continua sempre à vista (o botão cabe sem rolar em 1366 x 657). Com a faixa (cerca de 430 px a mais), a barra sticky cobriria a primeira fileira de regiões ao abrir a tela (visto na prévia em 1440 x 900); estática, ela fecha a faixa e ninguém a vê "boiando" sobre o conteúdo. Abaixo de 80 rem ela segue sticky como hoje. |
+| 6 | "DURAÇÃO MÉDIA" | Rótulo e valor **empilhados**, rótulo em linha única (`white-space: nowrap`). Detalhes em 4.7. | A causa é o rótulo encolher ao lado de "a confirmar com a clínica" em 309 px. |
+| 7 | Ordem no DOM e no celular | `date`, `service`, `time`, **`region`**, `action`, em **todas** as larguras. No celular, a região vem **depois do Horário**. | Uma só ordem: no desktop a leitura em linhas (esquerda para a direita, de cima para baixo) dá a mesma sequência do Tab, sem reordenar por CSS (WCAG 2.4.3 e 1.3.2); no celular ela fica logo abaixo do Horário, que abre junto. Custo: no celular o rosto aparece depois da lista de horários, não logo depois da lista de procedimentos; a barra "Falta escolher: região e horário." avisa. |
+
+#### 3.5.2 Grade por largura
+
+Marcação: `<form class="scheduling" data-regions>`; `data-regions` só quando o procedimento escolhido
+tem regiões ligadas. Os filhos diretos do `<form>`, na ordem: `.scheduling__date`,
+`.scheduling__service`, `.scheduling__time`, `.scheduling__region` (opcional), `.scheduling__action`.
+
+| Largura | Colunas e áreas | Notas |
+| --- | --- | --- |
+| **>= 80 rem** (1440, 1366, 1920) | 3 colunas iguais, vão `--area-gap`. Sem região: `'date service time' / 'action action action'`. Com: `'date service time' / 'region region region' / 'action action action'`. `grid-template-rows: minmax(var(--time-panel-min), auto)` (só a primeira linha; as outras são `auto`). `align-items: stretch`. | Os três cartões têm a mesma altura (a da linha); o espaço que sobra fica vazio dentro do cartão. A barra: `grid-column: 1 / -1; justify-self: end; width: min(100%, 44rem)`. Sem região: sticky, `bottom: var(--space-3)`. Com região: `position: static`. |
+| **48 a 79,99 rem** (1024 com barra lateral, 768) | 2 colunas. Sem região: `'date service' / 'time time' / 'action action'`. Com: `'date service' / 'time time' / 'region region' / 'action action'`. | `date` e `service` na mesma linha, com a mesma altura (`stretch`). O Horário é uma faixa larga própria (como já era). Barra sticky e de largura total. |
+| **< 48 rem** (390, 320) | 1 coluna, na ordem do DOM: dia, procedimento, horário, **região**, ação. | Sem alturas iguais (empilhados). Barra sticky e flutuante, como hoje. |
+
+Regras comuns:
+
+- `.step` (o painel) ganha `align-content: start`: o conteúdo fica no topo do cartão esticado e o
+  espaço vazio fica embaixo, em vez de os blocos do cartão se espalharem.
+- `--time-panel-min` agora vale para **a linha inteira**, não só para o Horário (30,25 rem = 484 px
+  cobre o calendário de seis semanas, cerca de 470 px, e a lista de procedimentos, cerca de 462 px;
+  **medir**). A regra antiga `.scheduling__time { min-height: var(--time-panel-min) }` sai.
+- Saem também as regras do desktop antigo: `grid-template-areas: 'date service time' / 'date
+  service action'`, `grid-template-rows: 1fr auto`, o `align-self: end` e o `min-height` de duas
+  linhas do resumo (`.scheduling__summary { min-height: 2.625rem }`).
+- O Horário travado (fantasma) já reserva o espaço: a linha já nasce na altura final e **nada se
+  mexe** quando o dia ou o procedimento são escolhidos, com ou sem região.
+- Exceção aceita: se o dia vier sem horários e com os 3 chips de sugestão, o Horário pode passar da
+  altura mínima e a linha cresce (estado excepcional, já aceito em 9.5.2).
+
+```
+>= 80 rem, com região                                   (prévia: captura-1440-com-regiao.png)
+┌ ① Dia ───────────────┐ ┌ ② Procedimento ──────┐ ┌ ③ Horário ──────────┐
+│ calendário           │ │ lista                 │ │ banner, horários    │   três cartões,
+│                      │ │                       │ │ DURAÇÃO MÉDIA       │   MESMA altura
+│                      │ │                       │ │ a confirmar com ...  │
+└──────────────────────┘ └───────────────────────┘ └─────────────────────┘
+┌ (o) Região ───────────────────────────────────────────────  3 escolhidas ┐
+│ ╭────────╮  REGIÕES DESTE PROCEDIMENTO                                   │
+│ │ rosto  │  [x Testa R$] [ Entre as sobr. ] [ Pés de galinha ] [ Olheiras ]│  faixa deitada,
+│ │        │  [x Maçãs   ] [x Boca e lábios ] [ Queixo ........ ] [ Mandíb.  ]│  largura total
+│ ╰────────╯  [ ] Prefiro decidir na consulta                                │
+│ legenda     TOTAL DAS REGIÕES ......................... R$ 1.850,00         │
+└───────────────────────────────────────────────────────────────────────────┘
+                         ╭ sex., 18 de dez. · 14:00 · Botox · Testa, Boca ...  [ AGENDAR ] ╮  barra (estática)
+```
+
+#### 3.5.3 Barra de ação (`.scheduling__action`), por largura
+
+- **Em todas as larguras:** o mesmo vidro flutuante de 4.8 (abaixo de 80 rem, como está). Em 80 rem
+  ou mais deixa de ser "o cartão da coluna 3": passa a `grid-column: 1 / -1; justify-self: end;
+  width: min(100%, 44rem); grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: var(--space-5)`.
+- **Resumo numa linha em 48 rem ou mais:** `.scheduling__summary-chosen` vira linha com quebra
+  (`display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3)`):
+  "sex., 18 de dez. · 14:00" em peso 500 e, ao lado, o procedimento (com as regiões) em `--text-xs`
+  muted. Abaixo de 48 rem continua em duas linhas.
+- **Botão:** `min-width: 7,5 rem` abaixo de 48 rem, `12 rem` de 48 rem em diante.
+- **Sticky:** abaixo de 80 rem, sempre. Em 80 rem ou mais, só **sem** região (`bottom:
+  var(--space-3)`); com `[data-regions]`: `position: static` (a barra fecha a faixa). Com aviso da
+  PWA visível, estática em qualquer largura (regra atual).
+- **Notebook baixo** (80 rem ou mais e `max-height: 47rem`): `padding-block: var(--space-2)`, como
+  hoje. Com a barra sticky e a linha de cima de 412 px, a barra pode cobrir até cerca de 17 px do
+  fim da linha dos cartões (só o padding); **medir** em 1366 x 657 e 1536 x 730.
+- Avisos (`FormNotice` de erro e de conexão) continuam ocupando a linha inteira acima do resumo.
+- **Texto do que falta** (4.12.10): "Falta escolher: dia, procedimento, região e horário." (só o que
+  falta). Quando só falta a região, "Falta escolher: região."
+
+#### 3.5.4 Ordem, revelação e foco (o Horário não espera a região)
+
+- `timeLocked = !(date && serviceId)` (como era antes da região). A região **não** entra na conta do
+  Horário. Some a ideia de `regionsOpenedFor`.
+- A faixa de região é **montada** no mesmo instante em que o procedimento é escolhido e tem
+  regiões; não há versão travada dela (ela só existe para quem precisa). O **Horário abre no
+  mesmo momento**. O `useStepReveal` conta o Horário como passo revelado; a faixa **não** conta.
+- **Foco e rolagem na revelação:** vão para o **Horário** (9.5.4 e 9.5.5, sem mudança). A faixa
+  entra com a animação de revelação (9.5.3), **sem** mover o foco e **sem** rolar: em 80 rem ou mais
+  ela está logo abaixo da linha de cima e a barra avisa; em tablet e celular ela é o painel
+  seguinte ao Horário, e rolar para ela esconderia o horário que acabou de abrir.
+- **O que diz ao paciente que falta escolher a região:** (a) a barra: "Falta escolher: região e
+  horário."; (b) o painel de região fica no estado de **passo atual** (anel champanhe de 4.3/9.5)
+  até haver uma decisão, e vira check ao decidir; (c) a meta do cabeçalho ("2 escolhidas",
+  "Na consulta").
+- **Tab:** lista de procedimentos, horários (e o card da profissional não é focável), caixas de
+  região, "Prefiro decidir na consulta", Agendar. Igual à ordem visual em todas as larguras.
+- Trocar de procedimento: limpa as regiões e o horário (como já era); se o novo procedimento não
+  tem regiões, a faixa sai e **a linha de cima não muda**; se o dia ou o horário já estavam
+  escolhidos, continuam.
+- Desmarcar todas as regiões depois de escolher o horário: nada trava; só o botão Agendar volta a
+  esperar.
+
+#### 3.5.5 O que foi e o que não foi verificado
+
+Prévia estática (HTML temporário, não o site; `scratchpad/layout-regiao/`), com capturas em 1440,
+1024, 768, 390 e 320 px com região e em 1440 sem região. Nela confirmei que (a) os três cartões ficam com a mesma altura nos dois casos, (b) a faixa tem o
+rosto à esquerda e 4 colunas de caixinhas em 1440, 2 em 1024 e 768 e 1 em 390 e 320, (c) a barra
+sticky cobre a primeira fileira de regiões em 1440 x 900 (por isso a exceção do item 5) e (d) o
+rótulo "DURAÇÃO MÉDIA" não quebra com o valor empilhado. **Não** medi o site real (exige login), a
+altura exata dos cartões, 1366 x 657 e 1536 x 730, toque em aparelho nem leitor de tela.
 
 ---
 
@@ -523,7 +653,24 @@ valor; a frase do pagamento. O texto `a confirmar com a clínica` continua nos d
 | Região vazia | `:empty` continua anulando o vão: `margin-block-start: calc(var(--panel-gap) * -1)`. |
 | Entrada | `opacity` 0 a 1 em 200 ms ao aparecer o procedimento (o conteúdo, não a região). Sem movimento: instantâneo. |
 
+**Correção de 2026-12-13: "DURAÇÃO MÉDIA" não quebra mais.** Causa: `.service-summary__item` é uma
+linha `flex` (rótulo à esquerda, valor à direita) e o rótulo, que pode encolher, perdia espaço para
+"a confirmar com a clínica" (`--text-sm`, cerca de 170 px) no conteúdo de 309 px do desktop: o
+rótulo (cerca de 140 px com o espaçamento largo) quebrava em "DURAÇÃO / MÉDIA". Correção, em todas as
+larguras:
+
+- `.service-summary__term { flex: none; white-space: nowrap }`: o rótulo **nunca** quebra.
+- `.service-summary__item` vira **empilhado**: `display: grid; row-gap: 2px; justify-content: start;
+  min-height: 0` (rótulo em cima, valor embaixo, os dois alinhados à esquerda). Valor:
+  `text-align: start; justify-content: flex-start`. Em faixa larga (a lista em duas colunas, 40 rem ou
+  mais) cada item continua empilhado, um ao lado do outro (`column-gap: var(--space-6)`).
+- Microcopy inalterada ("a confirmar com a clínica", "Duração média", "Valor").
+- Custo: cerca de 30 px a mais de altura no Horário; no desktop o cartão tem altura comum com os
+  vizinhos (3.5), então não muda a grade; no celular o painel cresce esses 30 px.
+
 ### 4.8 Área de confirmação e botão Agendar (`.scheduling__action`)
+
+> **2026-12-13:** a barra é a mesma em todas as larguras e deixou de ser o cartão da coluna 3; ver 3.5.3.
 
 É um **filho direto do `<form>`** (necessário para o `position: sticky` valer a página inteira) e
 o último item da grade (`grid-area: action`).
@@ -649,6 +796,550 @@ Composição (largura máxima de 40 rem, alinhada à esquerda da área, sem cent
 Movimento (uma vez, ao montar): o anel e o check do ícone entram com `opacity` e `scale` (0,7
 a 1, 420 ms, `--ease-out`); resumo, filete e ações sobem 8 px com 50 ms entre eles. Sem
 movimento: tudo parado.
+
+### 4.12 Rosto com regiões (FaceMap), 2026-12-07 (revisada em 2026-12-08)
+
+> **Revisão de 2026-12-08.** O usuário achou feio o desenho em traço e pediu uma imagem
+> semirrealista, "sem demonstrar as partes inicialmente, um leve destaque, e quando a pessoa passar
+> o mouse a região fica colorida e mostra o nome". As seções 4.12.1 a 4.12.3 e 4.12.6 foram
+> reescritas para isso; o que o `FaceMap.jsx` e o `FaceMap.css` já feitos precisam mudar está na
+> 4.12.13. O resto (fluxo, lista, resumo, microcopy, teclado) continua valendo.
+>
+> **Revisão de 2026-12-13.** O usuário viu o painel na tela real: a região deixa a grade de cima e
+> vira uma **faixa deitada, em largura total, abaixo** dos três cartões (3.5); o **Horário não espera
+> mais a região**; o rosto **perde o check** por cima da região escolhida. 4.12.4, 4.12.5, 4.12.9 e
+> 4.12.13 foram reescritas e o resto ajustado; onde algo desta seção disser "painel de região na
+> coluna 3", "horário só depois da região" ou "marca de check na face", vale 3.5.
+
+Pedido do usuário, nas palavras dele: "A Bruna falou que tem como aplicar Botox em vários lugares.
+Então eu quero que você faça uma anatomia da cara humana desenhada, podendo clicar nos lugares da
+cara específicos, que ao clicar vai ter um preço específico daquela parte do rosto. Tipo, depois de
+escolher o procedimento, aparece uma cara humana desenhada... Porque o Botox, dependendo da
+região, tem preços diferentes."
+
+Skills usadas: `frontend-design`, `design-taste-frontend` (só como referência, sem o gate),
+`anthropic-skills:canvas-design` (composição da arte), `design-skills:interaction-design`
+(estados, gatilho e retorno), `design-skills:accessibility-audit` (contraste e teclado) e
+`agent-browser` (as capturas). Contraste calculado à mão; **não medido na tela do site**, porque o
+componente ainda não existe.
+
+#### 4.12.1 O que foi entregue e o que falta
+
+| Item | Situação |
+| --- | --- |
+| `frontend/assets-source/rosto/rosto-agendamento.png` | Imagem original gerada por IA (1024 x 1280), registrada em `decisoes-tecnicas.md`, item 30. |
+| `frontend/scripts/generate-face-image.py` e `frontend/src/assets/rosto/` | **Pronto.** Recorte de 800 x 1040 em AVIF e WebP, nas larguras 800, 560 e 400 (de 9 a 38 kB cada). |
+| `frontend/src/components/FaceMap/faceMapArt.js` | **Pronto.** Só dados: `viewBox` 800 x 1040 e as 11 regiões sobre a imagem. |
+| `FaceMap.jsx`, `FaceMap.css`, tokens | **Do frontend**: ver 4.12.13. |
+
+Prévias e capturas (temporárias, fora do repositório): `scratchpad/rosto-v2/`.
+
+#### 4.12.2 A imagem e as regiões (`faceMapArt.js`)
+
+**Imagem.** Ilustração semirrealista, original, de uma mulher de frente (cabelo preso e repartido ao
+meio, rosto simétrico, pescoço e ombros), gerada por IA com autorização do usuário (decisão 30). A
+referência que o usuário mostrou, de banco de imagens, **não** foi usada como arte; só orientou o
+estilo ("inspire-se, sem copiar"). Fundo liso marfim `#F7EEDF`: a imagem não precisa de placa, ela
+**é** a prancha. Recorte para cabeça, pescoço e início dos ombros (800 x 1040, rosto no eixo x = 400),
+com os cantos arredondados do próprio quadro (`--radius-lg`, `overflow: hidden`). Peso: 31 kB (AVIF)
+e 38 kB (WebP) na maior; 9 e 12 kB na menor. Fica abaixo da dobra: `loading="lazy"`,
+`decoding="async"`, `width`/`height` no `<img>`, `alt=""` (decorativa: a lista descreve tudo).
+
+| Export | O que é | Como o componente usa |
+| --- | --- | --- |
+| `FACE_MAP_VIEW_BOX` / `FACE_MAP_SIZE` | `'0 0 800 1040'` e `{ width: 800, height: 1040 }` | `<svg viewBox>` por cima da imagem, mesma proporção (1 : 1,3). |
+| `FACE_MAP_IMAGE` | `{ width, height, widths: [800, 560, 400], prefix, sizes }` | Monta o `<picture>`: `<source type="image/avif" srcSet=...>`, `<source type="image/webp" srcSet=...>` e `<img>` WebP de 560. Arquivos em `src/assets/rosto/{prefix}-{largura}.{avif,webp}` (importar com `import.meta.glob` ou os imports diretos do Vite). |
+| `FACE_MAP_REGIONS` | Objeto por **chave do catálogo** (`testa`, `glabela`, `pes-de-galinha`, `olheiras`, `nariz`, `macas-do-rosto`, `bigode-chines`, `boca`, `queixo`, `mandibula`, `pescoco`) | Ver abaixo. |
+| `FACE_MAP_MARK` | `{ radius: 30, check: '...' }` | **Sai (2026-12-13):** o rosto não tem mais check por cima; o frontend apaga o import e o export. |
+| `FACE_MAP_PAINT_ORDER` | As 11 chaves, das grandes para as pequenas | Desenhar as regiões **nesta ordem**: a pequena fica por cima e vence o clique. |
+| `FACE_MAP_FILLS`, `FACE_MAP_LINES`, `FACE_MAP_DOTS` | **Transitório:** listas vazias | Só mantêm o componente antigo compilando. **Remover** junto com a troca do `FaceMap.jsx` (4.12.13); o desenho em traço saiu. |
+
+Cada região: `{ name, paths: string[], anchor: {x, y}, placement, hitStroke }`.
+
+- `name`: o nome em pt-BR do catálogo (vale o catálogo do servidor se divergir).
+- `paths`: um caminho por lado (as regiões de dois lados têm dois caminhos; **uma região só**, uma
+  escolha só, uma marca só).
+- `anchor`: onde desenhar a marca de escolhida e de onde sai o rótulo com o nome. Em regiões de dois
+  lados é o lado esquerdo de quem olha.
+- `placement`: `'above'` ou `'below'`, de que lado da âncora o rótulo abre (acima para testa,
+  glabela, pés de galinha e pescoço; abaixo para as demais), para não cobrir a própria região.
+- `hitStroke`: largura em **pixels de tela** de um contorno invisível somado ao clique
+  (glabela 28, pés de galinha 24, bigode chinês 24, olheiras, queixo e mandíbula 12, as demais 0).
+  Só nas regiões ligadas ao procedimento.
+
+Anatomia (conferida sobre a imagem, sem sobreposição entre vizinhas): testa em oval do alto da
+testa até acima das sobrancelhas; glabela entre as pontas internas das sobrancelhas; pés de galinha
+no canto externo de cada olho, fora dos cílios; olheiras em meia-lua logo abaixo da pálpebra; nariz da
+ponte às asas; maçãs do rosto ovais sobre o rubor; bigode chinês em faixa curva da asa do nariz ao
+canto da boca; boca e lábios pelo contorno dos lábios; queixo abaixo do lábio inferior; mandíbula em
+faixa de cada lado, do lóbulo da orelha ao queixo, seguindo o contorno do rosto; pescoço abaixo do
+queixo até o início dos ombros.
+
+Desenho no SVG, por cima da imagem (mesma caixa, `position: absolute; inset: 0`):
+
+```jsx
+<g className="face-map__region" data-region={key} data-state={state}>
+  {paths.map((d) => <path key={d} className="face-map__shape" d={d} />)}
+  {usable && hitStroke > 0 && paths.map((d) => (
+    <path key={`hit-${d}`} className="face-map__hit" data-hit={hitStroke} d={d} />
+  ))}
+</g>
+```
+
+Limite honesto: a imagem é gerada por IA e as regiões são desenhadas **à mão** sobre ela; servem à
+escolha, não a uma indicação clínica. Se a imagem ou o recorte mudarem, as coordenadas precisam ser
+refeitas.
+
+#### 4.12.3 Estados, cor e rótulo (o rosto só revela a região quando o usuário se aproxima)
+
+Princípio do usuário: **de início as regiões não aparecem coloridas**; só um leve destaque nas
+disponíveis. Ao passar o mouse (ou focar a caixa da lista), a região **fica colorida** e aparece o
+**nome**. A imagem fica sempre visível por baixo (cor translúcida sobre a pele).
+
+| Estado | `data-state` | Visual na imagem | Além da cor |
+| --- | --- | --- | --- |
+| Indisponível (não ligada ao procedimento) | `off` | **Nada**: sem destaque, sem contorno, sem cursor, sem hover, sem clique | Só some da lista |
+| Disponível, em repouso | `available` | "Leve destaque": véu `--face-veil` (marfim a 10%) e fio de 1,2 px `--face-veil-stroke` (marfim a 70%). Nenhuma cor de marca. | Fio sólido; cursor `pointer` |
+| Ativa (mouse sobre a região, mouse sobre a linha da lista ou foco na caixa) | `data-active="true"` | Preenchimento `--face-region-hover` (âmbar a 32%), contorno `--face-region-stroke` (`--color-amber-700`) de 1,8 px e o **rótulo com o nome** | Contorno mais grosso e rótulo (texto) |
+| Escolhida | `selected` | Preenchimento `--face-region-selected` (âmbar a 44%) e contorno `--face-region-stroke` de 2,6 px. **Sem símbolo de check por cima** (pedido do usuário, 2026-12-13): fica só o marrom/âmbar. | Preenchimento + contorno grosso no rosto; a lista diz "marcada" com check, borda e peso |
+| Escolhida e ativa | | A de escolhida + o rótulo com o nome | |
+
+- **Verde `#2ecc71` não entra** (CLAUDE.md, seção 2: verde é de horário escolhido/confirmado; região
+  não é horário e verde sugeriria pedido aceito). Âmbar e champanhe, como o dia escolhido.
+- **Rótulo com o nome** (`.face-map__label`, `<span aria-hidden="true">` dentro de
+  `.face-map__stage`, o bloco que junta o quadro da imagem e o rótulo, **fora** do `<svg>`;
+  não fica direto no `<figure>`), posicionado por porcentagem da âncora:
+  `left: calc(x / 800 * 100%)`, `top: calc(y / 1040 * 100%)`, `transform: translate(-50%, ...)`):
+  - Pílula: `background-color: var(--face-label-bg)` (espresso 900 a 90%), `border: 1px solid
+    var(--face-label-border)` (champanhe a 45%), texto `--face-label-ink` (marfim), `--text-xs`,
+    `--weight-medium`, `padding: 5px 11px`, `border-radius: var(--radius-pill)`,
+    `box-shadow: var(--shadow-md)`, `white-space: nowrap`, `pointer-events: none`, `z-index` acima
+    das marcas.
+  - Posição: `placement: 'above'` leva a pílula 16 px **acima** da âncora (`translate(-50%, calc(-100%
+    - 16px))`); `'below'`, 16 px abaixo. Só um rótulo por vez (o da região ativa).
+  - Não é cortado: o quadro da imagem tem `overflow: hidden`, mas o rótulo fica no `.face-map__stage`
+    (`position: relative`, sem `overflow`), então pode passar alguns pixels da borda (os "Pés de
+    galinha", em 320 px, saem uns 3 px) sem sumir.
+  - `left` e `top` em `style` são o **único estilo inline admitido** no componente (o valor vem do
+    dado da âncora e não existe como classe); o resto fica no `FaceMap.css`.
+  - Contraste: marfim sobre espresso 900 a 90%, cerca de 15 : 1 (AA e AAA), sobre qualquer pele.
+- **Contorno das ativas e escolhidas sobre a pele:** `--color-amber-700` sobre a pele clara dá cerca
+  de 3,4 a 4 : 1 (calculado, não medido na tela); o critério para componente gráfico é 3 : 1. O
+  marfim do repouso é decorativo (a lista é o controle).
+- **Toque (sem `hover`):** tocar numa região disponível alterna a escolha **e mostra o rótulo por
+  1,8 s** (ou até tocar em outra); a legenda sob a imagem continua dizendo "Nome · preço". Tocar numa
+  região indisponível não faz nada na imagem (a legenda explica, como na 4.12.5).
+- **Movimento:** com `prefers-reduced-motion: no-preference`, `fill`, `stroke` e `stroke-width` 140 ms
+  e o rótulo com `opacity` 0 a 1 e `translateY` de 4 px a 0 em 140 ms (`--ease-out`); com movimento
+  reduzido, tudo instantâneo.
+- **Alto contraste e `forced-colors`:** o preenchimento é anulado pelo sistema; contornos em
+  `Highlight` para a ativa e a escolhida, `CanvasText` para o repouso, rótulo com `Canvas`/`CanvasText`
+  e borda `CanvasText`. A espessura do contorno e o rótulo dizem o estado no rosto; a lista (com check) é a fonte. `prefers-contrast: more`:
+  contornos de 2,2 px (ativa) e 3 px (escolhida).
+
+#### 4.12.4 Onde entra e o que muda no fluxo (revisado em 2026-12-13)
+
+O rosto é um **painel novo, "Região"**, numa **faixa deitada de largura total abaixo** dos cartões
+Dia, Procedimento e Horário (3.5), **só** quando o procedimento escolhido tem regiões ligadas pela
+proprietária. Procedimento sem regiões: nada novo, nada reservado, a página fica como hoje.
+
+- **Não é um quarto passo numerado.** É um complemento do passo 2: o emblema usa o ícone `ScanFace`
+  (Lucide) em vez de número e vira check quando decidido; o texto oculto do título é ", complemento
+  do passo 2 de 3". A promessa do cabeçalho ("Escolha o dia, o procedimento e o horário") não muda.
+  O painel usa `StepPanel` com uma prop `icon` (alternativa ao `number`) e sem `position` numérico.
+- **Ordem no DOM e na tela é a mesma, em todas as larguras:** dia, procedimento, horário, **região**,
+  ação (3.5.1, item 7). No celular a região vem logo depois do Horário.
+- **O Horário abre junto com o procedimento e não espera a região** (3.5.1, item 4). Quem escolhe o
+  horário e ainda não decidiu a região vê o botão Agendar esperando: "Falta escolher: região.". A
+  decisão de região é: uma ou mais regiões, ou "Prefiro decidir na consulta". Desmarcar tudo depois
+  de escolher o horário não trava nada (regra de 9.5.7): só o botão volta a esperar. Trocar de
+  procedimento limpa as regiões e o horário.
+- **Revelação, foco e rolagem:** a faixa é montada no mesmo instante em que o procedimento é
+  escolhido, com a animação de revelação (9.5.3). **Foco e rolagem vão para o Horário** (9.5.4 e
+  9.5.5), nunca para a faixa. O `useStepReveal` conta o Horário, não a região.
+- **Sem a lista de regiões do procedimento (catálogo ainda carregando):** a faixa não existe; ela
+  aparece quando o servidor informa as regiões (4.12.9).
+
+Layout por largura: ver **3.5.2** (grade, alturas iguais, barra de ação). Resumo do painel de região:
+
+| Largura | Painel de região por dentro |
+| --- | --- |
+| **>= 80 rem** (1440) | Faixa de largura total. Dois blocos lado a lado: **rosto** à esquerda (`--face-width` 15 rem; 12,5 rem no notebook baixo) e **controles** à direita (`minmax(0, 1fr)`, vão `--space-6`, alinhados ao centro vertical do rosto). Regiões em **4 colunas** (`repeat(auto-fill, minmax(10.5rem, 1fr))`: 744 px de largura dão 4). Altura estimada: cerca de 430 px (**medir**). |
+| **48 a 79,99 rem** (1024 com barra lateral, 768) | Igual, com o rosto de 17 rem; as regiões em **2 colunas** (a lista tem cerca de 380 a 400 px). |
+| **< 48 rem** (390, 320) | **Empilhado**: rosto (até 17 rem, centralizado; em 320 px, 100% da coluna, cerca de 240 px), legenda, lista em **1 coluna**, "Prefiro decidir na consulta", total. A glabela fica com cerca de 48 px de toque pelo `hitStroke`. Altura estimada em 390: cerca de 1.150 px por causa das 8 caixinhas de 56 px (**medir**); a barra flutuante continua embaixo mostrando o que falta. |
+
+A faixa usa `container-type: inline-size` (já usa): o corte entre empilhado e lado a lado é
+**36 rem de largura do painel** (o que dá o corte em 48 rem de tela), não a largura da tela.
+
+#### 4.12.5 Composição da faixa (rosto à esquerda e controles à direita; empilhada só no celular)
+
+```
+┌ (rosto) Região ──────────────────────────────────────────────── 2 escolhidas ┐
+│ ╭ imagem ────────╮   REGIÕES DESTE PROCEDIMENTO                              │
+│ │ rótulo com o   │   ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌──────┐ │
+│ │ nome sobre a   │   │[x] Testa    │ │[ ] Entre as │ │[ ] Pés de   │ │[ ] Ol│ │   caixinhas de
+│ │ região ativa   │   │ R$ 600,00   │ │ sobrancelhas│ │ galinha     │ │ a con│ │   56 px de altura,
+│ ╰────────────────╯   └─────────────┘ └─────────────┘ └─────────────┘ └──────┘ │   4 colunas
+│ Testa · R$ 600,00    (mais uma fileira de 4)                                  │
+│ (legenda)            ┌───────────────────────────────────────────────────────┐ │
+│                      │[ ] Prefiro decidir na consulta                         │ │   largura toda
+│                      └───────────────────────────────────────────────────────┘ │
+│                      TOTAL DAS REGIÕES ............................ R$ 1.850,00 │
+│                      Mais 1 região a confirmar com a clínica.                  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+(Os valores do desenho são só para mostrar a composição; os reais vêm do servidor e podem estar
+ausentes.)
+
+Marcação:
+
+```jsx
+<StepPanel icon={ScanFace} title="Região" meta="2 escolhidas" className="scheduling__region ...">
+  <div className="face-map">
+    <figure className="face-map__figure">               {/* atalho visual; o FaceMap.jsx desenha daqui */}
+      <div className="face-map__stage">             {/* imagem + rótulo; position: relative, sem overflow */}
+        <div className="face-map__frame">           {/* quadro da imagem: raio e overflow hidden */}
+          <picture>… <img src alt="" width="800" height="1040" loading="lazy" decoding="async" /></picture>
+          <svg className="face-map__svg" viewBox="0 0 800 1040" aria-hidden="true" focusable="false">…</svg>
+        </div>
+        <span className="face-map__label" aria-hidden="true" style={{ left, top }}>{nome da região ativa}</span>
+      </div>
+      <figcaption className="face-map__caption">{legenda da região ativa ou a instrução}</figcaption>
+    </figure>
+    <div className="face-map__controls">
+      <fieldset className="face-map__list">             {/* controle principal acessível */}
+        <legend className="face-map__legend">Regiões deste procedimento</legend>
+        <ul className="face-map__options">            {/* grade de caixinhas */}
+          {regiões ligadas.map(… <li><label className="face-map__option"><input type="checkbox" …/> <span mark/> nome <span price/></label></li>)}
+        </ul>
+        <label className="face-map__option face-map__option--later"><input type="checkbox" …/> Prefiro decidir na consulta <span>A clínica define as regiões e o valor com você.</span></label>
+      </fieldset>
+      <output className="face-map__status">…</output>   {/* região viva, polida */}
+      <dl className="face-map__total">…</dl>
+    </div>
+  </div>
+</StepPanel>
+```
+
+**Lista (o controle principal), em caixinhas (2026-12-13).** Padrão da lista de procedimentos (4.5)
+com caixa de seleção em vez de rádio, mas cada região é uma **caixinha** com borda, não uma linha
+solta, e as caixinhas formam uma **grade**: `.face-map__options { display: grid;
+grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--space-2); margin: 0;
+padding: 0; list-style: none }` (4 colunas em 1440, 2 em 1024 e 768, 1 em 390 e 320; as regiões
+entram em fileiras, da esquerda para a direita).
+
+| Parte | Especificação |
+| --- | --- |
+| Caixinha (`.face-map__option`) | `display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mark name' '. price'; column-gap: var(--space-3); row-gap: 2px; align-items: center; height: 100%; min-height: 3.5rem` (56 px, acima dos 44 px; 48 px só com `hover: hover` e `pointer: fine` em notebook baixo); `padding: var(--space-2) var(--space-3); border: 1px solid var(--glass-border); border-radius: var(--radius-md); background-color: var(--glass-hover-soft); font-size: var(--text-sm); line-height: 1.25`. A `<input type="checkbox">` nativa fica invisível cobrindo a caixinha (`position: absolute; inset: 0; opacity: 0; margin: 0`): a caixinha toda é o alvo. O nome fica ao lado da marca e o **preço embaixo do nome** (alinhado ao nome, não à direita: a caixinha é estreita, 168 px). |
+| Marca (`__mark`) | Quadrado de 1,25 rem, raio 6 px, borda 1,5 px `--border-strong`. Escolhida: fundo `--gradient-day`, ícone `Check` (Lucide, 0,875 rem, traço 2,5, cor `--color-espresso-950`) no meio. |
+| Nome | Peso 400; escolhida, `--weight-medium`. |
+| Preço | Coluna à direita, `--text-sm`, `tabular-nums`, `text-align: end`. Sem preço: "a confirmar com a clínica" em `--text-xs`, `--text-muted`, até duas linhas (`max-width: 7rem`). |
+| Hover (`hover: hover`) | Fundo `--glass-hover-soft`; **acende a região correspondente na face** (`data-active`). |
+| Foco (`:has(:focus-visible)`) | Anel global `2px solid var(--focus-ring)`, `outline-offset: 2px`; também acende a região na face. |
+| Escolhida (`:has(:checked)`) | Borda `color-mix(in srgb, var(--accent) 55%, transparent)`, fundo `--glass-hover` (mais claro que o de repouso), peso 500, marca preenchida com o check. Estado = marca + borda + peso, nunca só cor. **É aqui, e só aqui, que o check aparece** (o rosto não tem mais). |
+| "Prefiro decidir na consulta" | Uma caixinha de **largura toda** da grade, **abaixo** dela (`margin-top: var(--space-2)`), com o mesmo visual das outras; no lugar do preço, `--text-xs` muted: "A clínica define as regiões e o valor com você.". **Exclui** as regiões: marcar uma limpa a outra (o `<output>` avisa). Não tem preço. |
+
+**Face (atalho visual).** Clique ou toque numa região `available` ou `selected` alterna a mesma
+caixa da lista (o estado vive num só lugar). Hover e foco das duas partes se espelham. Na faixa
+larga o rosto fica à esquerda e a legenda fica **embaixo dele**, na mesma coluna.
+
+**Legenda sob a imagem** (`figcaption`, `--text-sm`, altura mínima de duas linhas para não pular):
+
+- Nenhuma região ativa: a instrução "Escolha as regiões no rosto ou na lista."
+- Região ativa (passar o mouse, focar a linha ou tocar/clicar na região): "Testa · R$ 600,00" ou
+  "Testa · a confirmar com a clínica" (nome em `--weight-medium`).
+- Toque numa região neutra: "Nariz não está disponível para Botox." (some em 4 s ou ao tocar outra).
+
+A legenda é `aria-hidden` (a lista e o `<output>` já dizem tudo ao leitor de tela).
+
+**Resumo e total** (`.face-map__total`, `<dl>`, sem caixa, no fim da coluna de controles;
+`border-top: 1px solid var(--glass-divider)`, `padding-top: var(--space-3)`). Em 36 rem ou mais de
+painel, o `dt` ("Total das regiões") fica à esquerda e o `dd` (o valor) à direita **na mesma linha**
+(`display: flex; justify-content: space-between; align-items: baseline`), e a nota "Mais n região(ões)
+a confirmar..." ocupa a linha de baixo; empilhado no celular:
+
+| Situação | Conteúdo |
+| --- | --- |
+| Nenhuma escolhida | Texto muted: "Nenhuma região escolhida." Sem total. |
+| Escolhidas, todas com preço | `dt` "Total das regiões" (`--text-xs`, caixa alta, `--tracking-label`, muted); `dd` valor em Bodoni `--text-lg`, `tabular-nums`, `--heading` (como o "Valor" de 4.7). |
+| Escolhidas, algumas sem preço | O total soma **só as que têm preço**; embaixo, `--text-xs` muted: "Mais 1 região a confirmar com a clínica." / "Mais 2 regiões a confirmar com a clínica." |
+| Escolhidas, nenhuma com preço | `dd` "a confirmar com a clínica" (Montserrat `--text-sm`, muted; classe `--pending`, como 4.7). |
+| "Prefiro decidir na consulta" | `dd` "a definir na consulta" no lugar do total. |
+
+A frase do pagamento **não se repete** aqui (continua só em `ServiceSummary`, 4.7). Nada neste
+painel usa "pagar", "pagamento" ou "cobrança": preço é informação, não transação.
+
+`ServiceSummary` (no painel do horário): a linha "Valor" mostra o mesmo total das regiões (ou "a
+confirmar com a clínica" / "a definir na consulta") quando o procedimento tem regiões; sem regiões,
+como hoje.
+
+#### 4.12.6 Tokens
+
+Usados, existentes: `--glass-*` (painel, divisores, hover), `--accent`, `--border-strong`,
+`--focus-ring`, `--text`, `--text-muted`, `--heading`, `--gradient-day`, `--size-touch`,
+`--size-control-fine`, `--radius-md`, `--radius-lg`, `--radius-pill`, `--space-*`, `--text-xs/sm/lg`,
+`--weight-medium`, `--tracking-label`, `--shadow-md`, `--ease-out`, `--ease-standard`,
+`--duration-fast`, `--color-ivory`, `--color-champagne`, `--color-amber-700`, `--color-espresso-900`.
+
+**Tokens do rosto (revisão de 2026-12-08)**, em `tokens.css`, bloco "Rosto com regiões":
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--face-veil` | `color-mix(in srgb, var(--color-ivory) 10%, transparent)` | Véu da região disponível em repouso |
+| `--face-veil-stroke` | `color-mix(in srgb, var(--color-ivory) 70%, transparent)` | Fio da região disponível em repouso |
+| `--face-region-hover` | `color-mix(in srgb, var(--color-amber) 32%, transparent)` | Região ativa (era 40%) |
+| `--face-region-selected` | `color-mix(in srgb, var(--color-amber) 44%, transparent)` | Região escolhida (era 62%: a pele precisa continuar visível) |
+| `--face-region-stroke` | `var(--color-amber-700)` | Contorno da ativa e da escolhida (já existe) |
+| ~~`--face-mark` / `--face-mark-ring` / `--face-mark-ink`~~ | | **Saem (2026-12-13):** sem check no rosto. |
+| `--face-label-bg` / `--face-label-border` / `--face-label-ink` | `color-mix(in srgb, var(--color-espresso-900) 90%, transparent)` / `color-mix(in srgb, var(--color-champagne) 45%, transparent)` / `var(--color-ivory)` | Rótulo com o nome |
+| `--face-width` | `17rem` (15 rem em 80 rem ou mais; 12,5 rem em 80 rem com altura até 47 rem) | Largura do rosto (já existe; agora é a coluna esquerda da faixa) |
+
+**Saem** (a imagem substituiu o desenho em traço): `--face-plate-top`, `--face-plate-bottom`,
+`--face-ink`, `--face-hair`, `--face-region` (o realce de repouso), `--face-region-stroke-selected`
+e `--face-region-off` (a indisponível não tem mais nenhum desenho). Também saem as classes
+`.face-map__hair`, `.face-map__line*`, `.face-map__dot` e `.face-map__plate`.
+
+#### 4.12.7 Teclado, leitor de tela e toque
+
+- **A lista é o controle.** Tab chega a cada caixa (e a "Prefiro decidir na consulta"); Espaço
+  alterna. Sem setas e sem `tabindex` rodante (são caixas de seleção independentes, não um grupo
+  de rádios). Ordem de Tab: lista de procedimentos, lista de regiões, horários, Agendar.
+- **O rosto não entra no Tab nem na árvore de acessibilidade** (`aria-hidden="true"` no `<figure>`,
+  que cobre a imagem com `alt=""`, o `<svg>`, o rótulo e a legenda; regiões sem `tabindex`). É um atalho para mouse e toque que mexe nas mesmas caixas.
+  Nada que o rosto faz é impossível pela lista.
+- **Rótulos falados:** a caixa tem o nome da região como rótulo e o preço em `aria-describedby`:
+  "Testa, caixa de seleção, não marcada, R$ 600,00" / "Boca e lábios, caixa de seleção, marcada, a
+  confirmar com a clínica". O `<fieldset>` tem `<legend>` "Regiões deste procedimento".
+- **Região viva** (`<output class="face-map__status">`, visualmente oculto, `aria-live="polite"`):
+  "Testa escolhida. 2 regiões, total R$ 1.200,00." / "Testa removida. 1 região, total R$ 600,00." /
+  "Decisão na consulta escolhida. Regiões desmarcadas." / "Regiões limpas ao trocar de
+  procedimento." Texto novo a cada mudança; sem repetir a lista inteira.
+- **Foco:** ao escolher pelo rosto, o foco **não** se move (o leitor de tela não está no rosto). Ao
+  revelar o painel, o foco vai para o `<h2>` (9.5.5).
+- **Toque:** linhas de 44 px; no rosto, `hitStroke` amplia as regiões pequenas (cerca de 48 px no
+  celular de 390 px). A glabela é a mais difícil; **a lista continua sendo o caminho garantido** no
+  celular, e o rosto é conforto. `touch-action: manipulation` no `<svg>` (sem atraso de toque
+  duplo); `-webkit-tap-highlight-color: transparent` (o estado já é visível).
+- **Cor e estado:** no rosto, escolhida = preenchimento + contorno grosso (sem check); na lista, escolhida = check + borda + peso; ativa = rótulo com o nome;
+  indisponível = sem desenho e fora da lista. Nada só por cor.
+- **`prefers-reduced-motion`:** as transições abaixo ficam instantâneas.
+- `prefers-reduced-transparency` / `prefers-contrast: more`: a imagem já é opaca; contornos da
+  região ativa e da escolhida sobem para 2,2 e 3 px (4.12.3).
+
+#### 4.12.8 Movimento (a linguagem de 4.10)
+
+Mesma curva (`--ease-out`), distâncias curtas, só em `prefers-reduced-motion: no-preference`:
+
+| O quê | Como |
+| --- | --- |
+| Painel entra | A revelação de 9.5.3 (360 ms, 8 px). |
+| Região muda de estado | `fill`, `stroke` e `stroke-width` em `--duration-fast` (140 ms). O rótulo entra com `opacity` e `translateY(4px)` em 140 ms. |
+| ~~Marca de check na face~~ | Saiu com o check (2026-12-13). |
+| Linha da lista | Fundo e borda 140 ms; marca com `scale` 0,4 a 1 em 160 ms (igual a 4.5). |
+| Total | Troca de texto com fade de 160 ms (igual ao resumo da ação, 4.8). Sem contagem animada de número. |
+
+Nada em loop e nada na rolagem.
+
+#### 4.12.9 Estados do painel
+
+| Estado | O que aparece |
+| --- | --- |
+| Procedimento sem regiões | O painel **não existe**; nada reservado. |
+| Carregando as regiões (o servidor ainda não respondeu) | Cabeçalho + esqueleto na faixa: bloco vazio com a proporção 1 : 1,3 à esquerda (`.skeleton`, 4.9) e 8 caixinhas de 56 px à direita + `<output class="visually-hidden">Carregando as regiões</output>`. O esqueleto só aparece depois de 150 ms. |
+| Erro ao carregar | `FormNotice` de erro "Não foi possível carregar as regiões." e o botão "Tentar novamente" (`patient-page__retry`) dentro da faixa. O Horário **continua aberto** (não depende da região); o botão Agendar fica desabilitado e a barra diz "Falta escolher: região." |
+| Nenhuma escolhida | Imagem com o leve destaque nas regiões ligadas (`available`) e nada nas demais (`off`); legenda com a instrução; resumo "Nenhuma região escolhida."; meta do cabeçalho vazia; emblema com o ícone. |
+| Uma ou mais escolhidas | Regiões preenchidas no rosto (sem check) e caixinhas marcadas na lista; total; meta "1 escolhida" / "2 escolhidas"; emblema vira check; o botão Agendar passa a depender só do horário. |
+| Decidir na consulta | Regiões desmarcadas (`available` em repouso); caixinha "Prefiro decidir..." marcada; total "a definir na consulta"; meta "Na consulta"; o botão Agendar passa a depender só do horário. |
+| Procedimento trocado | Regiões e "decidir" limpos; se o novo procedimento também tem regiões, o painel mostra as dele (a face redesenha os estados, sem animação de entrada); se não tem, o painel sai. |
+| Sem conexão | Nenhuma ação extra: a escolha de região é local; o envio já fica desabilitado (4.8). |
+
+#### 4.12.10 Microcopy (pt-BR, sentença-caso)
+
+| Onde | Texto |
+| --- | --- |
+| Título do painel | "Região" |
+| Texto oculto do título | ", complemento do passo 2 de 3" (e ", concluído") |
+| Meta do cabeçalho | "1 escolhida", "2 escolhidas", "Na consulta" |
+| Legenda da lista | "Regiões deste procedimento" |
+| Instrução sob a imagem | "Escolha as regiões no rosto ou na lista." |
+| Região ativa | "{Nome} · {R$ 0,00 ou a confirmar com a clínica}" |
+| Região neutra tocada | "{Nome} não está disponível para {procedimento}." |
+| Opção | "Prefiro decidir na consulta" / apoio: "A clínica define as regiões e o valor com você." |
+| Sem escolha | "Nenhuma região escolhida." |
+| Total | "Total das regiões"; sem preço: "a confirmar com a clínica"; consulta: "a definir na consulta" |
+| Parte sem preço | "Mais 1 região a confirmar com a clínica." / "Mais {n} regiões a confirmar com a clínica." |
+| Carregando | "Carregando as regiões" |
+| Erro | "Não foi possível carregar as regiões." + "Tentar novamente" |
+| Resumo da ação (falta) | "Falta escolher: dia, região e horário." (ordem: dia, procedimento, região, horário) |
+| Resumo da ação (escolhido) | Linha 2: "Botox · Testa e Boca e lábios" até duas regiões; com três ou mais: "Botox · 3 regiões"; na consulta: "Botox · regiões na consulta" |
+| `<output>` | "{Nome} escolhida. {n} região(ões), total {R$}." etc. (4.12.7) |
+
+Palavras proibidas aqui, além das de 9.6: "pagar", "pagamento" (fora do `ServiceSummary`),
+"desconto", "promoção", "a partir de". Preço é o do catálogo, sem adjetivo.
+
+#### 4.12.11 Passo final (`BookingSuccess`) e Minha agenda
+
+- **`BookingSuccess`**: dentro do resumo (lista de definição, 4.11), depois do procedimento, uma
+  linha `dt` "Regiões" (visualmente oculto como os outros rótulos) e `dd` com os **nomes** das
+  regiões escolhidas ("Testa, Boca e lábios") ou "A definir na consulta", em `--text-sm`. **Sem
+  preço e sem total** (alinhado em 2026-12-13 com `painel-administrativo.md` 17.4: depois do
+  pedido, a API não devolve preço ao paciente; o preço aparece só na escolha, que é o preço
+  público). Os textos de estado ("Solicitado: aguardando confirmação da clínica." etc.) não mudam e
+  nenhuma palavra de pagamento entra.
+- **`AppointmentCard`** (Minha agenda e Histórico): uma linha `--text-xs` muted abaixo do
+  procedimento: "Regiões: Testa, Boca e lábios" (ou "Regiões: a definir na consulta"). Sem preço no
+  cartão. Pedidos antigos, sem regiões, não mostram a linha.
+- Os nomes mostrados vêm **da resposta do servidor** (o pedido guardado), nunca do que a tela
+  guardou: a clínica é a fonte. O total da tela de escolha é conferido pelo servidor no pedido
+  (`displayedTotalCents`; diferente, 409 `FACE_REGIONS_CHANGED`, 17.4).
+
+#### 4.12.12 Critérios de aceitação (design) e riscos
+
+Verificáveis pelo frontend/QA:
+
+1. Um procedimento sem regiões: nenhum painel novo, grade idêntica à atual (menos a ação, que agora é a barra de 3.5), testes atuais intactos.
+2. Com regiões ligadas (ex.: 4 das 11): na face, 4 `available` e 7 `off`; a lista tem 4 linhas;
+   as 7 não aparecem na lista nem reagem ao clique.
+3. Clicar na região na face marca a caixa da lista e vice-versa; as duas ficam sempre iguais.
+4. Total: soma só as regiões com preço; sem preço mostra "a confirmar com a clínica"; mistura mostra
+   o total e "Mais n região(ões) a confirmar com a clínica."
+5. "Prefiro decidir na consulta" e regiões se excluem; o `<output>` anuncia.
+6. Tab percorre só a lista e "decidir"; nada da face recebe foco; foco visível em todas as linhas.
+7. Em 320, 390, 768, 1024 e 1440 px: sem rolagem horizontal; linhas de 44 px; o rosto não corta; a
+   glabela (a menor) acerta com o dedo (testar em aparelho ou emulação de toque).
+8. Com `prefers-reduced-motion: reduce` nada anima; com `forced-colors: active` a escolhida se
+   distingue no rosto (contorno grosso) e na lista (check).
+9. Contraste: texto da lista e do resumo sobre o vidro >= 4,5 : 1 (mesmos tokens do resto da área);
+   contornos da região ativa e da escolhida >= 3 : 1 sobre a pele (calculado: cerca de 3,4 a 4 : 1) e rótulo cerca de 15 : 1.
+10. **Alturas (3.5):** em 1440, 1366 e 1536, os três cartões de cima têm a mesma altura **antes e depois**
+    de escolher o procedimento, com e sem região, e **nenhum se move** ao escolher Botox; em 1024 e 768
+    `date` e `service` têm a mesma altura; **nenhum check** aparece sobre o rosto.
+11. **Barra (3.5):** com região em 1440, a barra fica depois da faixa e não cobre a primeira fileira de
+    regiões; sem região em 1366 x 657, o botão Agendar aparece sem rolar. "DURAÇÃO MÉDIA" em uma linha
+    em 1440, 390 e 320.
+12. O texto da tela não contém as palavras de 4.12.10 nem as de 9.6
+    (`grep -rniE "fict|provis|demonstr|pagar|desconto|a partir de" frontend/src`).
+
+Riscos e decisões que ficam com o agente principal / usuário:
+
+- **Horário abre sem esperar a região (decisão de 2026-12-13, 3.5.1 item 4):** o paciente pode
+  escolher o horário e só então ver que falta a região. Cobertura: barra ("Falta escolher: região."),
+  anel de passo atual e meta do painel de região; sem rolagem automática até a faixa (ela esconderia
+  o horário). Se o teste de uso mostrar gente chegando ao botão sem ver a faixa, a saída é rolar até
+  a faixa **quando o paciente escolhe o horário** e ainda falta a região.
+- **Barra estática com a faixa em 80 rem ou mais (3.5.1 item 5):** o "Falta escolher" só aparece ao
+  rolar até o fim; a faixa e o anel de passo atual cobrem isso. A alternativa (sticky) cobre a
+  primeira fileira de regiões em 1440 x 900.
+- **Ordem do DOM (3.5.1 item 7):** no celular o rosto aparece depois do Horário, não logo depois do
+  Procedimento. A alternativa (região antes do Horário no DOM) exigiria reordenar por CSS no
+  desktop e quebraria a ordem do Tab.
+- **"Prefiro decidir na consulta":** confirmado pelo planejador (`painel-administrativo.md` 17.4,
+  T7: com regiões ligadas, o paciente escolhe ao menos uma região ou essa opção); o texto de apoio
+  ("A clínica define as regiões e o valor com você.") **afirma uma regra da clínica** e precisa da
+  confirmação da proprietária antes de ir ao ar.
+- **Preços por região:** nenhum foi inventado em lugar nenhum; sem preço no banco, "a confirmar
+  com a clínica" (decisão de 2026-11-24).
+- **Rosto único e feminino** para todos os pacientes e procedimentos; um rosto masculino ou
+  neutro é outro desenho. Pedir a opinião do usuário.
+- **A imagem tem fundo marfim claro (o único bloco claro da área):** se na tela atrair o olhar mais
+  que a ação (o teste de 5 segundos, 1.4), a saída é escurecer a moldura com um degradê nas bordas
+  (`::after`) ou recortar mais justo. Não medido ao vivo.
+- **Imagem gerada por IA:** a clínica precisa aprovar e os termos de uso precisam de revisão
+  (`decisoes-tecnicas.md`, item 30). A foto de referência do usuário (banco de imagens) não foi usada.
+- **Não medido:** alturas do painel (estimadas), toque em aparelho real, leitor de tela real,
+  Safari e iOS.
+
+#### 4.12.13 O que muda no `FaceMap.jsx`, no `FaceMap.css` e no `FaceRegionPicker` (para o frontend, 2026-12-08)
+
+O `FaceMap.jsx` e o `FaceMap.css` atuais desenham o rosto em traço; isto é o que troca. A
+`faceMapArt.js` nova **já está no repositório** e, até a troca, o componente antigo compila (as três
+listas vazias do item 3). Divisão (como implementado em 2026-12-08): o `FaceRegionPicker` é o
+painel (lista, "Prefiro decidir na consulta", total) e desenha o `FaceMap.jsx` dentro dele; o
+`FaceMap.jsx` desenha só o `<figure>` (estágio, imagem, regiões, rótulo e legenda).
+
+1. **Imagem por baixo.** Dentro de `.face-map__frame` (novo, no lugar de `.face-map__plate`):
+   `<picture>` com `<source type="image/avif">` e `<source type="image/webp">` e `<img alt=""
+   width={800} height={1040} loading="lazy" decoding="async">` (dados em `FACE_MAP_IMAGE`; os
+   arquivos em `src/assets/rosto/`). O `<svg>` fica por cima (`position: absolute; inset: 0; width:
+   100%; height: 100%`). `.face-map__frame`: `position: relative; overflow: hidden;
+   border-radius: var(--radius-lg); line-height: 0`, sem `data-surface="light"`, sem padding, sem
+   gradiente (o fundo marfim vem da imagem; enquanto ela carrega, `background-color: var(--color-ivory)`
+   e `aspect-ratio: 800 / 1040`).
+2. **Só as regiões no `<svg>`.** Apagar o desenho de `FACE_MAP_FILLS`, `FACE_MAP_LINES` (`Strokes`) e
+   `FACE_MAP_DOTS`, e os imports; apagar `.face-map__hair`, `.face-map__line*` e `.face-map__dot` do
+   CSS. Manter o `viewBox` (`FACE_MAP_VIEW_BOX`) e o `width`/`height` (`FACE_MAP_SIZE`). Remover as
+   três listas transitórias da `faceMapArt.js` depois.
+3. **Estados (4.12.3).** `off`: sem `stroke`, sem `fill`, **sem** `pointer-events` e sem `cursor`;
+   renderizar a região indisponível só se o clique em região indisponível ainda precisar de
+   `onBlocked` (a legenda "Nariz não está disponível para Botox."): nesse caso, `fill: transparent;
+   pointer-events: all` e nenhum contorno. `available`: `fill: var(--face-veil); stroke:
+   var(--face-veil-stroke); stroke-width: 1.2px`. `data-active='true'`: `fill:
+   var(--face-region-hover); stroke: var(--face-region-stroke); stroke-width: 1.8px`. `selected`:
+   `fill: var(--face-region-selected); stroke: var(--face-region-stroke); stroke-width: 2.6px`.
+   Trocar os tokens (4.12.6) e apagar os que saem de `tokens.css`.
+4. **Sem marca de escolhida (2026-12-13).** Apagar o `<g>` do check (`face-map__mark`, o disco e o
+   `path`) e o `.face-map__mark*` do CSS, e o `FACE_MAP_MARK` da `faceMapArt.js`; a região escolhida
+   fica só com o preenchimento e o contorno de 3. O check continua **na lista**
+   (`.face-map__mark-icon`, que é outra coisa). Apagar `--face-mark*` de `tokens.css`.
+5. **Rótulo com o nome (novo).** `<span className="face-map__label" aria-hidden="true">` dentro de
+   `.face-map__stage` (que junta o quadro da imagem e o rótulo; não direto no `<figure>`), depois
+   do quadro da imagem, renderizado **só quando há região ativa**
+   (`activeKey` com estado `available` ou `selected`). Texto `FACE_MAP_REGIONS[activeKey].name`.
+   Posição pela âncora em porcentagem: `style={{ left: `${(x / 800) * 100}%`, top: `${(y / 1040) * 100}%` }}`
+   (exceção a "sem estilo inline": o valor vem do dado e não existe como classe) e
+   `data-placement={placement}` para o CSS escolher o `transform` (4.12.3).
+6. **Quem acende a região.** `activeKey` já existe; ele passa a ser alimentado por: mouse sobre a
+   região (`onMouseEnter`/`onMouseLeave`, como hoje), **mouse sobre a linha da lista**
+   (`onMouseEnter`/`onMouseLeave` do `<label>`), **foco na caixa da lista** (`onFocus` e `onBlur` do
+   `<input>`; só `:focus-visible` quando possível) e, no toque, o próprio toque (item 7). A
+   `FaceRegionPicker` já tem `onActivate`; ligue os três eventos da linha a ele.
+7. **Toque.** Quando `window.matchMedia('(hover: none)').matches`, tocar numa região disponível chama
+   `onToggle` e mostra o rótulo por 1,8 s (um `setTimeout` limpo ao desmontar e ao tocar outra região);
+   o rótulo some sozinho. Com `hover: hover`, o rótulo acompanha o mouse e o foco, sem tempo.
+8. **A legenda sob a imagem continua** ("Nome · preço", instrução, aviso de região indisponível), e
+   continua `aria-hidden`. O rótulo mostra **só o nome**; o preço fica na legenda e na lista.
+9. **Acessibilidade, inalterada:** o `<figure>` inteiro `aria-hidden="true"`; nada focável nele;
+   `alt=""`; a lista de caixas é o controle principal; o `<output>` polido fica como está.
+10. **Movimento.** Transições de `fill`, `stroke` e `stroke-width` e a entrada do rótulo só em
+    `prefers-reduced-motion: no-preference`; o rótulo com `opacity` e `translateY(4px)` em
+    `--duration-fast`. Sem animação de entrada do check com movimento reduzido (já é assim).
+11. **Testes** (`FaceMap.test.jsx` e do picker): a região indisponível não tem estilo visível nem
+    `cursor`; o rótulo aparece com o nome ao `mouseenter` na região e na linha da lista e ao focar a
+    caixa, e some ao sair; **a região selecionada não tem check no SVG** (o check está só na lista); `<img alt="">` presente com `loading="lazy"`;
+    nenhum elemento do rosto recebe Tab. Conferir em 320, 390, 768, 1024 e 1440 px e com
+    `prefers-reduced-motion: reduce`.
+
+**Layout novo, 2026-12-13 (a spec completa está em 3.5; aqui o que muda em cada arquivo):**
+
+12. **`SchedulingPage.jsx`:** a ordem dos filhos do `<form>` passa a ser `date`, `service`, `time`,
+    `region`, `action`. `timeLocked = !(date && serviceId)` (apagar `regionsOpenedFor` e o que o
+    mantém). A faixa de região é montada quando o procedimento tem regiões, **sem** `locked`, e
+    **não** conta no `useStepReveal` (o foco e a rolagem da revelação vão para o Horário).
+    `canSubmit` continua exigindo região decidida. `data-regions` continua no `<form>`.
+13. **`SchedulingPage.css`:** o grid de 3 colunas passa a `grid-template-rows: minmax(var(--time-panel-min), auto)` e
+    `grid-template-areas: 'date service time' / 'action action action'`, com `'region region region'`
+    entre as duas quando `[data-regions]`; em 48 rem, `'date service' / 'time time' / 'region region' /
+    'action action'`. Sair: as áreas e linhas antigas, o `min-height` do `.scheduling__time`, o
+    `align-self: start` de `date` e `service`, o `[data-regions]` de 3 colunas com `region` na coluna
+    3, o `min-height` do `.scheduling__summary`. Entrar: `.step { align-content: start }`.
+14. **Barra (`.scheduling__action`):** as regras de 3.5.3 (largura `min(100%, 44rem)` e
+    `justify-self: end` a partir de 80 rem, resumo numa linha a partir de 48 rem, estática com
+    `[data-regions]` em 80 rem ou mais).
+15. **`FaceRegionPicker.css`:** `.face-map__options` em grade `repeat(auto-fill, minmax(10.5rem, 1fr))`
+    (4.12.5), caixinha com borda e `min-height: 3.5rem`, preço embaixo do nome, "decidir na consulta"
+    de largura toda, total em linha (`dt` à esquerda e `dd` à direita) a partir de 36 rem; o `.face-map`
+    com `align-items: center` e `column-gap: var(--space-6)` no lado a lado.
+16. **`ServiceSummary.css`:** o item empilhado e `white-space: nowrap` no rótulo (4.7).
+17. **Testes:** a ordem do DOM (`time` antes de `region`); o Horário abre sem região escolhida e o
+    botão Agendar fica desabilitado até a região (ou "decidir na consulta") ser escolhida; "Falta
+    escolher: região e horário." / "Falta escolher: região."; o rótulo "Duração média" em um só
+    elemento sem quebra (classe/estilo, não testável em jsdom: conferir na tela).
+
+Pendente de aprovação (do usuário e da clínica): a imagem é gerada por IA; os termos de uso da
+ferramenta para uso comercial e a aprovação da clínica seguem a lista de `decisoes-tecnicas.md`, item
+30. Não medi o desempenho de carregamento no site (só os tamanhos dos arquivos) nem testei em
+aparelho de toque.
 
 ---
 

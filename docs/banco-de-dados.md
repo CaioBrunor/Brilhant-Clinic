@@ -3,8 +3,9 @@
 Este documento descreve o modelo de dados da Brilhant Clinic. O modelo completo é planejado aqui
 antes das funcionalidades que dependem dele. **As tabelas das fases 2, 3 e 4 existem no
 `schema.prisma`**, mais a coluna `sessions.remember` e a tabela `password_reset_codes` (seção
-4B, 2026-11-20), o modelo do painel administrativo (seção 4C, 2026-11-24) e a foto de perfil da
-equipe (seção 4D, 2026-11-30); o restante está
+4B, 2026-11-20), o modelo do painel administrativo (seção 4C, 2026-11-24), a foto de perfil da
+equipe (seção 4D, 2026-11-30) e a ampliação de 2026-12-07 (seção 4E: permissões por pessoa, gasto
+fixo, regiões do rosto e anamnese), mais o estoque com quantidade (seção 4F, 2026-12-13); o restante está
 planejado e marcado com o que ainda depende da clínica.
 
 Arquivos: `backend/prisma/schema.prisma`, `backend/prisma/migrations/`,
@@ -46,13 +47,17 @@ documentação dele trata o MariaDB como "early preview, só migrations".
   credencial de login. Ver [seguranca-e-privacidade.md](seguranca-e-privacidade.md).
 - **Portabilidade MySQL 8 / MariaDB 10.4**: só `CHAR`, `VARCHAR`, `INT`, `TINYINT` (inclusive
   `UNSIGNED`), `DATETIME(3)`, `DATE`, `TIME`, `BOOLEAN` (tinyint), `ENUM`, `TEXT`, `MEDIUMBLOB` (só
-`staff_photos.data`, seção 4D). Evitar `JSON`
+`staff_photos.data`, seção 4D) e `MEDIUMTEXT` (só `anamnesis_records.content_enc`, seção 4E). JSON
+  guardado como texto vai em `TEXT` (`anamnesis_templates.questions`, até 60.000 bytes, validado
+  pelo Zod; `audit_logs.details` em `VARCHAR`), nunca no tipo `JSON`. Evitar `JSON`
   nativo (no MariaDB é alias de `LONGTEXT`), `UUID`, colunas geradas com sintaxe específica,
   índices funcionais e restrições `CHECK` sem teste nos dois servidores. Charset `utf8mb4` com
   collation `utf8mb4_unicode_ci` (gerada pelo Prisma), existente nos dois. Comparações de texto
   são insensíveis a maiúsculas **e a acentos** (vale para colunas `UNIQUE`, como o nome do estoque).
-- **`DATE` (decidido em 2026-11-24)**: usado só em `finance_entries.occurred_on`, a data local da
-  clínica de um lançamento, que não é um instante. Sem hora e sem fuso, o dia de um ganho não
+- **`DATE` (decidido em 2026-11-24; ampliado em 2026-12-07)**: usado em `finance_entries.occurred_on`,
+  a data local da clínica de um lançamento, que não é um instante, e, desde a seção 4E, nos meses
+  do gasto fixo (`fixed_expenses.start_month` e `end_month`, `finance_entries.fixed_month`, sempre
+  o dia 1 do mês). Sem hora e sem fuso, o dia de um ganho não
   muda se o servidor mudar de fuso. O Prisma lê e grava `DATE` como `Date` à 00:00 UTC e o backend
   usa sempre `AAAA-MM-DD` (grava `new Date("2026-11-30T00:00:00.000Z")`, lê `toISOString().slice(0, 10)`).
   Verificado no MariaDB 10.4: gravou `2026-11-30` e leu `2026-11-30T00:00:00.000Z`. `DATE` tem o
@@ -101,6 +106,7 @@ Legenda: **F2** = implementado na fase 2. **Planejado** = não existe no schema 
 | Histórico de estados          | Planejado  | `appointment_status_history`: agendamento, estado anterior e novo, quem mudou, quando                                  | **9**                                   |
 | `consents`                    | Planejado  | Titular, finalidade (ex.: `WHATSAPP_NOTIFICATIONS`, `MARKETING`), versão do texto, concedido/revogado em, origem. Marketing separado das comunicações do serviço | **6**, **7**  |
 | `notification_log`            | Planejado  | Canal, tipo, agendamento, resultado (ok/falha, código), sem corpo da mensagem nem telefone                             | **6**                                   |
+| `staff_permission_grants`, `fixed_expenses`, `service_face_regions`, `appointment_face_regions`, `anamnesis_templates`, `anamnesis_records` | 2026-12-07 | Permissões por pessoa da recepção, gasto fixo, regiões do rosto por procedimento e por consulta, modelos e fichas de anamnese (seção 4E) | Decisões D24 a D27 (retenção da anamnese) |
 | `audit_logs`                  | F4 (2026-11-24) | Auditoria da equipe: ator, ação, entidade, `details` validado, IP só nos eventos de entrada (seção 4C). A proposta de IP truncado foi trocada pela decisão D21 do plano do painel | **7** (revisão jurídica) |
 
 Dados de saúde não são coletados. Se algum dia um campo de observação clínica for pedido, ele é
@@ -438,8 +444,8 @@ profissional), agora usado também pela criação por fora, sem trava de pacient
 | `staff_recovery_codes` | `id` PK; `staff_user_id` FK `CASCADE`; `code_hash CHAR(64)`; `used_at` nulo; `created_at` | Único `(staff_user_id, code_hash)` |
 | `finance_entries` | `id` PK; `kind ENUM('INCOME','EXPENSE')`; `amount_cents INT`; `occurred_on DATE`; `category` (40) nulo; `description` (140) nulo; `appointment_id` nulo; `marketing BOOLEAN` (false); `created_by_staff_id` FK `RESTRICT`; `created_at`; `updated_at` | `appointment_id` **único** (um ganho por consulta; nulos não colidem) e FK `RESTRICT`. Valor sempre positivo (conferido no service). Apagar é exclusão de verdade, registrada na auditoria |
 | `appointment_ratings` | `appointment_id` PK e FK `RESTRICT`; `score TINYINT UNSIGNED`; `created_at` | A PK garante uma nota por consulta. 0 a 10 conferido no service. Sem texto livre. O paciente é o da consulta |
-| `stock_items` | `id` PK; `name` (80); `active`; `created_by_staff_id` FK `RESTRICT`; `created_at`; `updated_at` | `name` único (sem diferenciar maiúsculas nem acentos) |
-| `stock_events` | `id` PK; `stock_item_id` FK `RESTRICT`; `kind ENUM('RAN_OUT','RESTOCKED')`; `occurred_at DATETIME(3)` (padrão: agora, UTC); `created_by_staff_id` FK `RESTRICT` | "Desfazer" apaga só o último registro (regra do service) |
+| `stock_items` | `id` PK; `name` (80); `active`; `created_by_staff_id` FK `RESTRICT`; `created_at`; `updated_at` | `name` único (sem diferenciar maiúsculas nem acentos). Desde 2026-12-13 tem também quantidade, unidade, valor unitário e `quantity_known`: **ver 4F** |
+| `stock_events` | `id` PK; `stock_item_id` FK `RESTRICT`; `kind ENUM('RAN_OUT','RESTOCKED')`; `occurred_at DATETIME(3)` (padrão: agora, UTC); `created_by_staff_id` FK `RESTRICT` | Este é o desenho antigo (só `RAN_OUT` e `RESTOCKED`). O `kind` ganhou `INITIAL`, `CONSUMPTION` e `CORRECTION`, e a tabela ganhou `quantity_delta`, `balance_after`, `shortfall`, `reason`, `appointment_id` e `service_id`: **ver 4F**. "Acabou" e "Desfazer" não existem mais |
 | `audit_logs` | `id` PK; `actor_staff_id` nulo FK `RESTRICT`; `action` (48); `entity_type` (32); `entity_id CHAR(36)` nulo; `details VARCHAR(500)` nulo; `ip VARCHAR(45)` nulo; `created_at` | `ip` cabe um IPv6 completo e só é preenchido nos eventos de entrada da equipe (D21). `details` é texto JSON validado no backend por um esquema Zod `.strict()` por ação: nunca nome, telefone, e-mail, motivo, descrição, senha, código ou token. `action` e `entity_type` são listas fechadas no código, não `ENUM` do banco (acrescentar ação não exige migration). Sem rota de edição nem de exclusão |
 
 Chaves estrangeiras: `CASCADE` só onde a linha filha não tem sentido sem a mãe e não é dado de
@@ -689,6 +695,324 @@ necessidade).
 - **Pendentes**: aplicar e testar no MySQL 8 (não há servidor aqui); `GRANT` de produção, como
   em todo `CREATE TABLE` (seção 4C.6): `SELECT, INSERT, UPDATE, DELETE` em `staff_photos` para
   `brilhant_app`.
+
+## 4E. Ampliação de 2026-12-07: permissões por pessoa, gasto fixo, regiões do rosto e anamnese
+
+Especificação: [painel-administrativo.md](painel-administrativo.md), seção 17 (17.7 é o modelo).
+Migration: `backend/prisma/migrations/20261207120000_ampliacao_painel_2026_12_07`, aplicada nos
+bancos de desenvolvimento e de testes. **Só aditiva** (conferida no arquivo): `CREATE TABLE` (6),
+`ADD COLUMN` nula ou com padrão (3), um índice único, chaves estrangeiras novas e o `INSERT` de
+preenchimento das liberações. Nenhum `DROP`, `UPDATE`, `DELETE`, `RENAME` ou `MODIFY`; nenhuma coluna
+existente mudou de tipo ou nome. O código anterior continua válido contra o schema novo. Rode
+`npm run db:generate` depois de aplicar.
+
+O SQL foi gerado por `prisma migrate diff --from-migrations ... --to-schema ... --script` (o
+`migrate dev` não roda sem terminal interativo) e o `INSERT` de preenchimento foi acrescentado à
+mão ao arquivo. O aviso do Prisma sobre a chave única nova em `finance_entries` ("se houver valores
+duplicados, vai falhar") não se aplica: as duas colunas são novas e nulas em todas as linhas
+existentes.
+
+### 4E.1 Colunas novas em tabelas existentes
+
+| Tabela | Coluna | Tipo | Observações |
+| --- | --- | --- | --- |
+| `appointments` | `face_regions_deferred` | `BOOLEAN` NOT NULL, padrão `false` | "Prefiro decidir na consulta". Verdadeiro e regiões escolhidas são excludentes (regra do service) |
+| `finance_entries` | `fixed_expense_id` | `CHAR(36)` NULL, FK para `fixed_expenses.id`, `RESTRICT` | Nulo nos lançamentos manuais e nos ganhos |
+| `finance_entries` | `fixed_month` | `DATE` NULL | Dia 1 do mês a que o lançamento gerado pertence (data local, sem fuso) |
+
+Restrição nova: único `(fixed_expense_id, fixed_month)` em `finance_entries`. É a garantia do banco
+de que um gasto fixo gera **um** lançamento por mês, mesmo com duas abas gerando ao mesmo tempo (a
+segunda recebe `P2002`, tratado como "já existe"). Os lançamentos manuais e os ganhos têm as duas
+colunas nulas e, no MySQL e no MariaDB, nulos não colidem. As duas colunas andam juntas: o service
+grava as duas ou nenhuma (sem `CHECK`, regra da seção 2). Uma linha com `fixed_expense_id` e
+`fixed_month` nulo escaparia da unicidade; só o service de geração grava esses campos.
+
+### 4E.2 Tabelas novas
+
+| Tabela | Chave | Colunas | Chaves estrangeiras (`ON DELETE`) |
+| --- | --- | --- | --- |
+| `staff_permission_grants` | PK `(staff_user_id, permission)` | `permission VARCHAR(40)`, `created_at` | `staff_user_id` → `staff_users` (`CASCADE`) |
+| `fixed_expenses` | PK `id` | `category VARCHAR(40)`, `description VARCHAR(140)` NULL, `amount_cents INT`, `day_of_month TINYINT UNSIGNED`, `start_month DATE`, `end_month DATE` NULL, `marketing BOOLEAN` padrão `false`, `created_by_staff_id`, `created_at`, `updated_at` | `created_by_staff_id` → `staff_users` (`RESTRICT`) |
+| `service_face_regions` | PK `(service_id, region_key)` | `region_key VARCHAR(32)`, `price_cents INT` NULL, `created_at`, `updated_at` | `service_id` → `services` (`CASCADE`) |
+| `appointment_face_regions` | PK `(appointment_id, region_key)` | `region_key VARCHAR(32)`, `price_cents INT` NULL (cópia do preço do pedido) | `appointment_id` → `appointments` (`CASCADE`) |
+| `anamnesis_templates` | PK `id` | `builtin_key VARCHAR(40)` NULL único, `title VARCHAR(80)`, `questions TEXT`, `version INT` padrão 1, `active BOOLEAN` padrão `true`, `reviewed_at` NULL, `reviewed_by_staff_id` NULL, `created_by_staff_id` NULL, `created_at`, `updated_at` | `reviewed_by_staff_id` e `created_by_staff_id` → `staff_users` (`RESTRICT`) |
+| `anamnesis_records` | PK `id` (sem padrão: o backend gera antes de cifrar, o id entra no AAD) | `appointment_id`, `template_id`, `template_title VARCHAR(80)`, `content_enc MEDIUMTEXT`, `version INT` padrão 1, `created_by_staff_id`, `created_at`, `edited_by_staff_id` NULL, `edited_at` NULL | `appointment_id` → `appointments` (`RESTRICT`), `template_id` → `anamnesis_templates` (`RESTRICT`), `created_by_staff_id` e `edited_by_staff_id` → `staff_users` (`RESTRICT`) |
+
+Decisões de tipo:
+
+- **`permission` e `region_key` são texto, não `ENUM`**, como `audit_logs.action` e
+  `staff_photos.mime_type`: a lista fechada fica no código (permissões em `staff.permissions.js`,
+  catálogo das 11 regiões em `faceRegions.catalog.js`). Liberar uma permissão nova ou acrescentar
+  uma região não exige migration. Uma linha com valor fora da lista é ignorada pelo código.
+- **`questions` em `TEXT`** (até 64 KB): o modelo inteiro em JSON tem limite de 60.000 bytes na
+  API. Testado no banco de testes: 60.000 bytes gravam e voltam inteiros. Sem tipo `JSON`.
+- **`content_enc` em `MEDIUMTEXT`** (até 16 MB): é a ficha inteira cifrada e codificada
+  (`<kid>.v1.<iv>.<cifra>.<tag>`), maior que o JSON original. Com o corpo de até 128 kB da API, o
+  `TEXT` caberia, mas o cifrado cresce com a codificação e `MEDIUMTEXT` não custa nada a mais
+  quando o valor é pequeno. Testado: 200.000 caracteres gravam e voltam. Só esta coluna usa
+  `MEDIUMTEXT`.
+- **`day_of_month` em `TINYINT UNSIGNED`**: 1 a 31 é conferido no service e no Zod. O MariaDB do
+  XAMPP está sem modo estrito (seção 2): um valor fora da faixa não é recusado pelo banco.
+- **Meses em `DATE`** (dia 1), pelo mesmo motivo de `occurred_on`: o mês de um gasto não é um
+  instante. O backend usa `new Date("AAAA-MM-01T00:00:00.000Z")` e lê `toISOString().slice(0, 7)`.
+  Testado: `fixed_month` volta `2026-12-01T00:00:00.000Z`.
+- **`builtin_key` único e anulável**: os modelos prontos (`odontologia`, `harmonizacao-facial`) têm
+  chave e são gravados pelo seed de forma idempotente; os personalizados têm `NULL`, e nulos não
+  colidem. Testado: dois personalizados convivem; duas chaves iguais dão `P2002`.
+
+`onDelete`: liberações e regiões saem junto com a conta, o procedimento ou a consulta (`CASCADE`:
+são parte delas; consultas não se apagam, só se anonimizam). O lançamento gerado aponta para o gasto
+fixo com `RESTRICT`: o service apaga os lançamentos antes do gasto (a ação "Apagar gasto fixo", em
+transação). A ficha de anamnese aponta para consulta, modelo e equipe com `RESTRICT`: **dado de
+saúde nunca some por efeito colateral**, nem ao apagar a consulta, o modelo ou a conta (verificado
+no banco de testes: os três `DELETE` são recusados). As referências à equipe são `RESTRICT`, como
+nas demais tabelas (a conta é desativada, não apagada, seção 4C.5).
+
+### 4E.3 Preenchimento feito pela migration
+
+Para cada conta de `staff_users` com `role = 'RECEPTION'` que já existia, a migration insere as seis
+liberações padrão: `requests.review`, `offsite.create`, `outcome.mark`, `blocks.manage`,
+`stock.manage` e `indicators.view` (seis `INSERT ... SELECT` em SQL padrão). As duas de anamnese
+(`anamnesis.view` e `anamnesis.fill`) ficam desligadas e `offsite.withdraw` não é gravada (vem junto
+com `offsite.create`, por regra do código). A conta da proprietária não ganha linha (ela ignora a
+tabela). Contas criadas depois recebem as seis na transação do convite (backend).
+**Os modelos prontos de anamnese não entram pela migration**: o `prisma/seed.js` os grava (o texto
+ainda será revisado pela Brunna). O schema os comporta: `builtin_key`, `questions` em `TEXT`,
+`reviewed_at` nulo (= provisório) e `active = true`.
+
+### 4E.4 Consultas reais e índices
+
+Nenhum índice além dos abaixo: as tabelas novas são pequenas e as consultas entram por chave.
+Conferido em `information_schema.statistics` nos dois bancos (iguais).
+
+| Consulta | Índice |
+| --- | --- |
+| Liberações da pessoa, a cada requisição (junto com a sessão) | PK `(staff_user_id, permission)` (a PK também serve à chave estrangeira) |
+| Meses já gerados dos gastos fixos (uma consulta por pares gasto-mês) e o `INSERT` sem duplicar | Único `(fixed_expense_id, fixed_month)`; o prefixo também serve à chave estrangeira de `finance_entries` (sem índice extra) |
+| Lançamentos do mês, fixo e variável nos totais | `finance_entries (occurred_on)` (existe) |
+| Gastos fixos do cadastro e do mês | Tabela com poucas linhas; leitura inteira, sem índice |
+| Regiões ligadas de um procedimento (site e painel) | PK `(service_id, region_key)` |
+| Regiões das consultas de uma lista (agenda, histórico), com `WHERE appointment_id IN (...)`, uma consulta por lista | PK `(appointment_id, region_key)` |
+| Fichas de uma consulta; criar sem duplicar | Único `(appointment_id, template_id)` (serve também à chave estrangeira da consulta) |
+| Fichas de um modelo | Índice `(template_id)` (serve também à chave estrangeira) |
+| Modelo pronto pela chave (seed idempotente) | Único `builtin_key` |
+| Fichas anteriores do mesmo paciente (por `patient_id` ou por telefone e nome da consulta, 20 mais novas) | Nenhum índice novo: parte de `appointments` (índices existentes) e das fichas pela chave da consulta. Reavaliar com `EXPLAIN` quando houver volume |
+| Chaves estrangeiras para `staff_users` | O InnoDB cria o índice de cada uma (visível como `*_fkey`); nenhuma consulta filtra por elas |
+
+Não houve medição com `EXPLAIN`: as tabelas começam vazias. Os índices vêm das chaves e das
+unicidades que as regras exigem.
+
+### 4E.5 Concorrência
+
+A unicidade no banco é a proteção das duas operações que podem correr em paralelo:
+
+- **Gerar o mesmo mês de um gasto fixo duas vezes** (duas abas): `UNIQUE (fixed_expense_id,
+  fixed_month)`. O backend trava o gasto (`FOR UPDATE`), confere de novo, insere e trata o `P2002`
+  como "já existe". **Não** usar `createMany({ skipDuplicates })`: no MySQL vira `INSERT IGNORE` e
+  engole outros erros.
+- **Criar duas fichas do mesmo modelo na mesma consulta**: `UNIQUE (appointment_id, template_id)`.
+  Uma recebe 201, a outra recebe `P2002` (409 `ANAMNESIS_EXISTS` na API).
+- A reserva do horário não muda (seção 4A.4).
+
+### 4E.6 Retenção (rascunho para a política de retenção; revisão jurídica pendente)
+
+| Dado | Regra |
+| --- | --- |
+| `staff_permission_grants` | Guardadas enquanto a conta existe. Desativar ou redefinir acesso **não** apaga (a pessoa reativada volta com as liberações que tinha) |
+| `fixed_expenses` e lançamentos gerados | Registro financeiro interno; mesma regra de `finance_entries` (seção 4C.5). Só "Apagar gasto fixo" (cadastro por engano) apaga, com auditoria |
+| `service_face_regions` | Configuração; vive com o procedimento |
+| `appointment_face_regions` | Vive com a consulta. A anonimização da consulta (apagar nome e telefone) não toca nas regiões (não identificam a pessoa) |
+| `anamnesis_templates` | Sem exclusão (as fichas apontam para o modelo): só ocultar e mostrar |
+| `anamnesis_records` | **Dado de saúde (LGPD, art. 5º, II, e art. 11).** Nada é apagado automaticamente até a clínica decidir o prazo e a base legal (D24, D25). A anonimização da consulta **não** anonimiza a ficha (texto livre pode identificar a pessoa); a eliminação é decidida caso a caso, e, se for decidida, a linha é apagada inteira (a auditoria guarda só ids). O conteúdo está cifrado no banco: o texto das respostas não aparece num dump sem a `ANAMNESIS_KEY`, que tem cópia separada da do banco |
+
+Em claro, nas fichas: ids, datas, autores, versão e o título do modelo (para listar sem decifrar;
+por isso o editor avisa para não escrever dados de pacientes no título). O cifrado e a chave são do
+backend; este documento só registra o que o banco guarda.
+
+### 4E.7 Testes: ordem de limpeza
+
+`resetDb()` (`backend/test/helpers.js`) passou a apagar as tabelas novas, na ordem das chaves
+(`RESTRICT` antes do pai): `anamnesis_records` → `anamnesis_templates` → ... →
+`finance_entries` → `fixed_expenses` → ... → `appointment_face_regions` → `appointments` → ... →
+`service_face_regions` → `services` → ... → `staff_permission_grants` → `staff_users`. As regiões e as
+liberações são `CASCADE` e ficam explícitas só para a ordem não depender disso. Quem escrever teste
+com dados nessas tabelas e apagar à mão deve respeitar a mesma ordem.
+
+### 4E.8 Usuários de banco
+
+Todo `CREATE TABLE` pede `GRANT` em produção (seção 4C.6): `SELECT, INSERT, UPDATE, DELETE` para
+`brilhant_app` em `staff_permission_grants`, `fixed_expenses`, `service_face_regions`,
+`appointment_face_regions`, `anamnesis_templates` e `anamnesis_records`. **Pendente** (produção
+ainda não existe).
+
+### 4E.9 O que muda no Postgres (Supabase)
+
+Além do que a seção 4D.6 já lista (tipos nativos do MySQL e `DateTime(3)`):
+
+| Item | MySQL/MariaDB (hoje) | Postgres |
+| --- | --- | --- |
+| `contentEnc ... @db.MediumText` | `MEDIUMTEXT` | Remover `@db.MediumText` (vale `@db.Text` ou nada; `text` não tem limite prático) |
+| `dayOfMonth ... @db.UnsignedTinyInt` | `TINYINT UNSIGNED` | Sem tipo sem sinal: usar `@db.SmallInt` (1 a 31 continua conferido no service) |
+| `@db.Date` (`start_month`, `end_month`, `fixed_month`) | `DATE` | `date`, igual |
+| `UNIQUE (fixed_expense_id, fixed_month)` com nulos | Nulos não colidem | Também não colidem (por padrão, `NULLS DISTINCT`); o comportamento é o mesmo |
+| `INSERT ... SELECT` do preenchimento | SQL padrão | Igual; o histórico será refeito de uma vez para o Postgres, como diz a seção 4D.6 |
+
+### 4E.10 Reverter (se for preciso)
+
+O inverso é `DROP TABLE` das seis tabelas, `DROP FOREIGN KEY`/`DROP INDEX`/`DROP COLUMN` das três
+colunas e do índice único em `finance_entries`/`appointments`. **Destrutivo**: apaga liberações,
+gastos fixos, regiões e, principalmente, **fichas de anamnese (dado de saúde sem outra cópia)**.
+Exige confirmação explícita e cópia de segurança antes; a alternativa preferida é corrigir para a
+frente com migration nova. Não foi testado (não houve necessidade).
+
+### 4E.11 Verificações feitas em 2026-12-07
+
+- **Feitas, no MariaDB 10.4.32**: `prisma validate`; `migrate deploy` nos bancos de
+  desenvolvimento e de testes; `migrate status` dos dois "up to date"; `migrate diff` entre cada
+  banco e o `schema.prisma` ("No difference detected"); `db:generate`.
+- **Preenchimento**: no desenvolvimento, 1 conta de recepção recebeu as 6 liberações; no teste, 2
+  contas receberam 6 cada (12 linhas). A proprietária não recebeu linha.
+- **Feitas, no banco de testes, com um teste descartável** (apagado depois): gravar um grafo
+  completo em todas as tabelas novas e apagá-lo com `resetDb()` sem erro de chave estrangeira;
+  liberação repetida, mês de gasto fixo repetido, chave de modelo pronto repetida e segunda ficha do
+  mesmo modelo na mesma consulta dão `P2002`; lançamentos manuais (nulos) repetidos convivem;
+  apagar o gasto fixo com lançamento, a consulta com ficha, o modelo com ficha e a conta com ficha
+  são recusados (`RESTRICT`); `questions` com 60.000 bytes e `content_enc` com 200.000 caracteres
+  gravam e voltam inteiros; `fixed_month` volta `2026-12-01T00:00:00.000Z`.
+- **Pendentes**: aplicar e testar no MySQL 8 (não há servidor aqui); `GRANT` de produção.
+
+## 4F. Estoque com quantidade (2026-12-13)
+
+Especificação: [painel-administrativo.md](painel-administrativo.md), seção 18 (18.2 é o modelo).
+Substitui o estoque mínimo da seção 4C (que só guardava "acabou" e "reposto"). Migration:
+`backend/prisma/migrations/20261214120000_estoque_com_quantidade`, aplicada nos bancos de
+desenvolvimento e de testes. **Só aditiva** (conferida no arquivo): `ADD COLUMN` nula ou com padrão
+(10), um `MODIFY` do enum que **só acrescenta** valores no fim, um `CREATE TABLE`, um índice único e
+chaves estrangeiras. Nenhum `DROP`, `UPDATE`, `DELETE` ou `RENAME`; nenhuma coluna existente mudou
+de nome ou de tipo. Os produtos e movimentos que já existiam ficaram intactos (conferido: 3
+produtos e 8 movimentos antes e depois no desenvolvimento).
+
+SQL gerado por `prisma migrate diff` (o `migrate dev` não roda sem terminal), com um cabeçalho de
+comentário acrescentado ao arquivo.
+
+### 4F.1 Colunas novas
+
+`stock_items` (produto):
+
+| Coluna | Tipo | Observações |
+| --- | --- | --- |
+| `quantity` | `INT` NOT NULL, padrão 0 | 0 a 99.999, conferido no service. Nunca negativa (o consumo para em 0). O banco não tem `CHECK` (seção 2) nem `UNSIGNED` (o Prisma não tem `Int` sem sinal) |
+| `unit` | `VARCHAR(16)` NOT NULL, padrão `'unidade'` | Código de uma lista fechada de 8 no código (unidade, frasco, ampola, seringa, caixa, pacote, tubo, par), **não** `ENUM` (outra unidade não exige migration) |
+| `unit_price_cents` | `INT` NULL | **Dinheiro**: só quem tem `finance.view` lê (seção 18.4). Nulo = sem valor |
+| `quantity_known` | `BOOLEAN` NOT NULL, padrão `false` | `false` = o produto veio do estoque antigo e a quantidade 0 é só o padrão ("Conferir quantidade" na tela). A primeira reposição ou correção liga; o produto novo já nasce com `true` |
+
+`stock_events` (movimento), todas nulas nos registros antigos:
+
+| Coluna | Tipo | Observações |
+| --- | --- | --- |
+| `quantity_delta` | `INT` NULL | +N reposição (e a quantidade inicial), -N consumo, ±N correção |
+| `balance_after` | `INT` NULL | Quantidade do produto logo depois do movimento |
+| `shortfall` | `INT` NULL | Consumo: quanto faltou (nulo = nada faltou) |
+| `reason` | `VARCHAR(16)` NULL | Correção: `COUNT`, `LOSS`, `DISCARD` ou `OTHER` (lista fechada no código, não `ENUM`) |
+| `appointment_id` | `CHAR(36)` NULL, FK para `appointments.id`, `RESTRICT` | Consumo: a consulta. **Nunca** devolvida pela API do estoque |
+| `service_id` | `CHAR(36)` NULL, FK para `services.id`, `RESTRICT` | Consumo: o procedimento (o histórico mostra o nome sem ler a consulta) |
+
+O enum `stock_events.kind` ganhou `INITIAL`, `CONSUMPTION` e `CORRECTION`, **no fim** (a ordem e os
+valores `RAN_OUT` e `RESTOCKED` não mudam). Acrescentar ao fim não reescreve a tabela no MariaDB.
+Os `RAN_OUT` e `RESTOCKED` antigos continuam como histórico e no giro do mês (`RESTOCKED` conta
+reposições, antigas e novas); como não têm quantidade, não aparecem no histórico de movimentos.
+
+### 4F.2 Tabela nova `service_stock_usages` (usos: quanto cada procedimento consome)
+
+| Coluna | Tipo | Observações |
+| --- | --- | --- |
+| `service_id` | `CHAR(36)` | PK composta com `stock_item_id`; FK para `services.id`, `ON DELETE CASCADE` |
+| `stock_item_id` | `CHAR(36)` | FK para `stock_items.id`, `ON DELETE CASCADE` |
+| `per_appointment` | `INT` NOT NULL | 1 a 999 por atendimento, conferido no service |
+| `created_at`, `updated_at` | `DATETIME(3)` | UTC |
+
+`CASCADE`: o uso é parte do procedimento e do produto, e some com qualquer um dos dois (o produto só
+é apagado de verdade quando não tem movimento algum fora o `INITIAL`, seção 18.3). Consumo e
+movimento apontam para consulta e procedimento com `RESTRICT`, como as demais referências.
+
+### 4F.3 O que impede descontar duas vezes
+
+`UNIQUE (appointment_id, stock_item_id)` em `stock_events`: no máximo um movimento por produto e
+consulta. Só o consumo preenche `appointment_id`; os outros tipos de movimento têm `NULL`, e nulos
+não colidem no MySQL nem no MariaDB (testado: vários `INITIAL`, `CORRECTION` e `RESTOCKED` do mesmo
+produto convivem). A segunda tentativa de consumir o mesmo produto pela mesma consulta dá `P2002`.
+É a segunda barreira: a primeira é o `UPDATE` condicional do estado da consulta, que deixa passar
+uma só conclusão. Ao **reabrir** a consulta, o service apaga os movimentos de consumo dela (devolve
+a quantidade); concluir de novo consome outra vez, e a chave volta a permitir porque a linha antiga
+foi apagada.
+
+A quantidade em si é protegida pelo service (travas `SELECT ... FOR UPDATE` dos produtos em ordem
+crescente de id, na mesma transação da conclusão); o banco não tem como impedir um saldo negativo
+sozinho, por isso nenhum código deve gravar `quantity` sem passar pelo repositório do estoque.
+
+### 4F.4 Índices e consultas
+
+Nenhum índice novo além dos abaixo (conferido em `information_schema.statistics`, iguais nos dois
+bancos).
+
+| Consulta | Índice |
+| --- | --- |
+| Lista de produtos | Tabela pequena; leitura inteira, `stock_items_name_key` ordena por nome |
+| Histórico do produto (30 mais recentes, `WHERE stock_item_id = ? AND quantity_delta IS NOT NULL ORDER BY occurred_at DESC`) | `stock_events (stock_item_id, occurred_at)` (existe) |
+| `hasMovements` (existe algum movimento fora o `INITIAL`) | O mesmo índice, por `stock_item_id` |
+| Giro do mês (`RESTOCKED` por mês) | `stock_events (kind, occurred_at)` (existe) |
+| Consumos de uma consulta (devolver ao reabrir) | Único `(appointment_id, stock_item_id)`; o prefixo `appointment_id` também serve à chave estrangeira |
+| Usos de um procedimento (calcular o consumo ao concluir) | PK `(service_id, stock_item_id)` |
+| "Usado em" de um produto | `service_stock_usages (stock_item_id)` |
+| FK `stock_events.service_id` | O InnoDB cria o índice (`stock_events_service_id_fkey`); nenhuma consulta filtra por ele |
+
+Sem medição com `EXPLAIN`: as tabelas têm dezenas de linhas.
+
+### 4F.5 Retenção e privacidade
+
+O movimento de consumo guarda o **id da consulta**, não dados do paciente, e a API do estoque nunca o
+devolve (nem nome, telefone ou id de paciente: a seção 18.4 exige varredura de chaves). Quem lê o
+banco consegue, porém, ligar o movimento à consulta e, por ela, ao paciente: é o mesmo acesso que já
+existe à tabela de consultas, sem dado novo. A anonimização de uma consulta (seção 4C.5) não mexe no
+movimento. Os movimentos de estoque seguem a regra do estoque (seção 4C.5): sem exclusão
+automática. `unit_price_cents` é dinheiro interno (a recepção não recebe).
+
+### 4F.6 Testes: ordem de limpeza
+
+`resetDb()` apaga `stock_events` (já antes das consultas e dos procedimentos, por causa das chaves
+`RESTRICT`), depois `service_stock_usages` (explícito, mesmo sendo `CASCADE`), depois `stock_items`.
+
+### 4F.7 O que muda no Postgres (Supabase)
+
+| Item | MySQL/MariaDB (hoje) | Postgres |
+| --- | --- | --- |
+| Enum `StockEventKind` com valores acrescentados | `MODIFY ... ENUM(...)` | `ALTER TYPE ... ADD VALUE` (não roda dentro de transação em versões antigas); o histórico será refeito de uma vez, seção 4D.6 |
+| `UNIQUE (appointment_id, stock_item_id)` com nulos | Nulos não colidem | Também não colidem (`NULLS DISTINCT`, o padrão) |
+
+### 4F.8 Reverter (se for preciso)
+
+Seria `DROP TABLE service_stock_usages`, `DROP FOREIGN KEY`/`DROP INDEX`/`DROP COLUMN` nas colunas
+novas e voltar o enum. **Destrutivo**: apaga as quantidades, os valores unitários, os usos e o
+histórico de consumo, que não existem em outro lugar, e a volta do enum falha se houver linhas com
+os valores novos. Exige confirmação explícita e cópia de segurança; a alternativa preferida é
+corrigir para a frente. Não foi testado.
+
+### 4F.9 Verificações feitas em 2026-12-14
+
+- **Feitas, no MariaDB 10.4.32**: `prisma validate`; `migrate deploy` nos dois bancos; `migrate
+  status` dos dois "up to date"; `migrate diff` entre cada banco e o `schema.prisma` ("No
+  difference detected"); `db:generate`.
+- **Produtos e movimentos existentes** (desenvolvimento): 3 produtos, todos com `quantity = 0`,
+  `unit = 'unidade'`, sem valor e `quantity_known = false`; 8 movimentos (1 `RAN_OUT`, 7
+  `RESTOCKED`), todos com as colunas novas nulas.
+- **Feitas, no banco de testes, com um teste descartável** (apagado depois): padrões de um produto
+  criado só com nome; gravar movimento `RAN_OUT` sem quantidade e os tipos novos; consumo repetido
+  do mesmo produto na mesma consulta dá `P2002`, e outro produto na mesma consulta é aceito;
+  apagar a consulta ou o procedimento com consumo é recusado (`RESTRICT`); uso repetido dá `P2002`;
+  apagar o produto apaga os usos (`CASCADE`); `resetDb()` limpa tudo sem erro de chave estrangeira.
+  Também passou `src/modules/stock/stock.remove.test.js` (23 testes).
+- **Pendentes**: aplicar e testar no MySQL 8; `GRANT` de produção em `service_stock_usages`
+  (`SELECT, INSERT, UPDATE, DELETE` para `brilhant_app`, seção 4C.6).
 
 ## 5. Como usar no backend
 
